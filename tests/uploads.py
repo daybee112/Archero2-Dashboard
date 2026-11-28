@@ -62,6 +62,17 @@ async def main():
         check("round 3 offers Round 2's (which is Round 1's upload)", "Use Round 2's" in r3 and "2026-11-26" in r3, r3)
         acts = await pg.evaluate("JSON.stringify([...window.__store.entries()].filter(([k]) => k.startsWith('audit/')))")
         check("the reuse is in the Activity log", "use Round 1's" in acts)
+        # Nov 28 bug: Round details left open on Rounds froze the Uploads list, so Use Round 1's saved but never showed
+        await pg.click("#exp-sub button[data-sub=rounds]"); await pg.wait_for_timeout(200)
+        await pg.click("#exp-rounds >> text=Round details"); await pg.wait_for_timeout(200)
+        await pg.click("#exp-sub button[data-sub=uploads]"); await pg.wait_for_timeout(300)
+        await pg.evaluate("""(async () => { const db = await window.claude.use('db'); const k = 'expedition/2026-11-24/rounds/1';
+          const r = window.__store.get(k); await db.doc(k).set({ ...r, uploads: { ...(r.uploads || {}), presets: { at: 2, date: '2026-11-26', players: 19 } } }); })()""")
+        await pg.wait_for_timeout(600)
+        sel = "#exp-uploads .upl:has-text('Our lanes and presets') >> nth=1"
+        check("with Round details open first, new data still shows (Use Round 1's appears)", "Use Round 1's" in await pg.inner_text(sel), await pg.inner_text(sel))
+        await pg.click(sel + " >> text=Use Round 1's"); await pg.wait_for_timeout(800)
+        check("…and clicking it shows right away", "Using Round 1's (2026-11-26)" in await pg.inner_text(sel), await pg.inner_text(sel))
         # leaving Uploads puts the reader back on the Roster
         await pg.click("#exp-sub button[data-sub=rounds]"); await pg.wait_for_timeout(200)
         check("reader returns to the Roster tab", await pg.evaluate("!!document.querySelector('#view-roster #vid-panel')"))

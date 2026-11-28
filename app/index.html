@@ -4763,6 +4763,9 @@ body.env-staging .envbar { display: block; }
   // opponents/<id> replaces a seed opponent. Everyone can view; officers edit.
   let EXP = { weeks: [], opponents: {}, observations: [], findings: [], mechanics: {} };
   let expDb = {}, oppDb = {}, expWeekId = null, expRoundN = null, expRoundPicked = false, expSub = "rounds", expEditing = null, expPlayer = null, expSuggest = null;
+  // only an open lineup editor holds off redraws (they'd wipe the draft); "Round details" is just a show/hide panel.
+  // Before Nov 28 any expEditing value did, so leaving Round details open froze the Uploads list after saves.
+  const expHold = () => expEditing === "lineup" && expSub === "rounds";
   let expBack = null;   // where a player page was opened from: { sub } (an Expedition view) or { tab } (another tab), plus scroll position
   const openPlayer = (ign, from) => { expBack = { ...from, y: window.scrollY }; expSub = "players"; expPlayer = ign; };
   const LANES = ["left", "middle", "right"];
@@ -5031,7 +5034,7 @@ body.env-staging .envbar { display: block; }
   }
   function subscribeNotes() {
     if (!db) return;
-    db.collection("notes").onSnapshot((snap) => { const n = {}; for (const d of snap.docs) n[d.id] = d.data(); notesDb = n; if (!expEditing) renderExpedition(); }, () => {});
+    db.collection("notes").onSnapshot((snap) => { const n = {}; for (const d of snap.docs) n[d.id] = d.data(); notesDb = n; if (!expHold()) renderExpedition(); }, () => {});
   }
   // ----- round results (played rounds): Discord-style text built from the round's data -----
   function resultsMd(w, r) {
@@ -5141,7 +5144,7 @@ body.env-staging .envbar { display: block; }
     return box;
   }
   $("exp-week").addEventListener("change", (e) => { expWeekId = e.target.value; expRoundN = null; expRoundPicked = false; expEditing = null; expSuggest = null; renderExpedition(); });
-  for (const b of $("exp-sub").querySelectorAll("button")) b.addEventListener("click", () => { expSub = b.dataset.sub; expPlayer = null; renderExpedition(); });
+  for (const b of $("exp-sub").querySelectorAll("button")) b.addEventListener("click", () => { expSub = b.dataset.sub; expPlayer = null; if (expEditing === "info") expEditing = null; renderExpedition(); });
 
   // ----- rounds -----
   function playerChip(ign, extra) {
@@ -6507,7 +6510,8 @@ body.env-staging .envbar { display: block; }
       await db.doc(`expedition/${w.id}/rounds/${r.n}`).set({ ...clone(r), updatedAt: Date.now(), updatedBy: myId, v: 3 });
     }
     for (const k of Object.keys(stored)) if (!(w.rounds || []).some(r => String(r.n) === k)) await db.doc(`expedition/${w.id}/rounds/${k}`).delete();
-    expHead[w.id] = head; expRounds[w.id] = Object.fromEntries((w.rounds || []).map(r => [r.n, clone(r)])); rebuildExpDb();   // show it right away
+    expHead[w.id] = head; expRounds[w.id] = Object.fromEntries((w.rounds || []).map(r => [r.n, clone(r)])); rebuildExpDb();
+    if (!expHold() && !$("view-expedition").hidden) renderExpedition();   // show it right away, without waiting for the database to echo it
     const after = clone(w); delete after.id;
     logEvent("expedition", what, { changes: diffObj(before, after) });
   }
@@ -6532,7 +6536,7 @@ body.env-staging .envbar { display: block; }
     // the tab that's showing; switching tabs draws the new tab anyway.
     let rerQueued = false;
     const rer = () => { if (rerQueued) return; rerQueued = true; setTimeout(() => { rerQueued = false;
-      if (!expEditing && !$("view-expedition").hidden) renderExpedition(); if (!$("view-roster").hidden) renderRoster(); }, 60); };
+      if (!expHold() && !$("view-expedition").hidden) renderExpedition(); if (!$("view-roster").hidden) renderRoster(); }, 60); };
     db.collection("expedition").onSnapshot((snap) => {
       const n = {}; for (const d of snap.docs) n[d.id] = d.data(); expHead = n;
       for (const id of Object.keys(n)) if (!roundSubs[id] && !Array.isArray(n[id].rounds))
@@ -6542,15 +6546,15 @@ body.env-staging .envbar { display: block; }
     db.collection("opponents").onSnapshot((snap) => {
       const n = {}; for (const d of snap.docs) n[d.id] = d.data(); oppDb = n;
       for (const id of Object.keys(n)) if (!scanSubs[id] && !Array.isArray(n[id].scans))
-        scanSubs[id] = db.collection(`opponents/${id}/scans`).onSnapshot((ss) => { const m = {}; for (const d of ss.docs) m[d.id] = d.data(); oppScans[id] = m; if (!expEditing) renderExpedition(); }, () => {});
-      if (!expEditing) renderExpedition();
+        scanSubs[id] = db.collection(`opponents/${id}/scans`).onSnapshot((ss) => { const m = {}; for (const d of ss.docs) m[d.id] = d.data(); oppScans[id] = m; if (!expHold()) renderExpedition(); }, () => {});
+      if (!expHold()) renderExpedition();
     }, () => {});
     db.collection("observations").onSnapshot((snap) => {
       if (!snap.docs.length) return;   // nothing copied yet: keep the seed's list
       EXP.observations = snap.docs.map(d => d.data()).sort((a, z) => a.week === z.week ? a.round - z.round || a.guild.localeCompare(z.guild) : (a.week < z.week ? -1 : 1));
-      if (!expEditing) renderExpedition();
+      if (!expHold()) renderExpedition();
     }, () => {});
-    db.doc("meta/findings").get().then((d) => { if (d.exists) { const f = d.data() || {}; if (Array.isArray(f.findings)) EXP.findings = f.findings; if (f.mechanics) EXP.mechanics = f.mechanics; if (!expEditing) renderExpedition(); } }).catch(() => {});
+    db.doc("meta/findings").get().then((d) => { if (d.exists) { const f = d.data() || {}; if (Array.isArray(f.findings)) EXP.findings = f.findings; if (f.mechanics) EXP.mechanics = f.mechanics; if (!expHold()) renderExpedition(); } }).catch(() => {});
   }
   // ----- one-time copy of the seed files into the database (the first officer to open v8 does it) -----
   let SEEDX = null;   // the seed files as loaded, kept for the copy
