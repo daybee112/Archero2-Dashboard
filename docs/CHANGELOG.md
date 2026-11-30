@@ -154,6 +154,10 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ---
 
+## Parked branches (do not release)
+- `fix/uploads-redraw` (2026-11-28): Uploads list stops redrawing after saves when Round details was left open on Rounds
+  (reproduced; test included). Daby chose not to release it (2026-11-29). Leave the branch; don't merge it into a release.
+
 ## Releases (newest first)
 
 ### v11.1.0 — 2026-11-27 — live
