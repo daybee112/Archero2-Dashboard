@@ -20,6 +20,15 @@
       ]
     },
     {
+      "id": "v11.1.1",
+      "date": "2026-12-15",
+      "by": "Daby (published by Claude)",
+      "title": "Finished weeks show as final",
+      "changes": [
+        "A week counts as final once all of its rounds have results, so it no longer says \"in progress\" after the third round and its results show the final standings. Before, a week stayed in progress until it was marked final by hand."
+      ]
+    },
+    {
       "id": "v11.1.0",
       "date": "2026-11-27",
       "by": "Daby (published by Claude)",

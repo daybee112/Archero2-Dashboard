@@ -8,7 +8,7 @@ srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8781), functools.partial(htt
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 MOCK = open(_os.path.join(HERE, "mock.js")).read(); res = []
 def check(n, c, x=""): res.append(c); print("PASS" if c else "FAIL", n, x)
-def seed(unplay):
+def seed(unplay, final=None):
     d = json.load(open(APP + "/expedition-seed.json"))
     w = [w for w in d["weeks"] if w["id"] == "2026-11-16"][0]
     for r in w["rounds"]:
@@ -16,11 +16,12 @@ def seed(unplay):
             for k in ("result", "score", "laneResults", "stats", "theirStats"): r.pop(k, None)
             r["status"] = "planned"
     if unplay: w["final"] = False
+    if final is not None: w["final"] = final
     return json.dumps(d)
-async def page(b, unplay, vp=(1280, 900)):
+async def page(b, unplay, vp=(1280, 900), final=None):
     ctx = await b.new_context(viewport={"width": vp[0], "height": vp[1]}); await ctx.add_init_script(MOCK)
     pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-    body = seed(unplay)
+    body = seed(unplay, final)
     async def h(route): await route.fulfill(status=200, content_type="application/json", body=body)
     await pg.route("**/expedition-seed.json*", h)
     await pg.goto("http://127.0.0.1:8781/index.html#expedition"); await pg.wait_for_timeout(1500)
@@ -42,6 +43,13 @@ async def main():
         t = (await pg.text_content(".weekres"))
         check("final title + final standings", "Final results" in t and "FINAL STANDINGS" in t and "ArchAcademy · 9 pts" in t and "1st place" in t and "WHAT WE LEARNED" in t and "Reading lanes is our biggest edge" in t and t.count("Won Left") >= 3, t[:300])
         check("top DPS listed", "TOP DPS THIS WEEK" in t)
+        # Dec 15: the Nov 24 week stayed "in progress" after R3 because nothing marked it final; all rounds played = final
+        pgF, eF = await page(b, [], final=False)
+        tF = await pgF.text_content(".weekres"); opt = await pgF.eval_on_selector("#exp-week", "s => s.options[s.selectedIndex].text")
+        check("all three rounds played but never marked final: final anyway", "Final results" in tF and "FINAL STANDINGS" in tF and "(in progress)" not in opt, opt)
+        pgM, eM = await page(b, [3])
+        optM = await pgM.eval_on_selector("#exp-week", "s => s.options[s.selectedIndex].text")
+        check("with a round still to play: in progress", "(in progress)" in optM, optM)
         check("not on the Rounds view", await pg.locator("#exp-rounds .weekres").count() == 0)
         await pg.click("#exp-sub button[data-sub=rounds]"); await pg.wait_for_timeout(200)
         check("Rounds view has no week card", await pg.locator("#exp-rounds:visible .weekres").count() == 0 and await pg.locator("#exp-results").is_hidden())

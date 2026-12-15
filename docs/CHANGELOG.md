@@ -66,6 +66,7 @@ remove them from this list.
 - **v11.0.0:** archive `index.html` and `changelog.json` under the project's `dashboard/releases/v11.0.0/` (the other
   files are unchanged from v10.0.0), and copy this file again.
 - **v11.1.0:** same for `dashboard/releases/v11.1.0/` (`index.html`, `changelog.json`).
+- **v11.1.1:** same for `dashboard/releases/v11.1.1/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -159,6 +160,24 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
   (reproduced; test included). Daby chose not to release it (2026-11-29). Leave the branch; don't merge it into a release.
 
 ## Releases (newest first)
+
+### v11.1.1 — 2026-12-15 — live
+- **Type:** patch (fix). Branches: `fix/auto-final-week` → `release/v11.1.1` → `main`. Daby asked for it to go straight to
+  live as a patch (no staging round).
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** clean (live matched v11.1.0 exactly, platform version `1795837897-a129`; permission rules unchanged)
+- **Headless test before publish:** full suite: all pass except the known offline `run` font check; `weekres` 24/24 (new:
+  all rounds played but never marked final → final; a round still to play → in progress).
+- **Fix:** nothing in the page ever set a week's `final`, so finished weeks (Nov 24) stayed "(in progress)" with "so far"
+  standings. `weekIsFinal(w)`: final once every round has a result; used by the week picker and `weekResults`.
+- **Platform version:** `1797368861-c17e`
+- **Files** (17; sha256 confirmed against live):
+  - `index.html` · 605,891 bytes · `bf9a4b0919445878bb190ab795bc319a9f5e87cf9e2714970ffb7b817b6842e5` (changed)
+  - `changelog.json` · 40,658 · `4ef89ea0561a343fc5b57e2cc872648809d224a32036be41d1573da94d507590` (changed)
+  - the other 15 unchanged from v10.0.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Data after publishing** (logged): Week of Nov 24 `final: false → true`, per Daby.
+- **Archive:** GitHub `main`, commit "Release v11.1.1: a week is final once all its rounds have results" (`ee36825`).
 
 ### v11.1.0 — 2026-11-27 — live
 - **Type:** minor (page improvement: a switch on an existing feature). Branches: `feature/dps-leave-out` →
