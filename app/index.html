@@ -3906,7 +3906,7 @@ body.env-staging .envbar { display: block; }
     return `These ${nums.length} screenshots (screens ${nums.join(", ")}, in this order) are from the Guild Expedition of the mobile game Archero 2, our guild ArchAcademy.\n` +
       "Each is one of:\n" +
       "- teaminfo: the \"Team Info\" list. Rows have an Order (a number 1-8, or \"Sub\"), a player name and a power like 9.72M. Tabs Left / Middle / Right at the bottom: the lighter, highlighted one is the lane. " +
-      "IGNORE the yellow bar just above the tabs (the viewer's own slot, not a row) and any rows covered by a popup of buttons. " +
+      "IGNORE the yellow bar just above the tabs: the viewer's own row, pinned there with a gold/yellow background and one button on every page. It is not a list row (the same player also has a normal row at their real place in the list), so leave it out. Also ignore any rows covered by a popup of buttons. " +
         "Below the 8 numbered rows come the subs: every sub row shows the word Sub in the Order column, so give those order \"Sub\", never a number, and list them top to bottom as shown (a page may repeat names from the page before).\n" +
       "- preset: one player's preset popup (no name on it): a large Deployed character portrait and two smaller Resonance portraits, a mystling, a Gear Preset row, a Rune Preset grid, and Behavior Preset with two values: range (Melee, Mid or Long) and movement (Balanced, Offense, Movement or Pickup).\n" +
       "- other: anything else (loading screens, maps, blank lists).\n" +
@@ -4096,8 +4096,22 @@ body.env-staging .envbar { display: block; }
     if (pos.length >= 8 && pos.reduce((t, v) => t + v, 0) >= 4) return true;
     return false;
   }
+  // The viewer's own row is pinned (gold) at the bottom of every Team Info page and also sits at its real place in the list.
+  // Claude is told to skip it; as a backstop, a name that ends most pages while the rows above it change is that pinned row,
+  // and it's dropped where it ends a page. Otherwise, with everyone recorded as a sub (Daby, Dec 15), the pinned row put the
+  // viewer ahead of their real place and swapped two presets.
+  function pinnedRowName(screens) {
+    const pages = screens.filter(s => s.type === "teaminfo").map(s => (s.rows || []).filter(r => r && r.name)).filter(rs => rs.length >= 3);
+    if (pages.length < 3) return null;
+    const key = (r) => String(r.name).trim().toLowerCase(), c = {};
+    for (const rs of pages) c[key(rs[rs.length - 1])] = (c[key(rs[rs.length - 1])] || 0) + 1;
+    const [name, k] = Object.entries(c).sort((a, z) => z[1] - a[1])[0];
+    const tops = new Set(pages.map(rs => key(rs[0])));   // the list scrolled under it
+    return k >= Math.max(3, Math.ceil(pages.length * 0.6)) && tops.size > 1 ? name : null;
+  }
   function presetGroup(screens) {
     const lists = { left: {}, middle: {}, right: {} }, subs = [], presets = []; let lane = null, cur = null, afterList = true, lastPre = null;
+    const pinned = pinnedRowName(screens); let pinnedRow = null;
     const laneIdx = (l) => LANES.indexOf(l), used = new Set();
     for (const sc of screens) {
       const kind = sc.type === "unread" ? (sc.devKind === "preset" ? "preset" : "sep") : sc.type;   // Claude couldn't read it: the device says preset or not
@@ -4105,6 +4119,7 @@ body.env-staging .envbar { display: block; }
         afterList = true; cur = null;
         if (kind !== "teaminfo") continue;
         const rows = (sc.rows || []).filter(r => r && r.name).map(r => ({ name: String(r.name).trim(), power: powM(r.power), order: r.order }));
+        if (pinned && rows.length && rows[rows.length - 1].name.toLowerCase() === pinned) pinnedRow = rows.pop();   // the viewer's pinned row, not a list row
         const main = rows.filter(r => String(r.order).toLowerCase() !== "sub");
         for (const r of rows) if (String(r.order).toLowerCase() === "sub" && !subs.some(x => x.name.toLowerCase() === r.name.toLowerCase())) subs.push({ name: r.name, power: r.power });
         if (!main.length) { const t = LANE_OF(sc.lane); if (t && !lane) lane = t; continue; }   // only subs, or a loading list
@@ -4131,6 +4146,9 @@ body.env-staging .envbar { display: block; }
         cur.frames.push(sc.i); cur.reads.push(sc); lastPre = sc;
       }
     }
+    // the viewer never showed up at a real place in the list (it never scrolled that far): keep them, after everyone else
+    if (pinnedRow && !subs.some(x => x.name.toLowerCase() === pinned) && !LANES.some(l => Object.values(lists[l]).some(x => x.name.toLowerCase() === pinned)))
+      subs.push({ name: pinnedRow.name, power: pinnedRow.power });
     // each lane's order: rows 1-8, then the subs (presets past a lane's 8th continue down the sub list, once)
     const rows = (l) => Object.keys(lists[l]).map(Number).sort((a, z) => a - z).map(o => ({ ...lists[l][o], lane: l, order: o }));
     const seenSub = new Set();
@@ -6294,7 +6312,7 @@ body.env-staging .envbar { display: block; }
                btn(scans.length ? "Upload again" : "Upload video", !!scans.length, () => { vidCtx = ctx; openVidFor(name); }))
              : item("Opponent roster and profiles", "Set this round's opponent first (New week or Rounds)", "todo"),
         ours("ours", "Our roster and profiles", "Profile video of our members: power, artifacts, gear, runes, mystling. Saved as each player's main build and inventory.", "__us"),
-        ours("presets", "Our lanes and presets", "Team Info for each lane and the subs, then every player's preset in list order. Saved as each player's Expedition preset.", "__presets"),
+        ours("presets", "Our lanes and presets", "Either way works: Team Info for each lane and the subs, then every player's preset in list order; or, with nobody deployed yet, everyone as a sub: open each preset from the Team Info list, top to bottom, going back to Team Info in between. Saved as each player's Expedition preset.", "__presets"),
         item("Results", (ru ? `Saved ${ru.date || ""}${ru.missing ? `; missing ${ru.missing.join(", ")}` : ""}. ` : (r.stats || []).length ? "Saved. " : "") + "The Schedule screen plus both guilds' Details for every lane, in both battles (13 screenshots).", resK, null,
           btn((r.stats || []).length ? "Upload again" : "Upload screenshots", !!(r.stats || []).length, () => openResultsFor(ctx))));
     }

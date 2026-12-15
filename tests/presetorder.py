@@ -108,6 +108,32 @@ async def main():
         check("after the rename: the old name (in old rounds) and the new one both find the same record", nm == ["m-mharu", "m-mharu"], str(nm))
         cn = await pg.evaluate("() => ['Atreus', 'DK Atreus', 'demon king atreus', 'Demon King Atreus', 'Thor', 'thor', 'King', 'Nobody'].map(window.__charCanon)")
         check("character names: Atreus / DK Atreus / any case all mean Demon King Atreus; vague or unknown stays blank", cn == ["Demon King Atreus"] * 4 + ["Thor", "Thor", "Demon King Atreus", None] or cn == ["Demon King Atreus"] * 4 + ["Thor", "Thor", None, None], str(cn))
+        # Dec 15: nobody deployed, everyone recorded as a sub. Daby opens each preset from the Team Info list, top to bottom,
+        # going back to Team Info in between. His own row (daybee, 7th) is also pinned in gold at the bottom of every page.
+        SUBS = ["Tuup", "Isterbuk", "MuffinKnight", "MsPoppycorn", "SilverScope", "\u043c\u043d\u03b1\u044f\u03c5", "daybee", "Hansi218", "Zeuzo", "Yullong",
+                "Ilportoghese", "thesithlor", "Heynow", "Shoex", "Terminus323", "Bubobubo", "jamzai", "Venom17", "Buchacha", "JJJRRRBBB"]
+        def subs_video(pinned=True, names=SUBS):
+            out = []
+            for k, who in enumerate(names):
+                lo = min(k, max(0, len(names) - 5))   # the page shows this player and the next four (the last page stops scrolling)
+                rows = [{"order": "Sub", "name": n, "power": "9.0M"} for n in names[lo:lo + 5]]
+                if pinned: rows.append({"order": "Sub", "name": "daybee", "power": "10.96M"})
+                mys = {"type": "preset", "chars": [None, None, None], "pdev": {"myst": {"name": MYST[k % 8], "score": 0.9}}, "who": who}
+                out += [{"type": "teaminfo", "lane": "left", "rows": rows}, mys, dict(mys, swipe=True)]
+            for i, x in enumerate(out): x["i"] = i + 1
+            return out
+        def ok_subs(g, n):
+            bad = [(p["truth"], p["who"]) for p in g["presets"] if p["truth"] != p["who"]]
+            return len(g["presets"]) == n and not bad, f"{len(g['presets'])} presets, wrong: {bad[:4]}"
+        g = await pairs(pg, subs_video(True)); c, why = ok_subs(g, len(SUBS))
+        check("everyone as a sub, with my own row pinned on every page: each preset goes to the right player", c, why)
+        g = await pairs(pg, subs_video(False)); c, why = ok_subs(g, len(SUBS))
+        check("everyone as a sub, pinned row skipped by Claude: still right", c, why)
+        short = ["Tuup", "daybee", "Isterbuk", "Zeuzo"]   # one page, nothing scrolls: the pinned row is just a repeat
+        g = await pairs(pg, subs_video(True, short)); c, why = ok_subs(g, len(short))
+        check("a short list that doesn't scroll: still right", c, why)
+        g = await pairs(pg, video()); c, why = ok(g)
+        check("the lanes-then-subs recording still pairs the same", c, why)
         check("no page errors", not errs, str(errs[:3]))
         await b.close()
     print(f"{sum(res)} / {len(res)}")
