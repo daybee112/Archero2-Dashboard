@@ -4903,7 +4903,7 @@ body.env-staging .envbar { display: block; }
     if (!D || !EXP.weeks) return;
     const weeks = allWeeks();
     if (!expWeekId || !weekById(expWeekId)) expWeekId = weeks[0] && weeks[0].id;
-    const sel = $("exp-week"); sel.replaceChildren(...weeks.map(w => el("option", { value: w.id, text: w.label + (w.final ? "" : " (in progress)") }))); sel.value = expWeekId || "";
+    const sel = $("exp-week"); sel.replaceChildren(...weeks.map(w => el("option", { value: w.id, text: w.label + (weekIsFinal(w) ? "" : " (in progress)") }))); sel.value = expWeekId || "";
     $("exp-new-week").hidden = !isEditor;
     { const cw = weekById(expWeekId); $("exp-del-week").hidden = !(isEditor && cw && weekDeletable(cw)); if ($("exp-del-week").hidden) $("exp-del-week-box").hidden = true; }
     for (const b of $("exp-sub").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.sub === expSub));
@@ -5164,10 +5164,16 @@ body.env-staging .envbar { display: block; }
   }
 
   // ----- week results: empty before R1, running totals after each round, final once R3 is in -----
+  // A week is final once every round has a result (the game ranks the group after the third round). Before Dec 15 it
+  // also needed the week marked final by hand, which nothing in the page did, so finished weeks stayed "in progress".
+  function weekIsFinal(w) {
+    const rs = (w && w.rounds) || [];
+    return rs.length > 0 && rs.every(r => r.result);
+  }
   function weekResults(w) {
     const played = (w.rounds || []).filter(r => r.result).sort((a, z) => a.n - z.n);
     const total = (w.rounds || []).length || 3;
-    const final = !!w.final && played.length >= total;
+    const final = weekIsFinal(w) && played.length >= total;
     const flagsOf = (score, side) => { const m = String(score || "").match(/(\d+)\s*[-–:]\s*(\d+)/); return m ? +m[side === "us" ? 1 : 2] : null; };
     const rounds = played.map(r => {
       const won = LANES.filter(l => r.laneResults?.[l]?.result === "won").map(l => LANE_LABEL[l]);
@@ -6465,7 +6471,7 @@ body.env-staging .envbar { display: block; }
     finally { $("btn-res-read").disabled = !$("res-files").files.length; }
   });
   if (window.__expose) { window.__resultsKind = resultsKind; window.__resultsAssemble = resultsAssemble; window.__parseAmt = parseAmt; window.__renderResults = renderResults;
-    window.__openResultsFor = openResultsFor; window.__saveResults = saveResults; window.__setResCtx = (c) => { resCtx = c; }; window.__dpsAvg = (i) => dpsAvg5(i); window.__playerMatches = (i) => buildPlayerMatches(i); }
+    window.__openResultsFor = openResultsFor; window.__saveResults = saveResults; window.__setResCtx = (c) => { resCtx = c; }; window.__dpsAvg = (i) => dpsAvg5(i); window.__weekIsFinal = (w) => weekIsFinal(w); window.__playerMatches = (i) => buildPlayerMatches(i); }
   function newWeekPrompt(n) {
     return `These ${n} screenshot${n > 1 ? "s are" : " is"} from the Guild Expedition screens of the mobile game Archero 2, for our guild ArchAcademy.\n` +
       "- The main screen shows the 4 guilds of this week's group, each with its name and power (like 390.45M or 1.19B).\n" +
