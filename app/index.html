@@ -606,7 +606,7 @@ body.env-staging .envbar { display: block; }
     <div class="panel stack" id="vid-panel" hidden>
       <div class="row" style="justify-content:space-between"><h2>Import a profile video</h2><button type="button" class="btn ghost" id="btn-vid-close">Close</button></div>
       <ol class="steps small">
-        <li>In game, open the guild's member list and <b>screen-record</b> while you go through players one at a time: tap a player, then show their <b>Namecard</b>, <b>Gear</b>, <b>Runes</b>, <b>Mystling</b> and every <b>Artifact</b> page (scroll until you reach the Epic artifacts), then go back to the list for the next player. Pause about a second on each screen.</li>
+        <li>In game, open the guild's member list and <b>screen-record</b> while you go through players one at a time: tap a player, then show their <b>Namecard</b>, <b>Gear</b>, <b>Runes</b>, <b>Mystling</b> and <b>Artifact</b> tabs (on Artifact, wait until the red and gold star totals show under the grid), then go back to the list for the next player. Pause about a second on each screen.</li>
         <li>Pick whose roster it is and the video. The video stays on this device: the dashboard pulls out one still picture per screen and only those go to Claude (uses some of your Claude usage).</li>
         <li>Check each player and correct anything that's wrong: every value can be changed, and red outlines mark what the reader wasn't sure about. Nothing saves until you tap <b>Save</b>. Blank values aren't saved.</li>
       </ol>
@@ -3772,14 +3772,14 @@ body.env-staging .envbar { display: block; }
       "Quality by frame colour (every high piece shows a gold S, so ignore the S): dark magenta/purple frame = Chaotic; bright red frame = Mythic (a small yellow number N on a badge at the bottom = Mythic+N); gold frame = Legendary.\n" +
       "- runes: Profile > Runes tab. Nothing to extract.\n" +
       "- mystling: Profile > Mystling tab. Give only the mystling marked \"In use\" (its name if you can tell, else null) and its star count: five star icons, each star's color is its level: cyan/teal = 1, yellow/gold = 2, red = 3, pink = 4, dark red = 5, gray/empty = 0; add the five up (3 red + 2 yellow = 13, 5 cyan = 5). Null if unsure.\n" +
-      "- artifacts: Profile > Artifact tab. List EVERY artifact you can see with its exact name, its tier from the cushion color (red cushion = Mythic, orange cushion = Legendary, purple or blue cushion = Epic) " +
-      "and its star count: gold stars count 1 to 5; red stars replace gold ones and the first red counts as 6 (5 + number of red); blue stars count 10 + number of blue; empty slots count 0. Always give your best count for every Mythic and Legendary artifact, never null.\n" +
+      "- artifacts: Profile > Artifact tab. Under the artifact grid are two star totals: a RED trophy with \"N-Star\" = Mythic stars, and a GOLD trophy with \"N-Star\" = Legendary stars (e.g. red \"23-Star\", gold \"37-Star\" = mythic 23, legendary 37). " +
+      "Give just those two numbers. Don't count the stars on the artifacts themselves. Null for a total that is cut off or not shown.\n" +
       "- roster_list: the guild's member list (not a Personal Info window).\n" +
       "- other: anything else.\n" +
       "Do NOT describe or name any characters or heroes shown in the pictures.\n\n" +
       'Reply with ONLY this JSON (one entry per screenshot, using its number as i), no other text:\n{"screens":[{"i":' + first + ',"type":"namecard|gear|runes|mystling|artifacts|roster_list|other","name":null,"power_m":null,' +
       '"gear":{"weapon":{"set":null,"quality":null},"amulet":{"set":null,"quality":null},"ring":{"set":null,"quality":null},"helmet":{"set":null,"quality":null},"armor":{"set":null,"quality":null},"boots":{"set":null,"quality":null}},' +
-      '"mystling":{"name":null,"stars":null},"artifacts":[{"name":"","tier":"Mythic|Legendary|Epic","stars":0}]}]}\nOnly fill the fields that belong to that screen type.';
+      '"mystling":{"name":null,"stars":null},"artifact_stars":{"mythic":null,"legendary":null}}]}\nOnly fill the fields that belong to that screen type.';
   }
   // Group the read screens into players: a namecard starts a player; everything after it belongs to that player until the next namecard or the list.
   function vidGroup(screens) {
@@ -3790,7 +3790,7 @@ body.env-staging .envbar { display: block; }
         if (cur.power == null && typeof sc.power_m === "number" && sc.power_m > 0.5 && sc.power_m < 100) cur.power = Math.round(sc.power_m * 100) / 100;
         continue;
       }
-      if (sc.type === "namecard") { cur = { name: (sc.name || "").trim() || null, power: typeof sc.power_m === "number" && sc.power_m > 0.5 && sc.power_m < 100 ? Math.round(sc.power_m * 100) / 100 : null, gear: {}, mystling: null, arts: {}, sawEpic: false, runes: null, runeRead: 0, runeEmpty: 0, runeSlots: 0, frames: [sc.i] }; players.push(cur); continue; }
+      if (sc.type === "namecard") { cur = { name: (sc.name || "").trim() || null, power: typeof sc.power_m === "number" && sc.power_m > 0.5 && sc.power_m < 100 ? Math.round(sc.power_m * 100) / 100 : null, gear: {}, mystling: null, artScreen: false, mythic: null, leg: null, runes: null, runeRead: 0, runeEmpty: 0, runeSlots: 0, frames: [sc.i] }; players.push(cur); continue; }
       if (sc.type === "roster_list" || sc.type === "other") { if (sc.type === "roster_list") cur = null; else if (cur) cur.frames.push(sc.i); continue; }
       if (!cur) { loose.push(sc.i); continue; }
       cur.frames.push(sc.i);
@@ -3810,12 +3810,10 @@ body.env-staging .envbar { display: block; }
         if (dv && dv.found) cur.mystling = { name: dv.name, look: dv.look, stars: dv.stars != null ? dv.stars : clStars, src: "device", uncommon: !dv.name, score: dv.score };
         else if (!cur.mystling || !cur.mystling.name) cur.mystling = { name: null, stars: clStars, src: "claude", notFound: !!dv };
       }
-      if (sc.type === "artifacts") for (const a of (Array.isArray(sc.artifacts) ? sc.artifacts : [])) {
-        const nm = String(a && a.name || "").trim(); if (!nm) continue;
-        if (a.tier === "Epic") { cur.sawEpic = true; continue; }
-        if (a.tier !== "Mythic" && a.tier !== "Legendary") continue;
-        const st = Number.isInteger(a.stars) && a.stars >= 0 && a.stars <= 15 ? a.stars : null;
-        const k = nm.toLowerCase(); if (!cur.arts[k] || (cur.arts[k].stars == null && st != null)) cur.arts[k] = { name: nm, tier: a.tier, stars: st };
+      if (sc.type === "artifacts") {   // Dec 2026 game update: the Artifact tab shows the Mythic (red trophy) and Legendary (gold trophy) star totals
+        cur.artScreen = true; const t = sc.artifact_stars || {}, ok = (v) => Number.isInteger(v) && v >= 0 && v <= 400 ? v : null;
+        if (cur.mythic == null) cur.mythic = ok(t.mythic);
+        if (cur.leg == null) cur.leg = ok(t.legendary);
       }
     }
     // a player recorded twice (went back to them later) becomes one row: fill each value from whichever pass has it
@@ -3825,21 +3823,14 @@ body.env-staging .envbar { display: block; }
       q.frames.push(...p.frames); if (q.power == null) q.power = p.power;
       for (const [k, g] of Object.entries(p.gear)) if (!q.gear[k]) q.gear[k] = g;
       if (!q.mystling) q.mystling = p.mystling;
-      for (const [k, a] of Object.entries(p.arts)) if (!q.arts[k] || (q.arts[k].stars == null && a.stars != null)) q.arts[k] = a;
-      q.sawEpic = q.sawEpic || p.sawEpic; q.runeScreen = q.runeScreen || p.runeScreen; q.gearScreen = q.gearScreen || p.gearScreen;
+      if (q.mythic == null) q.mythic = p.mythic; if (q.leg == null) q.leg = p.leg;
+      q.artScreen = q.artScreen || p.artScreen; q.runeScreen = q.runeScreen || p.runeScreen; q.gearScreen = q.gearScreen || p.gearScreen;
       if (p.runeRead > q.runeRead) { q.runes = p.runes; q.runeRaw = p.runeRaw; q.runeRead = p.runeRead; q.runeEmpty = p.runeEmpty; q.runeSlots = p.runeSlots; }
       players.splice(i, 1);
     }
     for (const p of players) {
-      // Per Daby: every player's artifact pages are fully shown, so the totals are the stars that can be seen.
-      // An artifact whose stars couldn't be read adds nothing, and that total is outlined for a check.
-      const arts = Object.values(p.arts), tot = (t) => arts.filter(a => a.tier === t && a.stars != null).reduce((x, a) => x + a.stars, 0);
-      p.artCount = arts.length;
-      p.mythUnclear = arts.filter(a => a.tier === "Mythic" && a.stars == null).length;
-      p.legUnclear = arts.filter(a => a.tier === "Legendary" && a.stars == null).length;
-      p.mythic = arts.length ? tot("Mythic") : null;
-      p.leg = arts.length ? tot("Legendary") : null;
-      p.artsComplete = arts.length > 0 && !p.mythUnclear && !p.legUnclear;
+      // the star totals come straight from the game's own counters (Daby: no counting artifact by artifact)
+      p.mythUnclear = p.artScreen && p.mythic == null; p.legUnclear = p.artScreen && p.leg == null;
       Object.assign(p, vidGearSummary(p.gear));
     }
     return { players, loose };
@@ -4438,7 +4429,7 @@ body.env-staging .envbar { display: block; }
       mode: !us ? "opp" : m ? "match" : near ? "existing" : "new",
       power: p.power != null ? p.power.toFixed(2) : "",
       mythic: p.mythic != null ? String(p.mythic) : "", leg: p.leg != null ? String(p.leg) : "",
-      artNote: !p.artCount || p.artsComplete ? "" : `The stars on ${[p.mythUnclear ? `${p.mythUnclear} Mythic` : "", p.legUnclear ? `${p.legUnclear} Legendary` : ""].filter(Boolean).join(" and ")} artifact${p.mythUnclear + p.legUnclear > 1 ? "s" : ""} couldn't be read, so ${p.mythUnclear && p.legUnclear ? "those totals count" : "that total counts"} only the stars that could. Check against the screens.`,
+      artNote: !p.mythUnclear && !p.legUnclear ? "" : `Couldn't read the ${p.mythUnclear && p.legUnclear ? "Mythic (red trophy) and Legendary (gold trophy) star totals" : p.mythUnclear ? "Mythic star total (red trophy)" : "Legendary star total (gold trophy)"} under the artifacts. Fill ${p.mythUnclear && p.legUnclear ? "them" : "it"} in from the screen, or record again and stay on the Artifact tab until the totals show.`,
       gear, sawGear, sawRunes: !!p.runeRaw || !!p.runeScreen, sawMyst: !!p.mystling,
       myst: { name: p.mystling?.name || "", stars: p.mystling?.stars != null ? String(p.mystling.stars) : "" },
       runes, frames: p.frames, unsure };
