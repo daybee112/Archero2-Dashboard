@@ -6,6 +6,22 @@
  },
  "releases": [
     {
+      "id": "v11.2.0",
+      "date": "2026-12-15",
+      "by": "Daby",
+      "title": "Opponent rosters, closing weeks, artifact star totals",
+      "changes": [
+        "Opponents: each guild's card has one roster across all weeks, built from round results (every deployed player, with DPS, survival, damage taken and healing per round) and from roster scans (profile details).",
+        "Results only add players and stats; they never change an uploaded roster or profile. Tap a player for their rounds and profile; officers can fill in or fix a profile with Edit profile.",
+        "When a name is one letter off from a player already on that roster (a likely misread), officers get a Same player / Different players check.",
+        "DPS averages: rounds we fought have separate Leave out switches for us and the opponent, and each match we only watched can be left out of that guild's averages from its lane history.",
+        "Saving round results says how many new players each opponent's roster gained.",
+        "Week results: officers can mark a week complete when its round results were never recorded, and reopen it. Rounds without results don't count toward records, standings or DPS.",
+        "Profile reader: Mythic and Legendary artifact stars now come from the game's own totals under the Artifact grid (red and gold trophies), instead of counting each artifact's stars. Recording no longer needs every artifact page.",
+        "Lanes and presets reader: a recording where everyone is a sub now works, and your own pinned row at the bottom no longer swaps presets with the player above you."
+      ]
+    },
+    {
       "id": "v11.1.1",
       "date": "2026-12-15",
       "by": "Daby (published by Claude)",
