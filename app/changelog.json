@@ -12,7 +12,8 @@
       "draft": true,
       "title": "Rune reads: Epic tiers and missed runes (in testing)",
       "changes": [
-        "Rune reader: Epic runes (magenta-purple frames) no longer read as Mythic.",
+        "Rune reader: Epic runes (magenta-purple frames, including Epic +N with a gold rim) no longer read as Mythic. Mythic now needs a clear red majority, and in a recording a rune's tier is what most frames saw rather than the highest any single frame saw.",
+        "Recordings: an empty rune slot reads as empty when most frames show it empty, instead of \"not sure\" because one frame missed it.",
         "Profile Runes tab: Star of Time, Sword of Time and Sprite Link are read far more reliably (the icon is now compared at the same framing as the reference icons), and Sprite Link is no longer mistaken for Sprite Multishot.",
         "13 new reference icons from Daby's rune popups (Sprite Link, Star of Time and Sword of Time in Legendary, Legendary +N, Mythic and Epic looks)."
       ]

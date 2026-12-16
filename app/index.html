@@ -3360,7 +3360,10 @@ body.env-staging .envbar { display: block; }
       if (mx < 150 || r <= 120 || (mx - mn) / mx < 0.62) continue; n++;
       if (bl > r * 0.8 && bl > 120) pur++; else if (r > 170 && g < 80) red++;   // purple first: Epic's magenta also has lots of red and little green
     }
-    return !n ? null : red / n > 0.35 ? "Mythic" : pur / n > 0.35 ? "Epic" : "Legendary";
+    // Dec 16, measured on 519 runes at the reader's still size: Mythic is 70-85% red with no purple, Epic 44-91% purple,
+    // Legendary at most 33% red and 12% purple. An Epic with an Epic +N gold rim and a red glow reached 36% red, so the
+    // old 35% Mythic line misread it; Epic is decided first and Mythic now needs a clear red majority.
+    return !n ? null : pur / n > 0.3 ? "Epic" : red / n > 0.5 ? "Mythic" : "Legendary";
   }
   if (window.__expose) { window.__presetGroup = (sc) => presetGroup(sc); window.__charCanon = (n) => charCanon(n); window.__memberByName = (n) => (memberByName(n) || {}).id || null; window.__memberIgn = (id) => (memberById(id) || {}).ign; window.__memberGet = (id) => clone(memberById(id) || null); window.__presetKind = (b) => presetKind(b); window.__presetDiffers = (a, b) => presetDiffers(a, b); window.__videoStills = (f, o) => videoStills(f, new AbortController().signal, () => {}, o); window.__readRunes = readRunes; window.__voteRunes = (r) => voteRunes(r); }   // tests only
   if (window.__expose) { window.__readPresetStill = (b) => readPresetStill(b); }
@@ -3661,15 +3664,19 @@ body.env-staging .envbar { display: block; }
     return true;
   }
   // Combine rune reads of several frames of one Runes screen: each slot takes the name most frames agree on
-  // (a blank frame doesn't vote); a tie between two different names stays blank. Quality: the highest seen.
+  // (a blank frame doesn't vote); a tie between two different names stays blank. Quality: what most frames saw (tie: the higher one).
   function voteRunes(reads) {
     const ord = (q) => D.runeQualities.indexOf(q);
     return reads[0].slots.map((s0, k) => {
       const tally = {}, qs = {};
-      for (const r of reads) { const s = r.slots[k]; if (!s || !s.name || s.type !== s0.type) continue; tally[s.name] = (tally[s.name] || 0) + 1; if (!qs[s.name] || ord(s.q) > ord(qs[s.name])) qs[s.name] = s.q; }
+      for (const r of reads) { const s = r.slots[k]; if (!s || !s.name || s.type !== s0.type) continue; tally[s.name] = (tally[s.name] || 0) + 1; ((qs[s.name] = qs[s.name] || {})[s.q] = (qs[s.name][s.q] || 0) + 1); }
       const ranked = Object.entries(tally).sort((a, z) => z[1] - a[1]);
       const name = ranked.length && (ranked.length === 1 || ranked[0][1] > ranked[1][1]) ? ranked[0][0] : null;
-      return { type: s0.type, name, q: name ? qs[name] : null, empty: reads.every(r => r.slots[k]?.empty), votes: name ? tally[name] : 0 };
+      // quality: what most frames saw (a tie goes to the higher one). Dec 16: "highest seen" let one misread frame make an Epic Mythic.
+      const q = name ? Object.entries(qs[name]).sort((a, z) => z[1] - a[1] || ord(z[0]) - ord(a[0]))[0][0] : null;
+      // empty: no frame read a rune there and at least half the frames saw an empty slot (one frame can miss it under a glow)
+      const nEmpty = reads.filter(r => r.slots[k]?.empty).length;
+      return { type: s0.type, name, q: q === "null" ? null : q, empty: !name && !Object.keys(tally).length && nEmpty * 2 >= reads.length, votes: name ? tally[name] : 0 };
     }).map((s, k, all) => {   // a rune can only be equipped once: if voting put one name in two slots, the weaker one goes blank
       if (!s.name) return s;
       const rival = all.find((o, j) => j !== k && o.type === s.type && o.name === s.name && (o.votes > s.votes || (o.votes === s.votes && j < k)));
