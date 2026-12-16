@@ -7,10 +7,9 @@
  "releases": [
     {
       "id": "v11.2.0",
-      "date": "not released yet",
-      "by": "Daby (staging preview)",
-      "draft": true,
-      "title": "Opponent rosters, closing weeks, artifact star totals (in testing)",
+      "date": "2026-12-15",
+      "by": "Daby",
+      "title": "Opponent rosters, closing weeks, artifact star totals",
       "changes": [
         "Opponents: each guild's card has one roster across all weeks, built from round results (every deployed player, with DPS, survival, damage taken and healing per round) and from roster scans (profile details).",
         "Results only add players and stats; they never change an uploaded roster or profile. Tap a player for their rounds and profile; officers can fill in or fix a profile with Edit profile.",
