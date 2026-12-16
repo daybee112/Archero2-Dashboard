@@ -5185,14 +5185,45 @@ body.env-staging .envbar { display: block; }
   // ----- week results: empty before R1, running totals after each round, final once R3 is in -----
   // A week is final once every round has a result (the game ranks the group after the third round). Before Dec 15 it
   // also needed the week marked final by hand, which nothing in the page did, so finished weeks stayed "in progress".
-  function weekIsFinal(w) {
+  function weekIsFinal(w) {   // final once every round has a result, or an officer marked it complete (results missing)
     const rs = (w && w.rounds) || [];
-    return rs.length > 0 && rs.every(r => r.result);
+    return !!(w && w.final === true && w.finalAt) || (rs.length > 0 && rs.every(r => r.result));
+  }
+  function weekMarkedOnly(w) {   // closed by an officer while some rounds have no results
+    return !!(w && w.final === true && w.finalAt) && !((w.rounds || []).length && w.rounds.every(r => r.result));
+  }
+  async function setWeekComplete(w, on) {
+    const nw = clone(w);
+    if (on) { nw.final = true; nw.finalAt = Date.now(); nw.finalBy = myName || "an officer"; }
+    else { delete nw.final; delete nw.finalAt; delete nw.finalBy; }
+    const miss = (w.rounds || []).filter(r => !r.result).map(r => "R" + r.n);
+    await saveWeek(nw, on ? `${w.label}: marked complete${miss.length ? ` (no results for ${miss.join(", ")})` : ""}` : `${w.label}: reopened`);
+    renderExpedition();
+  }
+  function weekCompleteBox(w) {   // officers: close a week whose results never got recorded, or reopen one
+    if (!isEditor) return null;
+    const busy = (b, fn) => async () => { b.disabled = true; try { await fn(); } catch (e) { b.disabled = false; b.textContent = "Couldn't save"; } };
+    if (weekMarkedOnly(w)) {
+      const b = el("button", { type: "button", class: "btn ghost", text: "Reopen week" }); b.onclick = busy(b, () => setWeekComplete(w, false));
+      return el("div", { class: "row", style: "justify-content:flex-end" }, b);
+    }
+    if (weekIsFinal(w)) return null;
+    const b = el("button", { type: "button", class: "btn ghost", text: "Mark week complete" }); b.onclick = busy(b, () => setWeekComplete(w, true));
+    return el("div", { class: "upl", "data-week-complete": "" }, el("b", { text: "Officers: week over but results missing?" }),
+      el("div", { class: "small muted", text: "Marks the week final without round results. Rounds without results don't count toward records, standings or DPS. You can reopen it any time, and adding results later still works." }),
+      el("div", { class: "row" }, b));
+  }
+  function weekCompleteNote(w) {
+    if (!weekMarkedOnly(w)) return null;
+    const miss = (w.rounds || []).filter(r => !r.result).map(r => "R" + r.n);
+    const list = miss.length > 1 ? miss.slice(0, -1).join(", ") + " or " + miss[miss.length - 1] : miss[0] || "";
+    const day = new Date(w.finalAt).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return el("div", { class: "small muted", "data-week-note": "", text: `Marked complete by ${w.finalBy || "an officer"} on ${day}.${list ? ` No round results were recorded for ${list}.` : ""} Rounds without results don't count toward records, standings or DPS.` });
   }
   function weekResults(w) {
     const played = (w.rounds || []).filter(r => r.result).sort((a, z) => a.n - z.n);
     const total = (w.rounds || []).length || 3;
-    const final = weekIsFinal(w) && played.length >= total;
+    const final = weekIsFinal(w);
     const flagsOf = (score, side) => { const m = String(score || "").match(/(\d+)\s*[-–:]\s*(\d+)/); return m ? +m[side === "us" ? 1 : 2] : null; };
     const rounds = played.map(r => {
       const won = LANES.filter(l => r.laneResults?.[l]?.result === "won").map(l => LANE_LABEL[l]);
@@ -5256,9 +5287,10 @@ body.env-staging .envbar { display: block; }
   function weekResultsCard(w) {
     const s = weekResults(w);
     const card = el("div", { class: "weekres stack" });
-    const title = !s.played.length ? "Week results" : s.final ? "Final results" : `Week so far · after R${s.played[s.played.length - 1].n} of ${s.total}`;
+    const title = !s.played.length ? (s.final ? "Week complete" : "Week results") : s.final ? "Final results" : `Week so far · after R${s.played[s.played.length - 1].n} of ${s.total}`;
     if (!s.played.length) {
-      card.append(el("h3", { style: "margin:0", text: title }), el("div", { class: "small muted", text: "Nothing yet. This fills in after Round 1 with running totals and notes, and shows the final results once Round 3 is in." }));
+      card.append(el("h3", { style: "margin:0", text: title }), s.final ? weekCompleteNote(w) : el("div", { class: "small muted", text: "Nothing yet. This fills in after Round 1 with running totals and notes, and shows the final results once Round 3 is in." }));
+      const cb = weekCompleteBox(w); if (cb) card.append(cb);
       const wn = notesSection(w, { n: "week" }); if (wn) card.append(wn);
       return card;
     }
@@ -5269,7 +5301,9 @@ body.env-staging .envbar { display: block; }
     card.append(el("div", { class: "row", style: "justify-content:space-between" }, el("h3", { style: "margin:0", text: title }),
       el("div", { class: "row" }, copyBtn, imgBtn("Copy as image", () => ({ title: `${w.label}: ${s.final ? "final results" : "week so far"}`, subtitle: `ArchAcademy · ${s.wins}–${s.losses}`, sections: [{ md }] })))));
     const body = el("div", { class: "brief-body" }, mdToEl(md));
+    const note = weekCompleteNote(w); if (note) card.append(note);
     card.append(body);
+    const cb = weekCompleteBox(w); if (cb) card.append(cb);
     const wn = notesSection(w, { n: "week" }); if (wn) card.append(wn);
     return card;
   }
@@ -5286,6 +5320,7 @@ body.env-staging .envbar { display: block; }
       const ls = laneLockState(r);
       let chip;
       if (r.result) chip = { c: r.result === "W" ? "good" : r.result === "L" ? "bad" : "neutral", t: (r.result === "W" ? "Won " : r.result === "L" ? "Lost " : "Draw ") + (r.score || "") };
+      else if (weekIsFinal(w)) chip = { c: "neutral", t: "No results" };   // the week was closed without this round's results
       else if (ls.locked) chip = { c: "hyp", t: "Locked" };
       else if (r.n === curN && ls.at) { const ms = ls.at.getTime() - Date.now(), h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4);
         chip = { c: "accent", t: h < 24 ? `Locks ${h ? h + "h " : "in "}${m}m` : "Locks " + ls.at.toLocaleString(undefined, { weekday: "short", hour: "numeric" }) }; }   // short on the tile; the full time with its zone is on the round
@@ -6611,7 +6646,7 @@ body.env-staging .envbar { display: block; }
     finally { $("btn-res-read").disabled = !$("res-files").files.length; }
   });
   if (window.__expose) { window.__resultsKind = resultsKind; window.__resultsAssemble = resultsAssemble; window.__parseAmt = parseAmt; window.__renderResults = renderResults;
-    window.__openResultsFor = openResultsFor; window.__saveResults = saveResults; window.__setResCtx = (c) => { resCtx = c; }; window.__dpsAvg = (i) => dpsAvg5(i); window.__weekIsFinal = (w) => weekIsFinal(w); window.__oppRoster = (n) => oppRoster(n).map(p => ({ ...p, aliases: [...p.aliases], scans: [...p.scans] })); window.__oppNameChecks = (n) => oppNameChecks(n).map(([a, b]) => [a.name, b.name]); window.__oppInfo = (o, n) => oppPlayerInfo(o, n); window.__saveOppProfile = (o, n, v) => saveOppProfile(o, n, v); window.__playerMatches = (i) => buildPlayerMatches(i); }
+    window.__openResultsFor = openResultsFor; window.__saveResults = saveResults; window.__setResCtx = (c) => { resCtx = c; }; window.__dpsAvg = (i) => dpsAvg5(i); window.__weekIsFinal = (w) => weekIsFinal(w); window.__setWeekComplete = (id, on) => setWeekComplete(weekById(id), on); window.__oppRoster = (n) => oppRoster(n).map(p => ({ ...p, aliases: [...p.aliases], scans: [...p.scans] })); window.__oppNameChecks = (n) => oppNameChecks(n).map(([a, b]) => [a.name, b.name]); window.__oppInfo = (o, n) => oppPlayerInfo(o, n); window.__saveOppProfile = (o, n, v) => saveOppProfile(o, n, v); window.__playerMatches = (i) => buildPlayerMatches(i); }
   function newWeekPrompt(n) {
     return `These ${n} screenshot${n > 1 ? "s are" : " is"} from the Guild Expedition screens of the mobile game Archero 2, for our guild ArchAcademy.\n` +
       "- The main screen shows the 4 guilds of this week's group, each with its name and power (like 390.45M or 1.19B).\n" +
