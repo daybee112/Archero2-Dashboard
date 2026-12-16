@@ -2446,15 +2446,17 @@ body.env-staging .envbar { display: block; }
   }
   const shortDate = (s) => s ? s.slice(5) : "";
   // DPS Avg (K/s): last 6 counted matches from the Expedition data; falls back to the seeded tracker value
-  const rosterDps = (m) => { const a = dpsAvg5(m.ign); return a ? Math.round(a.avg / 1000) : (m.dps?.avg5 ?? null); };
+  // only from saved round results, same as the Expedition roster (the old hand-compiled November number is no longer used)
+  const rosterDps = (m) => { const a = dpsAvg5(m.ign); return a ? Math.round(a.avg / 1000) : null; };
   // Gear by slot: one chip per piece, colored by set, with the set's letter and a short quality.
   const SLOT_ICON = { weapon: "⚔️", amulet: "📿", ring: "💍", helmet: "⛑️", armor: "🛡️", boots: "👢" };
   const qShort = (q) => !q ? "?" : q === "Chaotic" ? "C" : q.replace(/^Godforge ★(\d+)$/, "GF$1").replace(/^Legendary/, "L").replace(/^Mythic/, "M").replace(/^Epic/, "E");
-  function gearChips(m) {
+  // readOnly: the Expedition roster shows the same chips, but tapping its rows opens the player's history (editing stays on the Roster tab)
+  function gearChips(m, readOnly) {
     const g = m.preset?.gear || {};
     if (!D) return "—";
     const box = el("div", { class: "gchips" });
-    const can = canEditMember(m), assumed = m.preset?.gearAssumed || [];
+    const can = !readOnly && canEditMember(m), assumed = m.preset?.gearAssumed || [];
     for (const { id, label } of D.gearSlots) {
       const x = g[id] || {};
       const isA = assumed.includes(id);
@@ -2812,7 +2814,7 @@ body.env-staging .envbar { display: block; }
       kv("Artifacts (Mythic / Leg ★)", m.artifacts?.mythic != null ? `${m.artifacts.mythic} / ${m.artifacts.leg}` : "—", m.artifacts?.date || ""),
       kv("ATK bonus", atk != null ? atk.toFixed(2) + "%" : "—", "calculated"),
       kv("Lane HP if anchor", hp != null ? "+" + Math.round(hp) + "%" : "—", "calculated"),
-      kv("Avg DPS", rosterDps(m) != null ? `${rosterDps(m)} K/s` : "—", (dpsAvg5(m.ign) || {}).n ? `${dpsAvg5(m.ign).n} matches · calculated` : m.dps?.matches ? `${m.dps.matches} matches · calculated` : "no tracked matches")));
+      kv("Avg DPS", rosterDps(m) != null ? `${rosterDps(m)} K/s` : "—", (dpsAvg5(m.ign) || {}).n ? `${dpsAvg5(m.ign).n} matches · calculated` : "no tracked matches")));
     // preset
     const p = m.preset || {};
     const chars = el("div", { class: "chars" });
@@ -5906,12 +5908,6 @@ body.env-staging .envbar { display: block; }
     const sets = Object.entries(n).sort((a, z) => z[1] - a[1] || (a[0] === weaponSet(m) ? -1 : z[0] === weaponSet(m) ? 1 : 0));
     return { sets, mixed: sets.length > 1, text: sets.length > 1 ? sets.map(([k, c]) => `${k} ${c}`).join(" · ") : (sets[0] ? sets[0][0] : "") };
   }
-  function gearMixCell(m) {
-    const gm = gearMix(m);
-    if (!gm.sets.length) return "—";
-    if (!gm.mixed) return el("span", { class: "set " + gm.sets[0][0], text: gm.sets[0][0] });
-    return el("span", { class: "set mixed", tabindex: "0", title: `${gm.text} (weapon: ${weaponSet(m) || "unknown"})`, "aria-label": `Mixed gear: ${gm.text}`, text: "Mixed" });
-  }
   const charOf = (m) => m.preset?.chars?.[0] || null;
   const resOf = (m) => (m.preset?.chars || []).slice(1).filter(Boolean);
   const presetStar = (c) => c.star != null ? ` ★${c.star}` : "";
@@ -5966,7 +5962,7 @@ body.env-staging .envbar { display: block; }
       const open = () => { openPlayer(r.m.ign, { sub: "players" }); renderExpedition(); window.scrollTo({ top: 0 }); };
       tr.addEventListener("click", open); tr.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
       const ch = charOf(r.m), rs = resOf(r.m);
-      tr.append(el("td", {}, el("b", { text: r.m.ign })), el("td", {}, gearMixCell(r.m)),
+      tr.append(el("td", {}, el("b", { text: r.m.ign })), el("td", {}, gearChips(r.m, true)),   // same gear-by-slot chips as the Roster tab (per Daby)
         el("td", {}, ch ? ch.name + presetStar(ch) : "—", rs.length ? el("div", { class: "small muted", text: rs.map(c => c.name + presetStar(c)).join(", ") }) : null),
         el("td", { class: "num", title: r.avgN ? `Based on last ${r.avgN} played round${r.avgN === 1 ? "" : "s"}` : "No rounds yet", text: r.avg5 != null ? fmtRate(r.avg5) : "—" }),
         el("td", { class: "num", text: r.best != null ? fmtRate(r.best) : "—" }),
@@ -5990,7 +5986,7 @@ body.env-staging .envbar { display: block; }
       el("p", { class: "small", style: "margin:0", id: "players-summary" }, el("b", { text: `${ups} notable gain${ups === 1 ? "" : "s"}, ${downs} notable drop${downs === 1 ? "" : "s"}.` }), " Tap a player for their round-by-round history."),
       el("ul", { class: "tips muted", id: "players-key", style: "margin-top:0" }, ...[
         ["DPS", "damage ÷ seconds survived."],
-        ["Gear", "Mixed means pieces from more than one set."],
+        ["Gear", "one chip per slot: set letter (D Dragoon, O Oracle, G Griffin) and quality, same as the Roster tab. Edit gear on the Roster tab."],
         ["Avg DPS", "their last 6 rounds using their current build preset."],
         ["Best DPS", "their best round using their current build preset."],
         ["Performance", "their last 6 played rounds on their own scale, newest on the right. Hollow dots are rounds on another gear set or with partial stats, not in the average."]
