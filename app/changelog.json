@@ -7,10 +7,9 @@
  "releases": [
     {
       "id": "v11.2.1",
-      "date": "not released yet",
-      "by": "Daby (staging preview)",
-      "draft": true,
-      "title": "Rune reads: Epic tiers and missed runes (in testing)",
+      "date": "2026-12-16",
+      "by": "Daby",
+      "title": "Rune reads: Epic tiers and missed runes",
       "changes": [
         "Rune reader: Epic runes (magenta-purple frames, including Epic +N with a gold rim) no longer read as Mythic. Mythic now needs a clear red majority, and in a recording a rune's tier is what most frames saw rather than the highest any single frame saw.",
         "Recordings: an empty rune slot reads as empty when most frames show it empty, instead of \"not sure\" because one frame missed it.",
