@@ -67,6 +67,7 @@ remove them from this list.
   files are unchanged from v10.0.0), and copy this file again.
 - **v11.1.0:** same for `dashboard/releases/v11.1.0/` (`index.html`, `changelog.json`).
 - **v11.1.1:** same for `dashboard/releases/v11.1.1/` (`index.html`, `changelog.json`).
+- **v11.2.0:** same for `dashboard/releases/v11.2.0/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -160,6 +161,33 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
   (reproduced; test included). Daby chose not to release it (2026-11-29). Leave the branch; don't merge it into a release.
 
 ## Releases (newest first)
+
+### v11.2.0 — 2026-12-15 — live
+- **Type:** minor (expands existing features). Branches: `feature/opponent-rosters`, `feature/presets-all-subs`,
+  `feature/mark-week-complete`, `feature/artifact-totals`, `test/artifact-totals`, `docs/v11.2.0-draft` → `staging` →
+  `release/v11.2.0` → `main`. Tried on staging by Daby first.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** clean (live matched v11.1.1 exactly, platform version `1797368861-c17e`; permission rules
+  unchanged). Parked `fix/uploads-redraw` confirmed not included.
+- **Headless test before publish:** full suite on staging: all pass except the known offline `run` font check (presets
+  gear-read flake passed 41/41 on rerun). On the release branch: `weekres` 34/34, `staging` 6/6, `v8` 27/27.
+- **Changes:**
+  - Opponent rosters: one roster per guild across all weeks, from round results and roster scans; results never
+    overwrite uploaded profiles; Same player / Different players checks for near-identical names; officers can edit
+    profiles.
+  - Separate DPS leave-out switches for us and the opponent per round; watched matches can be left out too.
+  - Week results: officers can mark a week complete without round results (`final`, `finalAt`, `finalBy`), and reopen it.
+  - Profile reader: Mythic/Legendary artifact stars come from the game's new totals under the Artifact grid (red and
+    gold trophies); per-artifact counting removed (Daby: too time consuming; the in-game totals are accurate).
+  - Lanes and presets reader: all-subs recordings work; the viewer's pinned bottom row no longer swaps presets.
+- **Platform version:** `1797395944-c5c1`
+- **Files** (17):
+  - `index.html` · 622,719 bytes · `a28285566ae1aaca81d10fa6beb59c3694d48e8d1efc140408a6b8579099f39b` (changed)
+  - `changelog.json` · 42,289 · `c5b502c5cf6088adb024239a4eaa9c81e6913bebf12d2d220db699750c915daa` (changed)
+  - the other 15 unchanged from v10.0.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Data after publishing** (logged): Week of Nov 24 R1 vs Unity `theirNoDps: true`, as planned.
+- **Archive:** GitHub `main`, merge commit "Release v11.2.0" (`7de85bd`).
 
 ### v11.1.1 — 2026-12-15 — live
 - **Type:** patch (fix). Branches: `fix/auto-final-week` → `release/v11.1.1` → `main`. Daby asked for it to go straight to
