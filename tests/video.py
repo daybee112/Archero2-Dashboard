@@ -18,7 +18,7 @@ CARDS = """() => [...document.querySelectorAll('#vid-result .vcard')].map(c => (
 # 1 list, 2-8 daybee (namecard, gear, runes, mystling, 3 artifact pages), 9 list, 10+ thesithlor
 SCRIPT = r"""
 window.__vidScript = (i) => {
-  const A = (list) => ({ type: "artifacts", artifacts: list.map(([name, tier, stars]) => ({ name, tier, stars })) });
+  const A = (mythic, legendary) => ({ type: "artifacts", artifact_stars: { mythic, legendary } });   // the game's own totals (red and gold trophies)
   const gear = (set) => ({ type: "gear", gear: Object.fromEntries(["weapon","amulet","ring","helmet","armor","boots"].map(k => [k, { set: k === "boots" && set === "mix" ? "Oracle" : (set === "mix" ? "Dragoon" : set), quality: "Chaotic" }])) });
   const map = {
     1: { type: "roster_list" },
@@ -26,9 +26,9 @@ window.__vidScript = (i) => {
     3: window.__noGear ? { type: "other" } : gear("Dragoon"),
     4: window.__noGear ? { type: "gear", gear: {} } : { type: "runes" },   // a "gear" screen the device can't read either (it's really the Runes tab)
     5: { type: "mystling", mystling: { name: window.__mystUnclear ? null : "Death Mage", stars: 14 } },
-    6: A([["Golden Fleece","Mythic",5],["Goldfinger","Mythic",4],["Golden Mask","Mythic",3],["Tidal Conch","Mythic",2],["Demon King's Eye","Mythic",1],["Voidblade","Mythic",0]]),
-    7: A([["Voidblade","Mythic",0],["Magic Harp","Legendary",3],["Dragon Heart","Legendary",3],["Bull Skull","Legendary",3]]),
-    8: window.__artUnclear ? A([["Healing Grail","Legendary",3],["Attack Horn","Legendary",null]]) : A([["Healing Grail","Legendary",3],["Attack Horn","Legendary",3],["Some Epic Thing","Epic",2]]),
+    6: A(15, window.__artUnclear ? null : 15),
+    7: A(15, window.__artUnclear ? null : 15),
+    8: A(15, window.__artUnclear ? null : 15),
     9: { type: "roster_list" },
     10: { type: "namecard", name: "NotAMember", power_m: 10.15 },
     11: gear("mix"),
@@ -137,18 +137,19 @@ async def main():
         check("gear read on the device wins over Claude's (the real screen is all Oracle, Claude's mock said mixed)", "Oracle · all Chaotic" in cards[1]["text"], cards[1]["text"])
         check("opponent: both players ticked", all(c["on"] for c in cards))
         check("Claude can't name it, the device still does", cards[0]["vals"].get("myst") == "Death Mage" and "myst" not in cards[0]["unsure"], str(cards[0]["vals"]))
-        check("no Epic page needed: Mythic total counted (15)", cards[0]["vals"].get("mythic") == "15" and "mythic" not in cards[0]["unsure"], json.dumps(cards[0]["vals"]))
-        check("one unclear Legendary: total counts the visible stars (12) and is outlined", cards[0]["vals"].get("leg") == "12" and "leg" in cards[0]["unsure"] and "1 Legendary artifact" in cards[0]["text"], cards[0]["text"][:400])
+        check("Mythic total read from the game's counter (15)", cards[0]["vals"].get("mythic") == "15" and "mythic" not in cards[0]["unsure"], json.dumps(cards[0]["vals"]))
+        check("Legendary total cut off: left blank, outlined, with a note", cards[0]["vals"].get("leg") == "" and "leg" in cards[0]["unsure"] and "Legendary star total (gold trophy)" in cards[0]["text"], cards[0]["text"][:400])
         check("needs-a-look box names the player", "needs a look" in await pg.inner_text("#vid-result"))
         await pg.select_option("#vid-result .vcard >> nth=0 >> [data-f=myst]", "Witch")
         check("a correction sticks", (await pg.evaluate(CARDS))[0]["vals"].get("myst") == "Witch")
+        await pg.fill("#vid-result .vcard >> nth=0 >> [data-f=leg]", "15")   # the Legendary total was cut off: the officer types it in from the screen
         await pg.click("#vid-save"); await pg.wait_for_timeout(800)
         scans = await pg.evaluate("[...window.__store.entries()].filter(([k])=>k.includes('/scans/')).map(([k,v])=>v)")
         sc = scans[-1] if scans else {}
         check("scan saved with source profile video", sc.get("source") == "profile video" and len(sc.get("players", [])) == 2, json.dumps(sc)[:300])
         txt = json.dumps(sc)
         check("no character names in the scan", not any(ch in txt for ch in ["Helix", "Otta", "Thor", "Phynx", "deployed", "resonance"]))
-        check("daybee row in scan has stars and gear", sc["players"][0].get("mythic") == 15 and sc["players"][0].get("gear", "").startswith("Dragoon"))
+        check("daybee row in scan has stars and gear", sc["players"][0].get("mythic") == 15 and sc["players"][0].get("gear", "").startswith("Dragoon"), json.dumps(sc["players"][0])[:300])
         check("corrected mystling in the scan", sc["players"][0].get("mystling") == "Witch ★9", json.dumps(sc["players"][0])[:200])
         check("opponent scan has rune names (no qualities)", "Sharp Arrow" in json.dumps(sc["players"][0].get("runes", {})), json.dumps(sc["players"][0].get("runes"))[:200])
         # a second video where daybee's gear wasn't read: the gear already on file stays (it used to be wiped)
