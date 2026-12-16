@@ -16,6 +16,21 @@ Scripts (Python prototypes, paths point at the original frame folders):
 - `build_refs.py`: crops and labels the references; `refs.json` lists the source frame for each.
 - `match.py`, `run_screen.py`: the prototype matcher the page's version was ported from.
 
+Dec 16, 2026 (v11.2.1): 13 popup icons added from Daby's screenshots: Sprite Link (Legendary, +1, +2, Mythic, Epic),
+Star of Time (Legendary +1, +2, +3, Mythic, Epic +1), Sword of Time (Legendary +1, +2, +3). On their own they didn't
+change scores; the real fix was framing. The profile Runes ring's icon boxes hug the star/hexagon, while every
+reference cell keeps a margin around it, so thin glyphs were compared at the wrong scale (Star of Time 0.60, under the
+0.6 bar). The page now widens a profile box 8% a side before comparing (`RUNE.PAD`; preset grid boxes already match
+and stay as they are): Star of Time 0.92, Sword of Time 0.94, Sprite Link 0.98 (ahead of Sprite Multishot). 0.10+
+broke preset reads when applied there; 0.06 swapped a Melee/Healing Sprite pair. Tier: Epic's magenta frame passed the
+Mythic "lots of red, little green" test, so purple is now checked first. Test screens: `tests/fixtures/runes/profile-dec16-*.jpg`.
+
+Same day, after Daby's staging test (그게그게): at the reader's still size (1568 px tall) an Epic +N Arrow of
+Echoes with a gold rim and red glow measured 36% "red" / 33% purple and crossed the old 35% Mythic line, and the
+recording vote kept the highest tier seen. Measured on 519 runes: Mythic 70-85% red with <=4% purple, Epic 44-91%
+purple, Legendary <=33% red and <=12% purple. Tier is now: purple > 30% Epic, else red > 50% Mythic, else Legendary;
+the vote takes the tier most frames saw, and a slot is empty when no frame read a rune and half or more saw it empty.
+
 To add a rune: crop its popup icon the same way, append the cell to the grid and its name/type to `rune-refs.json`.
 
 Matching rules (in the page): a name needs a score of at least 0.6, names for each type are chosen together
