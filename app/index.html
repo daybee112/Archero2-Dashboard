@@ -3199,7 +3199,10 @@ body.env-staging .envbar { display: block; }
   // References: one clean icon per rune from in-game popups (rune-refs.jpg, a grid of cells, names in rune-refs.json).
   // A screen's 13 runes are found by color, placed on the known layout (profile Runes ring or preset grid), typed by
   // their slot, then each icon's white glyph is compared with that type's references. A weak or close match stays blank.
-  const RUNE = { N: 40, GLYPH: 0.36 };
+  // PAD: the profile ring's icon boxes hug the star/hexagon, while the reference cells keep a margin around it, so the
+  // profile box is widened 8% a side before comparing (Dec 16: Star of Time 0.60 -> 0.92, Sprite Link now beats Multishot).
+  // Preset grid boxes already match the references' framing, so they're left as they are.
+  const RUNE = { N: 40, GLYPH: 0.36, PAD: { profile: 0.08, preset: 0 } };
   const RUNE_LAYOUTS = {   // slot centers as fractions of screen width, measured on a 1179-wide screen
     profile: [["enhancement", 286, 1193], ["enhancement", 218, 1322], ["enhancement", 212, 1463], ["enhancement", 282, 1585],
       ["blessing", 368, 1386], ["blessing", 810, 1385], ["etched", 441, 1575], ["etched", 590, 1575], ["etched", 735, 1574],
@@ -3309,7 +3312,7 @@ body.env-staging .envbar { display: block; }
     const raw = best.T.map(([type, tx, ty], k) => {
       const b = best.hit[k] || [Math.round(tx * W - sz / 2), Math.round((ty + best.dy) * W - sz / 2), Math.round(tx * W + sz / 2), Math.round((ty + best.dy) * W + sz / 2)];
       if (!best.hit[k] && runeColorShare(img, b) < 0.15) return { type, b, empty: true, cand: [] };
-      const dsc = runeDesc(img, b), byName = {};
+      const pd = (RUNE.PAD[best.name] || 0) * (b[2] - b[0]), dsc = runeDesc(img, [b[0] - pd, b[1] - pd, b[2] + pd, b[3] + pd]), byName = {};
       for (const r of refs) if (r.type === type) { const v = bestNcc(dsc, r.d); if (!(byName[r.name] >= v)) byName[r.name] = v; }
       return { type, b, cand: Object.entries(byName).map(([name, s]) => ({ name, s })).sort((x, z) => z.s - x.s).slice(0, 6) };
     });
@@ -3355,7 +3358,7 @@ body.env-staging .envbar { display: block; }
     for (let y = b[1]; y < b[3]; y += 2) for (let x = b[0]; x < b[2]; x += 2) {
       const i = (y * w + x) * 4, r = d[i], g = d[i + 1], bl = d[i + 2], mx = Math.max(r, g, bl), mn = Math.min(r, g, bl);
       if (mx < 150 || r <= 120 || (mx - mn) / mx < 0.62) continue; n++;
-      if (r > 170 && g < 80) red++; else if (bl > r * 0.8 && bl > 120) pur++;
+      if (bl > r * 0.8 && bl > 120) pur++; else if (r > 170 && g < 80) red++;   // purple first: Epic's magenta also has lots of red and little green
     }
     return !n ? null : red / n > 0.35 ? "Mythic" : pur / n > 0.35 ? "Epic" : "Legendary";
   }

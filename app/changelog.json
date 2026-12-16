@@ -6,6 +6,18 @@
  },
  "releases": [
     {
+      "id": "v11.2.1",
+      "date": "not released yet",
+      "by": "Daby (staging preview)",
+      "draft": true,
+      "title": "Rune reads: Epic tiers and missed runes (in testing)",
+      "changes": [
+        "Rune reader: Epic runes (magenta-purple frames) no longer read as Mythic.",
+        "Profile Runes tab: Star of Time, Sword of Time and Sprite Link are read far more reliably (the icon is now compared at the same framing as the reference icons), and Sprite Link is no longer mistaken for Sprite Multishot.",
+        "13 new reference icons from Daby's rune popups (Sprite Link, Star of Time and Sword of Time in Legendary, Legendary +N, Mythic and Epic looks)."
+      ]
+    },
+    {
       "id": "v11.2.0",
       "date": "2026-12-15",
       "by": "Daby",
