@@ -68,6 +68,7 @@ remove them from this list.
 - **v11.1.0:** same for `dashboard/releases/v11.1.0/` (`index.html`, `changelog.json`).
 - **v11.1.1:** same for `dashboard/releases/v11.1.1/` (`index.html`, `changelog.json`).
 - **v11.2.0:** same for `dashboard/releases/v11.2.0/` (`index.html`, `changelog.json`).
+- **v11.2.1:** same for `dashboard/releases/v11.2.1/` (`index.html`, `changelog.json`, `rune-refs.json`; `rune-refs.jpg` stays in GitHub).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -161,6 +162,36 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
   (reproduced; test included). Daby chose not to release it (2026-11-29). Leave the branch; don't merge it into a release.
 
 ## Releases (newest first)
+
+### v11.2.1 — 2026-12-16 — live
+- **Type:** patch (bug fix: rune reads). Branches: `fix/rune-reads` → `staging` → `release/v11.2.1` → `main`.
+  Tried on staging by Daby twice (second round caught 그게그게's Epic still reading Mythic).
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** clean (live matched v11.2.0 exactly, platform version `1797395944-c5c1`; permission rules
+  unchanged).
+- **Headless test before publish:** `runes` 38/38 (new Dec 16 fixtures: four 제왕요정 profile rings and 그게그게's three
+  frames at the reader's still size; the v11.2.0 code fails 10 of the new checks), `video` 56/56, `presets` 41/41
+  (one gear-read flake on an earlier run, passed six reruns), `presetorder` 24/24, `editshots` 27/27, `uploads` 22/22;
+  on the release branch `runes`, `staging` 6/6, `v8` 27/27.
+- **Changes:**
+  - Tier from frame color: purple > 30% Epic (checked first), else red > 50% Mythic, else Legendary. Measured on 519
+    runes at still size: Mythic 70-85% red, Epic 44-91% purple, Legendary <= 33% red / 12% purple. Magenta Epic
+    frames used to pass the old Mythic test (red > 170, green < 80, 35%).
+  - Profile ring icons widened 8% a side before matching (`RUNE.PAD.profile`), to the reference cells' framing:
+    Star of Time 0.60 -> 0.92, Sword of Time 0.69 -> 0.94, Sprite Link 0.76 -> 0.98 (beats Sprite Multishot).
+  - Recording vote: tier is the most-seen one (tie: higher); a slot is empty when no frame read a rune and half or
+    more saw it empty.
+  - 13 popup reference icons added (Sprite Link, Star of Time, Sword of Time in several tiers).
+- **Platform version:** `1797438131-ce0e`
+- **Files** (17):
+  - `index.html` · 624,105 bytes · `ab329adc808e4a906fa537b24da7c3cdc506d1bcb1338f3424fd83da0a94fa99` (changed)
+  - `changelog.json` · 43,248 · `3c751b6ea18ae88973e3374563c01db312087bd1ebd9684f0788023afdeeaa9a` (changed)
+  - `rune-refs.jpg` · 1,089,368 · `b511ba0a76cd4b43e473ad55c29dc040f42e4a9b50c6174b2e31bf7b93ae5887` (changed)
+  - `rune-refs.json` · 14,818 · `a432ec55600f1d7b3b5e1edbd0009e787e319d3e2bccf045f27ee906e1ef1700` (changed)
+  - the other 13 unchanged from v10.0.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Data after publishing:** none. Profiles saved with the old reader keep any wrong tiers until re-recorded.
+- **Archive:** GitHub `main`, merge commit "Release v11.2.1" (`4cf07f2`).
 
 ### v11.2.0 — 2026-12-15 — live
 - **Type:** minor (expands existing features). Branches: `feature/opponent-rosters`, `feature/presets-all-subs`,
