@@ -2438,8 +2438,8 @@ body.env-staging .envbar { display: block; }
     try { if (repSub === "presets") renderPresetsReport(box); else renderRecap(box); }
     catch (e) { box.replaceChildren(el("p", { class: "small err", text: "Couldn't show this report: " + (e && e.message || e) })); console.error(e); }
   }
-  // short option text so every week fits on one line in the phone's picker: "Dec 15 · S5 wk 11"
-  function recapOptLabel(x) { const sn = seasonOf(x.id); return `${x.label.replace(/^Week of /, "")} · ${sn.season ? `S${sn.season} wk ${sn.week}` : seasonLabel(x.id)}`; }
+  // short option text so every week fits on one line in the phone's picker: "Dec 15 · S5 week 11"
+  function recapOptLabel(x) { const sn = seasonOf(x.id); return `${x.label.replace(/^Week of /, "")} · ${sn.season ? `S${sn.season} week ${sn.week}` : seasonLabel(x.id)}`; }
   function renderRecap(box) {
     const weeks = recapWeeks();
     if (!weeks.length) { box.append(el("h2", { text: "Weekly recap" }), el("p", { class: "small muted", text: "No weeks yet." })); return; }
@@ -2560,7 +2560,7 @@ body.env-staging .envbar { display: block; }
     const all = act.map(presetCheck).sort((a, z) => (z.m.power?.m ?? 0) - (a.m.power?.m ?? 0));
     const incAll = all.filter(x => x.miss.length), lockedAll = all.filter(x => !x.miss.length && x.locked);
     // the tags at the top filter the list (per Daby); tap again to show everyone
-    const FILTERS = [["none", "no preset", x => x.none], ["myst", "no mystling", x => !x.none && !x.myst], ["chars", "missing characters", x => !x.none && x.chars < 3], ["gear", "missing gear", x => !x.none && x.gear < 6], ["runes", "missing runes", x => !x.none && x.runes < x.cap], ["locked", "3rd etched slot locked", x => x.locked]];
+    const FILTERS = [["none", "no preset", x => x.none], ["myst", "no mystling", x => !x.myst], ["chars", "missing characters", x => x.chars < 3], ["gear", "missing gear", x => x.gear < 6], ["runes", "missing runes", x => x.runes < x.cap], ["locked", "3rd etched slot locked", x => x.locked]];
     const fx = FILTERS.find(f => f[0] === repFilter);
     const inc = fx ? incAll.filter(fx[2]) : incAll, lockedOnly = fx ? lockedAll.filter(fx[2]) : lockedAll;
     const missTxt = (x) => x.none ? "no preset saved" : x.miss.join(", ");
