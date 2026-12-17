@@ -99,6 +99,8 @@ table.lb.reptable tr.detrow td { text-align: left; font-size: .8rem; color: var(
 .printonly { display: none; }
 .fchip { cursor: pointer; background: transparent; color: var(--ink); font: inherit; font-size: .75rem; font-weight: 700; }
 .fchip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#rep-week { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; text-overflow: ellipsis; }
+.field:has(#rep-week) { min-width: 0; }
 .standings { display: flex; flex-direction: column; gap: 6px; }
 .stand { display: flex; align-items: stretch; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
 .stand .splace { flex: none; width: 56px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.15rem; color: #fff; background: #7b8496; }
@@ -2440,7 +2442,7 @@ body.env-staging .envbar { display: block; }
     if (!weeks.length) { box.append(el("h2", { text: "Weekly recap" }), el("p", { class: "small muted", text: "No weeks yet." })); return; }
     if (!repWeek || !weeks.some(w => w.id === repWeek)) repWeek = (weeks.find(w => weekIsFinal(w) && hasResults(w)) || weeks.find(hasResults) || weeks[0]).id;
     const w = weeks.find(x => x.id === repWeek);
-    const pick = el("select", { id: "rep-week", "aria-label": "Week" }, ...weeks.map(x => el("option", { value: x.id, text: `${x.label} · ${seasonLabel(x.id)}${!hasResults(x) ? " (no results)" : weekIsFinal(x) ? "" : " (in progress)"}` })));
+    const pick = el("select", { id: "rep-week", "aria-label": "Week" }, ...weeks.map(x => el("option", { value: x.id, text: `${x.label} · ${seasonLabel(x.id)}${hasResults(x) && !weekIsFinal(x) ? " (in progress)" : ""}` })));
     pick.value = w.id; pick.addEventListener("change", () => { repWeek = pick.value; repEdit = false; repRebuildArmed = false; renderReports(); });
     if (!hasResults(w)) {
       box.append(el("h2", { text: "Weekly recap" }), el("div", { class: "field", style: "max-width:420px" }, el("label", { for: "rep-week", text: "Week" }), pick),
@@ -2498,6 +2500,7 @@ body.env-staging .envbar { display: block; }
     const printBtn = el("button", { type: "button", class: "btn ghost", text: "Print / PDF" });
     printBtn.addEventListener("click", () => { document.documentElement.classList.add("print-report"); const off = () => { document.documentElement.classList.remove("print-report"); window.removeEventListener("afterprint", off); }; window.addEventListener("afterprint", off); try { window.print(); } catch { off(); } setTimeout(off, 60000); });
     const btns = el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn, printBtn);
+    let edBtn = null;
     if (isEditor) {
       const ed = el("button", { type: "button", class: "btn ghost", text: repEdit ? "Editing takeaways…" : "Edit takeaways" }); ed.disabled = repEdit;
       ed.addEventListener("click", () => { repEdit = true; renderReports(); });
@@ -2506,17 +2509,18 @@ body.env-staging .envbar { display: block; }
         if (snap && snap.edited && !repRebuildArmed) { repRebuildArmed = true; renderReports(); return; }
         rb.disabled = true; try { await saveRecap(w, null, snap ? "rebuilt" : "saved"); repRebuildArmed = false; } catch { rb.textContent = "Couldn't save"; }
       });
-      btns.append(ed, rb);
+      btns.append(rb); edBtn = ed;
     }
     box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Weekly recap" }), el("span", { class: "small muted", text: when })),
       el("div", { class: "field noprint", style: "max-width:420px" }, el("label", { for: "rep-week", text: "Week" }), pick),
       el("div", { class: "printonly small muted", text: `${w.label} · ${seasonLabel(w.id)}` }),
-      btns, kpis,
+      btns,
       ...(standBox ? [el("h3", { text: R.final ? "Final ranking" : "Ranking so far" }), standBox] : []),
+      kpis,
       el("h3", { text: "Rounds" }), rows(R.rounds.map(r => row(`R${r.n} · ${r.opponent}`, el("span", {}, laneDots(r), "  ", resTxt(r))))),
       ...(R.top.length ? [el("h3", { text: "Top performers (avg DPS this week)" }), rows(R.top.map(t => row(anc(t.ign), `${fmtRate(t.avg)} · ${t.n} round${t.n === 1 ? "" : "s"}`)))] : []),
       ...(R.improved.length ? [el("h3", { text: "Most improved (vs their own average)" }), rows(R.improved.map(p => row(p.ign, el("span", { class: "good", text: `▲ ${Math.round(p.gain * 100)}% · ${fmtRate(p.avg)} vs ${fmtRate(p.prior)}` }))))] : []),
-      el("h3", { text: "Takeaways" }), tkBox);
+      edBtn ? el("div", { class: "row", style: "justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap" }, el("h3", { text: "Takeaways" }), el("span", { class: "noprint" }, edBtn)) : el("h3", { text: "Takeaways" }), tkBox);
   }
 
   // ----- incomplete presets (officers only) -----
