@@ -38,8 +38,9 @@ async def main():
         await pg.select_option("#gp-q", "Godforge ★3"); await pg.click("#gear-pop >> text=Save"); await pg.wait_for_timeout(900)
         main_n = await pg.evaluate("window.__store.get('audit/u-officer').events.length")
         arch = await pg.evaluate("(window.__store.get('audit/u-officer/months/2026-10')||{events:[]}).events.length")
-        total = len(await pg.evaluate(EV("audit/u-officer/months")))
-        check("old entries moved into month records, nothing lost", main_n == 0 and arch == 400 and total == 402, f"main {main_n}, Oct {arch}, all {total}")
+        evs_all = await pg.evaluate(EV("audit/u-officer/months"))
+        total = len([e for e in evs_all if "recap" not in (e.get("detail") or "")])   # the Reports tab saves complete weeks' recaps (v12), logged too
+        check("old entries moved into month records, nothing lost", main_n == 0 and arch == 400 and total == 402, f"main {main_n}, Oct {arch}, all {total} (+{len(evs_all) - total} recap saves)")
         # --- activity view
         await pg.click("#release-badge"); await pg.wait_for_timeout(500); await pg.click("#changes-sub button[data-sub=activity]"); await pg.wait_for_timeout(200)
         t = await pg.inner_text("#audit-body")

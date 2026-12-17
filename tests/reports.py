@@ -1,0 +1,109 @@
+# Reports tab (v12.0.0): seasons, weekly recap (snapshot, edit, rebuild, image, xlsx), incomplete presets (officers only)
+import os as _os
+HERE = _os.path.dirname(_os.path.abspath(__file__))
+APP = _os.path.join(HERE, "..", "app")
+import asyncio, threading, http.server, functools, json, zipfile, io
+from playwright.async_api import async_playwright
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8794), functools.partial(http.server.SimpleHTTPRequestHandler, directory=APP))
+srv.RequestHandlerClass.log_message = lambda *a: None
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+MOCK = open(_os.path.join(HERE, "mock.js")).read(); res = []
+def check(n, c, x=""): res.append(bool(c)); print("PASS" if c else "FAIL", n, x)
+async def page(b, member=False, vp=(1280, 900)):
+    ctx = await b.new_context(viewport={"width": vp[0], "height": vp[1]}, accept_downloads=True)
+    await ctx.add_init_script(("window.__member = true;" if member else "") + "window.__expose = true;" + MOCK)
+    pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
+    await pg.goto("http://127.0.0.1:8794/index.html#reports"); await pg.wait_for_timeout(2500)
+    return pg, errs
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        pg, errs = await page(b)
+        tabs = await pg.eval_on_selector_all("nav.tabs a", "a=>a.map(x=>x.innerText)")
+        check("Reports is a main tab right after Expedition", tabs.index("Reports") == tabs.index("Expedition") + 1, str(tabs))
+        tiles = await pg.eval_on_selector_all("#rep-sub button:not([hidden])", "b=>b.map(x=>x.innerText.replace(/\\s+/g,' ').trim())")
+        check("officer sees both report tiles", tiles == ["📰 Weekly recap", "🧩 Presets"], str(tiles))
+        # seasons
+        opts = await pg.eval_on_selector_all("#rep-week option", "o=>o.map(x=>x.textContent)")
+        check("week picker lists weeks with results, with season and week", len(opts) >= 1 and all("Season 5 · week" in o for o in opts), str(opts))
+        sw = [o for o in opts if o.startswith("Week of Nov 17")]
+        check("Week of Nov 16 (stored Monday) is Season 5 week 7", sw and "Season 5 · week 7" in sw[0], str(opts))
+        # snapshot saved by the officer's visit
+        await pg.wait_for_timeout(800)
+        when = await pg.inner_text("#rep-body .row span.small.muted")
+        check("a complete week's recap is saved automatically", when.startswith("Saved") and "Test Officer" in when, when)
+        kp = await pg.eval_on_selector_all("#rep-kpis .kpi span:first-child", "s=>s.map(x=>x.innerText)")
+        check("four headline stats incl. survivability and power rank in group", kp == ["Record", "Guild Avg DPS", "Survivability", "Power rank in group"], str(kp))
+        h3 = await pg.eval_on_selector_all("#rep-body h3", "h=>h.map(x=>x.textContent)")
+        check("sections: rounds, top performers (avg DPS this week), takeaways", "Rounds" in h3 and "Top performers (avg DPS this week)" in h3 and "Takeaways" in h3, str(h3))
+        tk = await pg.eval_on_selector_all("#rep-takeaways li", "l=>l.map(x=>x.innerText)")
+        check("takeaways are prefilled and detailed", len(tk) >= 5 and tk[0].startswith("Went "), str(tk)[:300])
+        # edit takeaways, then rebuild needs a second tap
+        await pg.click("#rep-body button:has-text('Edit takeaways')"); await pg.fill("#rep-takeaways textarea", "- Custom line one\n- Custom line two")
+        await pg.click("#rep-takeaways button:has-text('Save takeaways')"); await pg.wait_for_timeout(500)
+        tk2 = await pg.eval_on_selector_all("#rep-takeaways li", "l=>l.map(x=>x.innerText)")
+        when2 = await pg.inner_text("#rep-body .row span.small.muted")
+        check("officer edits the takeaways", tk2 == ["Custom line one", "Custom line two"] and "takeaways edited" in when2, str(tk2) + when2)
+        await pg.click("#rep-rebuild"); await pg.wait_for_timeout(200)
+        check("rebuild over edited takeaways asks for a second tap", "Tap again" in await pg.inner_text("#rep-rebuild"))
+        await pg.click("#rep-rebuild"); await pg.wait_for_timeout(600)
+        tk3 = await pg.eval_on_selector_all("#rep-takeaways li", "l=>l.map(x=>x.innerText)")
+        check("…second tap rebuilds with fresh takeaways", tk3 and tk3[0].startswith("Went "), str(tk3)[:120])
+        # image
+        await pg.click("#rep-body .imgbtn"); await pg.wait_for_timeout(600)
+        sp = await pg.evaluate("(()=>{const s=window.__lastImgSpec; return {t:s.title, sub:s.subtitle, heads:s.sections.map(x=>x.heading||'').filter(Boolean)}})()")
+        check("recap image: title, season, sections", "recap" in sp["t"] and "Season 5" in sp["sub"] and "Takeaways" in sp["heads"] and "Top performers (avg DPS this week)" in sp["heads"], str(sp))
+        await pg.keyboard.press("Escape"); await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+        # xlsx
+        async with pg.expect_download() as dl:
+            await pg.click("#rep-body button:has-text('Download .xlsx')")
+        path = await (await dl.value).path(); data = open(path, "rb").read()
+        import openpyxl
+        wb = openpyxl.load_workbook(io.BytesIO(data))
+        check("recap .xlsx opens with 5 sheets", wb.sheetnames == ["Summary", "Rounds", "Top performers", "Most improved", "Takeaways"], str(wb.sheetnames))
+        check("…with data and a bold header row", wb["Rounds"].max_row >= 2 and wb["Rounds"]["A1"].font.b, str(wb["Rounds"].max_row))
+        # picker changes week
+        if len(opts) > 1:
+            await pg.select_option("#rep-week", index=1); await pg.wait_for_timeout(300)
+            check("picking another week shows its recap", (await pg.eval_on_selector("#rep-week", "s=>s.selectedIndex")) == 1)
+        # presets report
+        await pg.click("#rep-sub button[data-rep=presets]"); await pg.wait_for_timeout(300)
+        summ = await pg.inner_text("#rep-presets-summary")
+        check("presets report summary", "players have gaps" in summ, summ)
+        hd = await pg.eval_on_selector_all("#rep-presets-table thead th", "t=>t.map(x=>x.innerText)")
+        check("checklist columns", hd == ["Player", "Chars", "Gear", "Runes", "Myst", "Behav"], str(hd))
+        det = await pg.eval_on_selector_all("#rep-presets-table tr.detrow", "t=>t.map(x=>x.innerText)")
+        check("every row has a detail line", len(det) > 0 and all(("Missing:" in d) or ("Nothing to fill in" in d) for d in det), str(det[:2]))
+        # lock the 3rd etched slot for the first player
+        first = await pg.eval_on_selector("#rep-presets-table tbody tr:first-child b", "b=>b.innerText")
+        runes_before = await pg.eval_on_selector("#rep-presets-table tbody tr:first-child td:nth-child(4)", "t=>t.innerText")
+        await pg.click("#rep-presets-table tr.detrow:first-of-type .linkbtn, #rep-presets-table tbody tr:nth-child(2) .linkbtn"); await pg.wait_for_timeout(600)
+        row = await pg.evaluate("(n)=>{const r=[...document.querySelectorAll('#rep-presets-table tbody tr:not(.detrow)')].find(r=>r.querySelector('b').innerText===n); return r? [r.children[3].innerText, r.nextElementSibling.innerText] : null}", first)
+        check("marking the 3rd etched slot locked: runes out of 12 with 🔒", row and "/12🔒" in row[0] and "3rd etched" in row[1], f"{runes_before} -> {row}")
+        # copy table (clipboard)
+        await pg.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        await pg.click("#rep-body button:has-text('Copy table')"); await pg.wait_for_timeout(200)
+        clip = await pg.evaluate("navigator.clipboard.readText()")
+        check("Copy table: a header plus one line per player with what's missing", clip.startswith("Incomplete Expedition presets") and "\n- " in clip, clip[:160])
+        await pg.click("#rep-body button:has-text('Copy names')"); await pg.wait_for_timeout(200)
+        names = await pg.evaluate("navigator.clipboard.readText()")
+        check("Copy names: comma-separated names", "," in names and "\n" not in names, names[:80])
+        async with pg.expect_download() as dl:
+            await pg.click("#rep-body button:has-text('Download .xlsx')")
+        wb = openpyxl.load_workbook(io.BytesIO(open(await (await dl.value).path(), "rb").read()))
+        ws = wb.active
+        check("presets .xlsx has a row per listed player", ws.max_row == len(det) + 1 and ws["I1"].value == "Missing", f"{ws.max_row} rows")
+        await pg.set_viewport_size({"width": 390, "height": 900}); await pg.wait_for_timeout(200)
+        await pg.screenshot(path="/tmp/shots/reports-presets-phone.png", full_page=False)
+        await pg.click("#rep-sub button[data-rep=recap]"); await pg.wait_for_timeout(300)
+        await pg.screenshot(path="/tmp/shots/reports-recap-phone.png", full_page=True)
+        check("no page errors (officer)", not errs, str(errs[:2]))
+        # member: no presets report
+        pm, errm = await page(b, member=True)
+        vis = await pm.eval_on_selector_all("#rep-sub button:not([hidden])", "b=>b.map(x=>x.dataset.rep)")
+        check("members see the recap but not the presets report", vis == ["recap"], str(vis))
+        check("members get no edit or rebuild buttons", await pm.locator("#rep-rebuild").count() == 0 and await pm.locator("text=Edit takeaways").count() == 0)
+        check("no page errors (member)", not errm, str(errm[:2]))
+        await b.close()
+    print(f"{sum(res)} / {len(res)}")
+asyncio.run(main())
