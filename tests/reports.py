@@ -9,9 +9,9 @@ srv.RequestHandlerClass.log_message = lambda *a: None
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 MOCK = open(_os.path.join(HERE, "mock.js")).read(); res = []
 def check(n, c, x=""): res.append(bool(c)); print("PASS" if c else "FAIL", n, x)
-async def page(b, member=False, vp=(1280, 900)):
+async def page(b, member=False, vp=(1280, 900), freeze=False):
     ctx = await b.new_context(viewport={"width": vp[0], "height": vp[1]}, accept_downloads=True)
-    await ctx.add_init_script(("window.__member = true;" if member else "") + "window.__expose = true;" + MOCK)
+    await ctx.add_init_script(("window.__member = true;" if member else "") + ("window.__freezeData = true;" if freeze else "") + "window.__expose = true;" + MOCK)
     pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
     await pg.goto("http://127.0.0.1:8794/index.html#reports"); await pg.wait_for_timeout(2500)
     return pg, errs
@@ -127,6 +127,12 @@ async def main():
         await pg.click("#rep-sub button[data-rep=recap]"); await pg.wait_for_timeout(300)
         await pg.select_option("#rep-week", index=0); await pg.wait_for_timeout(300); await pg.screenshot(path="/tmp/shots/reports-recap-phone.png", full_page=True)
         check("no page errors (officer)", not errs, str(errs[:2]))
+        # read-only database records (as on the real platform): a saved recap without the ranking still shows
+        pf, errf = await page(b, freeze=True)
+        await pf.evaluate("""(async()=>{ const db = await window.claude.use("db"); const ids=[...window.__store.keys()].filter(k=>k.startsWith('reports/recap-'));
+            for (const k of ids) { const d = JSON.parse(JSON.stringify(window.__store.get(k))); delete d.data.standings; await db.doc(k).set(d); } })()"""); await pf.wait_for_timeout(800)
+        kf = await pf.locator("#rep-kpis .kpi").count()
+        check("recap shows with read-only records (the blank-recap bug)", kf == 4 and not errf, f"{kf} {errf[:1]}")
         # member: no presets report
         pm, errm = await page(b, member=True)
         vis = await pm.eval_on_selector_all("#rep-sub button:not([hidden])", "b=>b.map(x=>x.dataset.rep)")

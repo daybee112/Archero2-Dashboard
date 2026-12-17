@@ -1,6 +1,8 @@
 (() => {
   const store = new Map(); const listeners = new Set(); let n = 0;
   const segs = (p) => p.split("/").filter(Boolean);
+  // window.__freezeData: hand out read-only records, as the real database may (a page must copy before changing them)
+  const frz = (o) => { if (!window.__freezeData || !o || typeof o !== "object") return o; Object.values(o).forEach(frz); return Object.freeze(o); };
   // like the real database, a write only wakes listeners on the collection it's in (no path: wake everyone)
   const fire = (p) => setTimeout(() => listeners.forEach(f => { if (!p || (p.startsWith(f.col + "/") && segs(p).length === segs(f.col).length + 1)) f(); }), 0);
   function docRef(path) {
@@ -13,7 +15,7 @@
   function colRef(path, q = {}) {
     const run = () => {
       let docs = [...store.entries()].filter(([k]) => k.startsWith(path + "/") && segs(k).length === segs(path).length + 1)
-        .map(([k, v]) => ({ id: segs(k).pop(), data: () => JSON.parse(JSON.stringify(v)) }));
+        .map(([k, v]) => ({ id: segs(k).pop(), data: () => frz(JSON.parse(JSON.stringify(v))) }));
       if (q.where) docs = docs.filter(d => d.data()[q.where[0]] === q.where[2]);
       if (q.order) docs.sort((a, b) => (a.data()[q.order[0]] > b.data()[q.order[0]] ? 1 : -1) * (q.order[1] === "desc" ? -1 : 1));
       if (q.limit) docs = docs.slice(0, q.limit);
