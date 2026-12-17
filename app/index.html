@@ -75,6 +75,11 @@ nav.tabs a .soon { font-size: .72rem; font-weight: 600; color: var(--muted); mar
 .field label, .field .lbl { font-size: .85rem; font-weight: 600; color: var(--muted); }
 select, input[type=text], textarea { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); max-width: 100%; }
 textarea { width: 100%; min-height: 60px; resize: vertical; }
+.guildgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 22px; gap: 4px 14px; margin-top: 2px; }
+@media (min-width: 700px) { .guildgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.guildgrid .gcell { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
+.guildgrid .gname { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.guildgrid .gpow { flex: none; }
 .subtiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .subtiles button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; text-align: center; }
@@ -4947,7 +4952,13 @@ body.env-staging .envbar { display: block; }
     const w = weekById(expWeekId);
     const head = $("exp-week-head"); head.replaceChildren();
     if (w) {
-      head.append(el("div", { class: "row small muted" }, "Guilds: ", ...(w.group || []).map(g => el("span", {}, el("b", {}, guildLink(g.guild)), g.power ? " " + guildPow(g.power) : ""))));
+      // fixed grid (2 across on phones, 4 on wider screens), long names cut with "…": the week box keeps one size
+      // whatever the guild names or whether powers are known (per Daby)
+      const gs = (w.group || []).slice(0, 4);
+      while (gs.length < 4) gs.push(null);
+      head.append(el("div", { class: "small muted", text: "Guilds" }), el("div", { class: "guildgrid small" }, ...gs.map(g => g
+        ? el("div", { class: "gcell", title: g.guild + (g.power ? " · " + guildPow(g.power) : "") }, el("b", { class: "gname" }, guildLink(g.guild)), el("span", { class: "muted gpow", text: g.power ? guildPow(g.power) : "—" }))
+        : el("div", { class: "gcell muted", text: "—" }))));
     }
     if (expSub === "rounds") renderRounds(w);
     else if (expSub === "results") { const b = $("exp-results"); b.replaceChildren(w ? el("div", { class: "panel stack" }, weekResultsCard(w)) : el("div", { class: "panel muted", text: "No weeks yet." })); }
