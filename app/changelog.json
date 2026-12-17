@@ -6,6 +6,20 @@
  },
  "releases": [
     {
+      "id": "v11.3.0",
+      "date": "2026-12-17",
+      "by": "Daby",
+      "title": "Rosters that match",
+      "changes": [
+        "Expedition roster: same columns as the Roster tab, in Daby's order: Player (⚓ top 5 anchors), Power, Character, Gear, Runes, Artifacts, ATK bonus, Lane HP, Avg DPS, Best DPS, DPS history, Notable changes. Gear shows the Roster tab's per-slot chips (read-only here; edit them on the Roster tab), and Character / resonance look the same as on the Roster tab.",
+        "Roster tab: columns reordered (Player, Rank, Power, Character, Gear, Runes, Artifacts, ATK bonus, Lane HP, Avg DPS, Best DPS, DPS history, Builds, Inventory, Account linked, Last updated), with Best DPS and DPS history added.",
+        "Avg DPS on the Roster tab now comes only from saved round results, the same as the Expedition roster (an old hand-entered November number is no longer used as a fallback).",
+        "Copy as image on both rosters now pictures exactly the table on screen: every column in order, every visible row, gear chips and DPS history lines.",
+        "Expedition: the section buttons are now tiles above the week box, easier to spot. The week box keeps one size whatever the guild names: guilds sit in a fixed grid and long names are cut short (tap or hover for the full name).",
+        "Both rosters: a one-line summary above the table, and the column key folded into a \"How to read this table\" section, collapsed by default. The Expedition table is now titled Roster."
+      ]
+    },
+    {
       "id": "v11.2.1",
       "date": "2026-12-16",
       "by": "Daby",
