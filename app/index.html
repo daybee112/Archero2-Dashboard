@@ -601,7 +601,8 @@ body.env-staging .envbar { display: block; }
           <select id="roster-status"><option value="active">Active</option><option value="inactive">Inactive</option><option value="left">Left the guild</option><option value="all">Everyone</option></select></div>
         <label class="row small" style="gap:6px;align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="roster-missing">Missing a build only</label>
       </div>
-      <p class="small muted" style="margin:0" id="roster-summary"></p>
+      <p class="small" style="margin:0" id="roster-summary"></p>
+      <div id="roster-key"></div>
       <div class="row" style="justify-content:space-between"><p class="small muted" style="margin:0" id="roster-sort"></p><span id="roster-img"></span></div>
       <div id="add-member-box" class="hintbox" hidden>
         <div class="controls">
@@ -612,7 +613,6 @@ body.env-staging .envbar { display: block; }
         <span class="small" id="add-msg"></span>
       </div>
       <div class="tablewrap" id="roster-wrap"><table class="lb" id="roster-table"><thead><tr id="roster-head"></tr></thead><tbody id="roster-body"></tbody></table></div>
-      <p class="small muted" style="margin:0">Tap a player for their full profile. ⚓ marks the top 5 anchors (highest Lane HP). <b>Gear by slot</b> (officers, and players on their own row: tap a piece to change it): ⚔️ weapon, 📿 amulet, 💍 ring, ⛑️ helmet, 🛡️ armor, 👢 boots; letter = set (<span class="gk g-Dragoon">D</span> Dragoon, <span class="gk g-Oracle">O</span> Oracle, <span class="gk g-Griffin">G</span> Griffin, ? unknown); then quality (C Chaotic, M+3 Mythic+3, L+2 Legendary+2, GF5 Godforge ★5). <b>ATK bonus</b> and <b>Lane HP</b> are calculated from artifact stars (0.25% ATK and 18% HP per Mythic star, 0.025% and 1.8% per Legendary star). <b>Runes</b> counts filled rune slots out of 13 (open the profile to see or edit them). <b>Avg DPS</b> is the average of their last 6 Expedition rounds using their current build preset, <b>Best DPS</b> their best of those rounds, and <b>DPS history</b> their last 6 played rounds (hollow dots aren't in the average; tap one for the round). Calculated values can't be edited.</p>
     </div>
 
     <div class="panel stack" id="member-panel" hidden></div>
@@ -2666,6 +2666,13 @@ body.env-staging .envbar { display: block; }
   const sparkImg = (last6) => last6.length ? { spark: last6.map(x => ({ v: x.dps, counts: x.counts })), text: fmtK(last6[last6.length - 1].dps) } : "—";
   // best counted round and the last 6 played rounds, for the DPS columns of both rosters
   function perfStats(ign) { const ms = playerMatches(ign), c = ms.filter(x => x.counts); return { best: c.length ? Math.max(...c.map(x => x.dps)) : null, last6: ms.filter(x => x.dps != null).slice(-6) }; }
+  // "How to read this table": collapsed by default, and stays as the officer left it while the table re-draws
+  const keyOpen = {};
+  function keyDetails(id, body) {
+    const d = el("details", { class: "tablekey", id: id + "-keybox" }, el("summary", { class: "small", text: "How to read this table" }), body);
+    d.open = !!keyOpen[id]; d.addEventListener("toggle", () => { keyOpen[id] = d.open; });
+    return d;
+  }
   const COLS = [
     { key: "ign", label: "Player", val: m => m.ign.toLowerCase(), img: { w: 1.5 }, cell: (m, a) => nameCell(m, a, (linkedTo(m) === myId || m.id === linkedMemberId) ? el("span", { class: "chip good", style: "margin-left:6px", text: "you" }) : null), imgCell: (m, a) => imgName(m, a) },
     { key: "rank", label: "Rank", val: m => RANKS.indexOf(m.rank), img: { w: 1.1 }, cell: m => el("td", { class: "small", text: m.rank || "" }), imgCell: m => m.rank || "" },
@@ -2781,7 +2788,19 @@ body.env-staging .envbar { display: block; }
     setTimeout(pullPreset, 0);
     const act = all.filter(m => (m.status || "active") === "active");
     const tot = act.reduce((a, m) => a + (m.power?.m || 0), 0);
-    $("roster-summary").textContent = `${act.length} active members · ${tot.toFixed(1)}M total power · showing ${rows.length}.` + (Object.keys(rosterDb).length ? ` ${Object.keys(rosterDb).length} edited by officers.` : "");
+    // same style as the Expedition roster: a bold one-line summary, then the column key folded away (per Daby)
+    $("roster-summary").replaceChildren(el("b", { text: `${act.length} active members · ${tot.toFixed(1)}M total power.` }), rows.length !== act.length ? ` Showing ${rows.length}.` : "", " Tap a player for their full profile.");
+    if (!$("roster-keybox")) $("roster-key").replaceChildren(keyDetails("roster", el("ul", { class: "tips muted", style: "margin:4px 0 0" }, ...[
+      ["⚓", "the top 5 anchors (highest Lane HP)."],
+      ["Gear by slot", el("span", {}, "⚔️ weapon, 📿 amulet, 💍 ring, ⛑️ helmet, 🛡️ armor, 👢 boots. Letter = set (", el("span", { class: "gk g-Dragoon", text: "D" }), " Dragoon, ", el("span", { class: "gk g-Oracle", text: "O" }), " Oracle, ", el("span", { class: "gk g-Griffin", text: "G" }), " Griffin, ? unknown), then quality (C Chaotic, M+3 Mythic+3, L+2 Legendary+2, GF5 Godforge ★5). Officers, and players on their own row, can tap a piece to change it.")],
+      ["Runes", "filled rune slots out of 13 in their Expedition preset (hover to list them; open the profile to edit)."],
+      ["ATK bonus and Lane HP", "calculated from artifact stars (0.25% ATK and 18% HP per Mythic star, 0.025% and 1.8% per Legendary star)."],
+      ["Avg DPS", "their last 6 rounds using their current build preset."],
+      ["Best DPS", "their best round using their current build preset."],
+      ["DPS history", "their last 6 played rounds on their own scale, newest on the right. Hollow dots aren't in the average; tap one for the round."],
+      ["Builds", "✓ main build or Expedition preset complete, ◐ has gaps (tap to see them), ✗ none on file."],
+      ["Calculated values", "ATK bonus, Lane HP and the DPS columns can't be edited."]
+    ].map(([k, v]) => el("li", { class: "small" }, el("b", { text: k + ": " }), v)))));
     $("roster-officer").hidden = !isEditor;
     const mm = myMember(); $("whoami-ign").textContent = mm ? ` · ${mm.ign}` : "";
     const tp = $("tg-players"); if (tp) tp.replaceChildren(...act.map(m => el("option", { value: m.ign })));
@@ -6001,13 +6020,13 @@ body.env-staging .envbar { display: block; }
       ...pSortStack.map((s, i) => el("span", { class: "sortchip" }, sortNames[i],
         isDefault ? null : el("button", { type: "button", class: "sortx", "aria-label": `Remove the ${sortNames[i]} sort`, title: "Remove this sort", text: "✕", onclick: () => { pSortStack = pSortStack.filter(x => x.key !== s.key); if (!pSortStack.length) pSortStack = [{ key: "dps", dir: -1 }]; renderPlayers(); } }))),
       isDefault ? el("span", { class: "muted", text: " · tap a column heading to sort by it" }) : el("button", { type: "button", class: "linkbtn", style: "margin-left:6px", text: "Reset to Avg DPS", onclick: () => { pSortStack = [{ key: "dps", dir: -1 }]; renderPlayers(); } }));
-    const tableSpec = () => ({ title: "Player performance", subtitle: `Expedition DPS from every logged round · sorted by ${sortNames.join(", then ")}`,
+    const tableSpec = () => ({ title: "Expedition roster", subtitle: `Expedition DPS from every logged round · sorted by ${sortNames.join(", then ")}`,
       w: imgWidth(PCOLS), sections: [{ table: { columns: imgCols(PCOLS), rows: rows.map(r => PCOLS.map(c => c.imgCell(r, anchors))) } },
         { text: "DPS = damage ÷ seconds survived. Avg DPS = last 6 rounds using their current build preset." }] });
-    box.append(el("div", { class: "panel stack" }, el("div", { class: "row", style: "justify-content:space-between" }, el("h2", { text: "Player performance" }), el("div", { class: "row" }, imgBtn("Copy as image", tableSpec))),
-      // the key, as a short summary plus one bullet per column (was one long paragraph; per Daby)
+    box.append(el("div", { class: "panel stack" }, el("div", { class: "row", style: "justify-content:space-between" }, el("h2", { text: "Roster" }), el("div", { class: "row" }, imgBtn("Copy as image", tableSpec))),
+      // a one-line summary, then the column key folded away (collapsed by default; per Daby)
       el("p", { class: "small", style: "margin:0", id: "players-summary" }, el("b", { text: `${ups} notable gain${ups === 1 ? "" : "s"}, ${downs} notable drop${downs === 1 ? "" : "s"}.` }), " Tap a player for their round-by-round history."),
-      el("ul", { class: "tips muted", id: "players-key", style: "margin-top:0" }, ...[
+      keyDetails("players", el("ul", { class: "tips muted", id: "players-key", style: "margin:4px 0 0" }, ...[
         ["⚓", "the top 5 anchors (highest Lane HP), same as the Roster tab."],
         ["DPS", "damage ÷ seconds survived."],
         ["ATK bonus and Lane HP", "calculated from artifact stars (0.25% ATK and 18% HP per Mythic star, 0.025% and 1.8% per Legendary star)."],
@@ -6016,7 +6035,7 @@ body.env-staging .envbar { display: block; }
         ["Avg DPS", "their last 6 rounds using their current build preset."],
         ["Best DPS", "their best round using their current build preset."],
         ["DPS history", "their last 6 played rounds on their own scale, newest on the right. Hollow dots are rounds on another gear set or with partial stats, not in the average."]
-      ].map(([k, v]) => el("li", { class: "small" }, el("b", { text: k + ": " }), v))),
+      ].map(([k, v]) => el("li", { class: "small" }, el("b", { text: k + ": " }), v)))),
       el("div", { class: "row" }, el("div", { class: "field", style: "flex:1;min-width:180px;max-width:360px" }, el("label", { for: "players-search", text: "Search" }), searchBox)),
       sortLine, el("div", { class: "tablewrap" }, t), rows.length ? null : el("p", { class: "small muted", text: `No players match "${pSearch}".` }),
       el("details", {}, el("summary", { class: "small", text: "How notes are picked" }), el("ul", { class: "tips" },
