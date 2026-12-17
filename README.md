@@ -26,7 +26,7 @@ The shared database lives inside the artifact (that's what members' dashboards r
 - **`main`** always matches what's live: `app/` on `main` changes only in a "Release vX.Y.Z" commit. Docs-only commits
   (README, process docs, database exports) can go straight to `main`.
 - **Feature branches:** every piece of work gets its own branch off `main`: `feature/<short-name>` for new features and
-  improvements, `fix/<short-name>` for bug fixes and maintenance. Commit and run the tests on the branch; push it so the
+  improvements, `fix/<short-name>` for bug fixes and maintenance. Commit, run the tests the Testing rule below calls for, and push the branch so the
   work is backed up. Keep it current with `main` (merge `main` in) if a release lands meanwhile.
 - **Releases are batched.** When a set of finished branches is worth shipping, merge them into a short-lived
   `release/vX.Y.Z` branch, bump the version, run the full test suite there, show Daby screenshots, and only publish after
@@ -36,6 +36,22 @@ The shared database lives inside the artifact (that's what members' dashboards r
 - **Urgent bug fix:** a `fix/` branch can be released on its own as a patch when it can't wait for the next batch.
 - Older branches: `history` (v6.9.0–v7.2.0, merged into `main`) and `v8` (the v8 work, fully merged) are kept for
   reference; no new work goes on them.
+
+## Testing (agreed with Daby, Dec 17 2026)
+
+The full suite (`tests/run_all.sh`, 28 suites) takes about 10 minutes, so it isn't run on every staging build.
+
+1. **Staging builds: targeted tests (default).** Update the tests for whatever changed, then run only the suite(s) for
+   that area, usually 1 to 2 minutes (e.g. a roster table change runs `ux2.py`, a rune reader change runs `runes.py`).
+   Pure visual tweaks (sizing, spacing, wording) skip tests: check the code loads, plus a screenshot or measurement.
+   If Daby says "skip tests", skip even the targeted run.
+2. **The full suite is required:**
+   - before any push to live (part of release prep, on the `release/` branch);
+   - when a change touches shared plumbing many tabs depend on: the roster data merge (`allMembers`), database
+     writes, round results and DPS math (`playerMatches`), the screenshot and video readers, or the image renderer;
+   - whenever Daby asks for it.
+3. **Before a full run, say so up front** ("this takes about 10 minutes") so Daby can tell you to skip it.
+4. The "plain: no JS errors" check in `run.py` fails offline (fonts and favicon can't load); that's expected.
 
 ## Staging
 
