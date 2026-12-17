@@ -75,6 +75,19 @@ nav.tabs a .soon { font-size: .72rem; font-weight: 600; color: var(--muted); mar
 .field label, .field .lbl { font-size: .85rem; font-weight: 600; color: var(--muted); }
 select, input[type=text], textarea { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); max-width: 100%; }
 textarea { width: 100%; min-height: 60px; resize: vertical; }
+.guildgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 22px; gap: 4px 14px; margin-top: 2px; }
+@media (min-width: 700px) { .guildgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.guildgrid .gcell { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
+.guildgrid .gname { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.guildgrid .gpow { flex: none; }
+.subtiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.subtiles button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; text-align: center; }
+.subtiles button[hidden] { display: none; }
+.subtiles button .ic { display: inline-flex; align-items: center; justify-content: center; font-size: 15px; line-height: 1; width: 1.2em; height: 1.2em; }
+.subtiles button span:last-child { display: inline-flex; align-items: center; }
+.subtiles button:hover { border-color: var(--accent); }
+.subtiles button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-wrap: wrap; }
 .seg button { border: 0; background: transparent; padding: 7px 12px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
@@ -645,20 +658,21 @@ body.env-staging .envbar { display: block; }
 
   </section>
   <section id="view-expedition" class="stack" hidden>
+    <!-- section buttons first, as tiles (option C2, per Daby): easier to spot than a row inside the week box -->
+    <div class="subtiles" role="group" aria-label="Expedition section" id="exp-sub">
+      <button type="button" data-sub="uploads" aria-pressed="false" hidden><span class="ic" aria-hidden="true">📤</span><span>Uploads</span></button>
+      <button type="button" data-sub="rounds" aria-pressed="true"><span class="ic" aria-hidden="true">⚔️</span><span>Rounds</span></button>
+      <button type="button" data-sub="results" aria-pressed="false" aria-label="Week results"><span class="ic" aria-hidden="true">🏆</span><span>Results</span></button>
+      <button type="button" data-sub="players" aria-pressed="false"><span class="ic" aria-hidden="true">👥</span><span>Roster</span></button>
+      <button type="button" data-sub="opponents" aria-pressed="false"><span class="ic" aria-hidden="true">🚩</span><span>Opponents</span></button>
+      <button type="button" data-sub="findings" aria-pressed="false"><span class="ic" aria-hidden="true">💡</span><span>Findings</span></button>
+    </div>
     <div class="panel stack">
       <div class="controls">
         <div class="field" style="min-width:200px"><label for="exp-week">Week</label><select id="exp-week"></select></div>
-        <div class="seg" role="group" aria-label="Expedition section" id="exp-sub">
-          <button type="button" data-sub="uploads" aria-pressed="false" hidden>Uploads</button>
-          <button type="button" data-sub="rounds" aria-pressed="true">Rounds</button>
-          <button type="button" data-sub="results" aria-pressed="false">Week results</button>
-          <button type="button" data-sub="players" aria-pressed="false">Roster</button>
-          <button type="button" data-sub="opponents" aria-pressed="false">Opponents</button>
-          <button type="button" data-sub="findings" aria-pressed="false">Findings</button>
-        </div>
-        <div class="row" style="gap:8px"><button type="button" class="btn ghost" id="exp-new-week" hidden>New week</button><button type="button" class="btn ghost" id="exp-del-week" hidden>Delete this week</button></div>
       </div>
       <div id="exp-week-head"></div>
+      <div class="row" style="gap:8px"><button type="button" class="btn ghost" id="exp-new-week" hidden>New week</button><button type="button" class="btn ghost" id="exp-del-week" hidden>Delete this week</button></div>
       <div id="exp-new-week-box" class="hintbox" hidden></div>
       <div id="exp-del-week-box" class="hintbox" hidden></div>
     </div>
@@ -4938,7 +4952,13 @@ body.env-staging .envbar { display: block; }
     const w = weekById(expWeekId);
     const head = $("exp-week-head"); head.replaceChildren();
     if (w) {
-      head.append(el("div", { class: "row small muted" }, "Guilds: ", ...(w.group || []).map(g => el("span", {}, el("b", {}, guildLink(g.guild)), g.power ? " " + guildPow(g.power) : ""))));
+      // fixed grid (2 across on phones, 4 on wider screens), long names cut with "…": the week box keeps one size
+      // whatever the guild names or whether powers are known (per Daby)
+      const gs = (w.group || []).slice(0, 4);
+      while (gs.length < 4) gs.push(null);
+      head.append(el("div", { class: "small muted", text: "Guilds" }), el("div", { class: "guildgrid small" }, ...gs.map(g => g
+        ? el("div", { class: "gcell", title: g.guild + (g.power ? " · " + guildPow(g.power) : "") }, el("b", { class: "gname" }, guildLink(g.guild)), el("span", { class: "muted gpow", text: g.power ? guildPow(g.power) : "—" }))
+        : el("div", { class: "gcell muted", text: "—" }))));
     }
     if (expSub === "rounds") renderRounds(w);
     else if (expSub === "results") { const b = $("exp-results"); b.replaceChildren(w ? el("div", { class: "panel stack" }, weekResultsCard(w)) : el("div", { class: "panel muted", text: "No weeks yet." })); }
