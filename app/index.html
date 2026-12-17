@@ -97,6 +97,18 @@ table.lb.reptable td:first-child, table.lb.reptable th:first-child { text-align:
 table.lb.reptable tr.detrow td { text-align: left; font-size: .8rem; color: var(--muted); padding-top: 0; padding-bottom: 8px; }
 .reptable tr:not(.detrow) td { border-bottom: 0; }
 .printonly { display: none; }
+.fchip { cursor: pointer; background: transparent; color: var(--ink); font: inherit; font-size: .75rem; font-weight: 700; }
+.fchip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.standings { display: flex; flex-direction: column; gap: 6px; }
+.stand { display: flex; align-items: stretch; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.stand .splace { flex: none; width: 56px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.15rem; color: #fff; background: #7b8496; }
+.stand.p1 .splace { background: #e0a220; } .stand.p2 .splace { background: #4f6fd6; } .stand.p3 .splace { background: #b2553c; }
+.stand.p1 { background: color-mix(in srgb, #f5d35b 22%, transparent); } .stand.p2 { background: color-mix(in srgb, #8aa4f0 18%, transparent); } .stand.p3 { background: color-mix(in srgb, #e9a6a0 18%, transparent); }
+.stand.us { border-color: var(--accent); border-width: 2px; }
+.stand .sbody { padding: 8px 10px; min-width: 0; }
+.stand .sname { font-weight: 800; font-size: 1.02rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stand .sstats { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .85rem; color: var(--muted); }
+.stand .sstats b { color: var(--ink); }
 @media print {
   html.print-report body * { visibility: hidden; }
   html.print-report #rep-body, html.print-report #rep-body * { visibility: visible; }
@@ -2264,6 +2276,7 @@ body.env-staging .envbar { display: block; }
     return { season: SEASON0.n + Math.floor(k / 12), week: ((k % 12) + 12) % 12 + 1 };
   }
   const seasonLabel = (id) => { const s = seasonOf(id); return `Season ${s.season} · week ${s.week}`; };
+  let repFilter = null;
   let reportsDb = {}, repSub = "recap", repWeek = null, repEdit = false, repRebuildArmed = false;
   const autoSaved = new Set();
   const meanOf = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
@@ -2363,6 +2376,7 @@ body.env-staging .envbar { display: block; }
       surv: { avg: meanOf(pcts.map(x => x.pct)), end: pcts.filter(x => x.end).length, n: pcts.length },
       power: { rank: grp.findIndex(g => g.guild === "ArchAcademy") + 1, of: grp.length, ours: (grp.find(g => g.guild === "ArchAcademy") || {}).power ?? null, min: others.length ? Math.min(...others) : null, max: others.length ? Math.max(...others) : null },
       top, improved, lanes, carry,
+      standings: (s.standings || []).map(g => ({ guild: g.guild, pts: g.pts ?? 0, flags: g.flags ?? 0, dmg: g.dmg ?? null })),
       rounds: s.rounds.map(x => ({ n: x.r.n, opponent: x.r.opponent, result: x.r.result, score: x.r.score || "", lanes: LANES.map(l => x.r.laneResults?.[l]?.result || null), ourDmg: x.hasDmg ? x.ourDmg : null, theirDmg: x.hasDmg ? x.theirDmg : null }))
     };
   }
@@ -2407,7 +2421,8 @@ body.env-staging .envbar { display: block; }
     }
   }
   let reportsLoaded = false;
-  function recapWeeks() { return allWeeks().filter(w => (w.rounds || []).some(r => r.result)); }
+  function recapWeeks() { return allWeeks(); }   // every week; one without results says so (per Daby)
+  const hasResults = (w) => (w.rounds || []).some(r => r.result);
 
   function renderReports() {
     if (!D) return;
@@ -2421,12 +2436,19 @@ body.env-staging .envbar { display: block; }
   }
   function renderRecap(box) {
     const weeks = recapWeeks();
-    if (!weeks.length) { box.append(el("h2", { text: "Weekly recap" }), el("p", { class: "small muted", text: "No round results saved yet. The recap appears once a week has results." })); return; }
-    if (!repWeek || !weeks.some(w => w.id === repWeek)) repWeek = (weeks.find(w => weekIsFinal(w)) || weeks[0]).id;
-    const w = weeks.find(x => x.id === repWeek), snap = recapDoc(w.id), R = snap ? snap.data : buildRecap(w);
-    const tk = snap ? snap.takeaways : recapTakeaways(R).map(t => "- " + t).join("\n");
-    const pick = el("select", { id: "rep-week", "aria-label": "Week" }, ...weeks.map(x => el("option", { value: x.id, text: `${x.label} · ${seasonLabel(x.id)}${weekIsFinal(x) ? "" : " (in progress)"}` })));
+    if (!weeks.length) { box.append(el("h2", { text: "Weekly recap" }), el("p", { class: "small muted", text: "No weeks yet." })); return; }
+    if (!repWeek || !weeks.some(w => w.id === repWeek)) repWeek = (weeks.find(w => weekIsFinal(w) && hasResults(w)) || weeks.find(hasResults) || weeks[0]).id;
+    const w = weeks.find(x => x.id === repWeek);
+    const pick = el("select", { id: "rep-week", "aria-label": "Week" }, ...weeks.map(x => el("option", { value: x.id, text: `${x.label} · ${seasonLabel(x.id)}${!hasResults(x) ? " (no results)" : weekIsFinal(x) ? "" : " (in progress)"}` })));
     pick.value = w.id; pick.addEventListener("change", () => { repWeek = pick.value; repEdit = false; repRebuildArmed = false; renderReports(); });
+    if (!hasResults(w)) {
+      box.append(el("h2", { text: "Weekly recap" }), el("div", { class: "field", style: "max-width:420px" }, el("label", { for: "rep-week", text: "Week" }), pick),
+        el("p", { class: "small", id: "rep-noresults" }, el("b", { text: "No round results were posted for this week." }), weekIsFinal(w) ? ` It was marked complete${w.finalBy ? " by " + w.finalBy : ""} without them, so there's nothing to recap.` : " The recap fills in once results are saved on the Expedition tab."));
+      return;
+    }
+    const snap = recapDoc(w.id), R = snap ? snap.data : buildRecap(w);
+    if (!R.standings) R.standings = buildRecap(w).standings;   // recaps saved before standings were added
+    const tk = snap ? snap.takeaways : recapTakeaways(R).map(t => "- " + t).join("\n");
     const when = snap ? `Saved ${new Date(snap.builtAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} by ${snap.builtBy}${snap.edited ? " · takeaways edited" : ""}` : weekIsFinal(w) ? "Not saved yet: it's saved the next time an officer opens the dashboard." : "Week in progress: a live preview. It's saved once the week is complete.";
     const ord = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
     const stat = (k, v, sub) => el("div", { class: "kpi" }, el("span", { class: "small muted", text: k }), el("b", { text: v }), el("span", { class: "small muted", text: sub || "" }));
@@ -2440,6 +2462,11 @@ body.env-staging .envbar { display: block; }
     const row = (a, b, cls) => el("div", { class: "reprow" + (cls ? " " + cls : "") }, el("span", {}, a), el("span", {}, b));
     const resTxt = (r) => r.result === "W" ? el("span", { class: "good", text: `Won ${r.score.replace("-", "–")}` }) : r.result === "L" ? el("span", { class: "err", text: `Lost ${r.score.replace("-", "–")}` }) : "—";
     const laneDots = (r) => el("span", { class: "small" }, ...LANES.map((l, i) => el("span", { class: r.lanes[i] === "won" ? "good" : r.lanes[i] === "lost" ? "err" : "muted", text: (i ? " " : "") + "●" + LANE_LABEL[l][0] })));
+    const PLACE = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
+    const standBox = R.standings.length ? el("div", { class: "standings", id: "rep-standings" }, ...R.standings.map((g, i) => el("div", { class: `stand p${i + 1}${g.guild === "ArchAcademy" ? " us" : ""}` },
+      el("div", { class: "splace", text: PLACE[i] || (i + 1) + "th" }),
+      el("div", { class: "sbody" }, el("div", { class: "sname", text: g.guild }),
+        el("div", { class: "sstats" }, el("span", {}, el("b", { text: String(g.pts) }), " points"), el("span", {}, el("b", { text: String(g.flags) }), " flags"), g.dmg != null ? el("span", {}, el("b", { text: g.dmg.toFixed(2) + "M" }), " total damage") : null))))) : null;
     const anchors = topAnchors(allMembers());
     const anc = (ign) => { const m = allMembers().find(x => x.ign === ign); return (m && anchors.includes(m.id) ? "⚓ " : "") + ign; };
     // takeaways: shown as bullets; officers edit the text
@@ -2454,6 +2481,7 @@ body.env-staging .envbar { display: block; }
     // buttons
     const spec = () => ({ title: `ArchAcademy · ${w.label} recap`, subtitle: `${seasonLabel(w.id)}${R.final ? " · final" : " · in progress"}`, sections: [
       { table: { columns: [{ label: "Record" }, { label: "Guild Avg DPS" }, { label: "Survivability" }, { label: "Power rank" }], rows: [[`${R.wins}–${R.losses} · ${R.lanesWon}/${R.played * 3} lanes`, fmtRate(R.avgDps), R.surv.n ? `${pctTxt(R.surv.avg)} alive` : "—", R.power.rank ? `#${R.power.rank} of ${R.power.of}` : "—"]] } },
+      ...(R.standings.length ? [{ heading: R.final ? "Final ranking" : "Ranking so far", table: { columns: [{ label: "Place", w: 0.6 }, { label: "Guild", w: 2 }, { label: "Points", align: "right" }, { label: "Flags", align: "right" }, { label: "Total damage", align: "right" }], rows: R.standings.map((g, i) => [PLACE[i] || (i + 1) + "th", { text: g.guild, bold: g.guild === "ArchAcademy" }, String(g.pts), String(g.flags), g.dmg != null ? g.dmg.toFixed(2) + "M" : "—"]) } }] : []),
       { heading: "Rounds", table: { columns: [{ label: "Round", w: 2 }, { label: "Lanes" }, { label: "Result", align: "right" }], rows: R.rounds.map(r => [`R${r.n} vs ${r.opponent}`, LANES.map((l, i) => (r.lanes[i] === "won" ? "✓" : r.lanes[i] === "lost" ? "✗" : "·") + LANE_LABEL[l][0]).join(" "), r.result === "W" ? { text: "Won " + r.score, color: "good" } : r.result === "L" ? { text: "Lost " + r.score, color: "bad" } : "—"]) } },
       ...(R.top.length ? [{ heading: "Top performers (avg DPS this week)", table: { columns: [{ label: "Player", w: 2 }, { label: "Avg DPS", align: "right" }, { label: "Rounds", align: "right" }], rows: R.top.map(t => [anc(t.ign), fmtRate(t.avg), String(t.n)]) } }] : []),
       ...(R.improved.length ? [{ heading: "Most improved (vs their own average)", table: { columns: [{ label: "Player", w: 2 }, { label: "This week", align: "right" }, { label: "Change", align: "right" }], rows: R.improved.map(p => [p.ign, fmtRate(p.avg), { text: "▲ " + Math.round(p.gain * 100) + "%", color: "good" }]) } }] : []),
@@ -2461,6 +2489,7 @@ body.env-staging .envbar { display: block; }
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-recap-${w.id}.xlsx`, makeXlsx([
       { name: "Summary", rows: [["Item", "Value"], ["Week", w.label], ["Season", seasonLabel(w.id)], ["Status", R.final ? "final" : "in progress"], ["Rounds won", R.wins], ["Rounds lost", R.losses], ["Lanes won", R.lanesWon], ["Lanes played", R.played * 3], ["Place", R.place || ""], ["Guild Avg DPS", R.avgDps != null ? Math.round(R.avgDps) : ""], ["Previous week Avg DPS", R.prevAvg != null ? Math.round(R.prevAvg) : ""], ["Avg % of fight alive", R.surv.avg != null ? Math.round(R.surv.avg) : ""], ["Lasted to the end", R.surv.n ? `${R.surv.end} of ${R.surv.n}` : ""], ["Power rank in group", R.power.rank ? `${R.power.rank} of ${R.power.of}` : ""], ["Our power (M)", R.power.ours ?? ""]] },
+      { name: "Ranking", rows: [["Place", "Guild", "Points", "Flags", "Total damage (M)"], ...R.standings.map((g, i) => [i + 1, g.guild, g.pts, g.flags, g.dmg ?? ""])] },
       { name: "Rounds", rows: [["Round", "Opponent", "Result", "Score", "Left", "Middle", "Right", "Our damage (M)", "Their damage (M)"], ...R.rounds.map(r => [r.n, r.opponent, r.result === "W" ? "Won" : r.result === "L" ? "Lost" : "", r.score, ...r.lanes.map(x => x || ""), r.ourDmg ?? "", r.theirDmg ?? ""])] },
       { name: "Top performers", rows: [["Player", "Avg DPS this week", "Rounds"], ...R.top.map(t => [t.ign, Math.round(t.avg), t.n])] },
       { name: "Most improved", rows: [["Player", "Avg DPS this week", "Their previous avg", "Change %"], ...R.improved.map(p => [p.ign, Math.round(p.avg), Math.round(p.prior), Math.round(p.gain * 100)])] },
@@ -2482,6 +2511,7 @@ body.env-staging .envbar { display: block; }
       el("div", { class: "field noprint", style: "max-width:420px" }, el("label", { for: "rep-week", text: "Week" }), pick),
       el("div", { class: "printonly small muted", text: `${w.label} · ${seasonLabel(w.id)}` }),
       btns, kpis,
+      ...(standBox ? [el("h3", { text: R.final ? "Final ranking" : "Ranking so far" }), standBox] : []),
       el("h3", { text: "Rounds" }), rows(R.rounds.map(r => row(`R${r.n} · ${r.opponent}`, el("span", {}, laneDots(r), "  ", resTxt(r))))),
       ...(R.top.length ? [el("h3", { text: "Top performers (avg DPS this week)" }), rows(R.top.map(t => row(anc(t.ign), `${fmtRate(t.avg)} · ${t.n} round${t.n === 1 ? "" : "s"}`)))] : []),
       ...(R.improved.length ? [el("h3", { text: "Most improved (vs their own average)" }), rows(R.improved.map(p => row(p.ign, el("span", { class: "good", text: `▲ ${Math.round(p.gain * 100)}% · ${fmtRate(p.avg)} vs ${fmtRate(p.prior)}` }))))] : []),
@@ -2510,15 +2540,18 @@ body.env-staging .envbar { display: block; }
   function renderPresetsReport(box) {
     const act = allMembers().filter(m => (m.status || "active") === "active");
     const all = act.map(presetCheck).sort((a, z) => (z.m.power?.m ?? 0) - (a.m.power?.m ?? 0));
-    const inc = all.filter(x => x.miss.length), lockedOnly = all.filter(x => !x.miss.length && x.locked);
-    const cnt = (f) => inc.filter(f).length;
+    const incAll = all.filter(x => x.miss.length), lockedAll = all.filter(x => !x.miss.length && x.locked);
+    // the tags at the top filter the list (per Daby); tap again to show everyone
+    const FILTERS = [["none", "no preset", x => x.none], ["myst", "no mystling", x => !x.none && !x.myst], ["chars", "missing characters", x => !x.none && x.chars < 3], ["gear", "missing gear", x => !x.none && x.gear < 6], ["runes", "missing runes", x => !x.none && x.runes < x.cap], ["locked", "3rd etched slot locked", x => x.locked]];
+    const fx = FILTERS.find(f => f[0] === repFilter);
+    const inc = fx ? incAll.filter(fx[2]) : incAll, lockedOnly = fx ? lockedAll.filter(fx[2]) : lockedAll;
     const missTxt = (x) => x.none ? "no preset saved" : x.miss.join(", ");
     const pw = (m) => m.power?.m != null ? ` (${m.power.m.toFixed(2)}M)` : "";
     const today = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
     const copyNames = el("button", { type: "button", class: "btn ghost", text: "Copy names" });
     copyNames.addEventListener("click", () => copyTo(copyNames, inc.map(x => x.m.ign).join(", ")));
     const copyTable = el("button", { type: "button", class: "btn ghost", text: "Copy table" });
-    copyTable.addEventListener("click", () => copyTo(copyTable, [`Incomplete Expedition presets (${today}): ${inc.length} of ${act.length} players`, ...inc.map(x => `- ${x.m.ign}${pw(x.m)}: ${missTxt(x)}${x.locked ? " (3rd etched slot not unlocked yet)" : ""}`),
+    copyTable.addEventListener("click", () => copyTo(copyTable, [`Incomplete Expedition presets (${today})${fx ? ", " + fx[1] : ""}: ${inc.length} of ${act.length} players`, ...inc.map(x => `- ${x.m.ign}${pw(x.m)}: ${missTxt(x)}${x.locked ? " (3rd etched slot not unlocked yet)" : ""}`),
       ...(lockedOnly.length ? ["", `3rd etched slot not unlocked yet (nothing to fill in): ${lockedOnly.map(x => x.m.ign).join(", ")}`] : [])].join("\n")));
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-incomplete-presets-${localDate(Date.now())}.xlsx`, makeXlsx([{ name: "Incomplete presets", rows: [["Player", "Power (M)", "Characters (of 3)", "Gear (of 6)", "Runes", "Rune slots", "Mystling", "Behavior", "Missing", "3rd etched slot locked"],
@@ -2535,12 +2568,13 @@ body.env-staging .envbar { display: block; }
         el("tr", { class: "detrow" }, el("td", { colspan: "6" }, x.miss.length ? el("span", {}, "Missing: " + missTxt(x)) : el("span", { class: "lk", text: "Only the 3rd etched slot, which the game hasn't unlocked yet. Nothing to fill in." }),
           x.locked && x.miss.length ? el("span", { class: "lk", text: " · 3rd etched slot not unlocked yet" }) : null, " ", lockBtn(x))));
     }
-    const chip = (t) => el("span", { class: "chip" }, t);
+    const chip = ([k, label, f]) => { const n = [...incAll, ...lockedAll].filter(f).length, b = el("button", { type: "button", class: "chip fchip", "aria-pressed": String(repFilter === k), "data-f": k, text: `${n} ${label}` });
+      b.addEventListener("click", () => { repFilter = repFilter === k ? null : k; renderReports(); }); return b; };
     box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline" }, el("h2", { text: "Incomplete presets" }), el("span", { class: "small muted", text: "Officers only · live" })),
-      el("p", { class: "small", style: "margin:0", id: "rep-presets-summary" }, el("b", { text: `${inc.length} of ${act.length} players have gaps in their Expedition preset.` }), " Sorted by power."),
-      el("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, chip(`${cnt(x => x.none)} no preset`), chip(`${cnt(x => !x.none && !x.myst)} no mystling`), chip(`${cnt(x => !x.none && x.chars < 3)} missing characters`), chip(`${cnt(x => !x.none && x.gear < 6)} missing gear`), chip(`${cnt(x => !x.none && x.runes < x.cap)} missing runes`), chip(`🔒 ${all.filter(x => x.locked).length} with the 3rd etched slot locked`)),
+      el("p", { class: "small", style: "margin:0", id: "rep-presets-summary" }, el("b", { text: `${incAll.length} of ${act.length} players have gaps in their Expedition preset.` }), fx ? ` Showing ${inc.length + lockedOnly.length} with ${fx[1]}.` : " Sorted by power."),
+      el("div", { class: "row", style: "gap:6px;flex-wrap:wrap", role: "group", "aria-label": "Filter" }, ...FILTERS.map(chip), fx ? (() => { const c = el("button", { type: "button", class: "linkbtn small", text: "Show everyone", id: "rep-filter-clear" }); c.addEventListener("click", () => { repFilter = null; renderReports(); }); return c; })() : null),
       el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, copyNames, copyTable, xlsxBtn),
-      inc.length || lockedOnly.length ? el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-presets-table" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col"), el("col")), el("thead", {}, el("tr", {}, ...[["Player"], ["Chars"], ["Gear"], ["Runes"], ["Myst", "Mystling"], ["Behav", "Behavior"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)) : el("p", { class: "small good", text: "Every active player's preset is complete." }),
+      inc.length || lockedOnly.length ? el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-presets-table" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col"), el("col")), el("thead", {}, el("tr", {}, ...[["Player"], ["Chars"], ["Gear"], ["Runes"], ["Myst", "Mystling"], ["Behav", "Behavior"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)) : el("p", { class: "small good", text: fx ? "No one matches this filter." : "Every active player's preset is complete." }),
       el("p", { class: "small muted", text: "Red = something they can fill in now. 🔒 = a slot the game hasn't unlocked for them yet: tracked, never counted as missing. Officers can mark it on each player's line." }));
   }
   for (const b of $("rep-sub").querySelectorAll("button")) b.addEventListener("click", () => { repSub = b.dataset.rep; repEdit = false; repRebuildArmed = false; renderReports(); });

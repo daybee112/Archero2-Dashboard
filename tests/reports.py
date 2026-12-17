@@ -60,12 +60,24 @@ async def main():
         path = await (await dl.value).path(); data = open(path, "rb").read()
         import openpyxl
         wb = openpyxl.load_workbook(io.BytesIO(data))
-        check("recap .xlsx opens with 5 sheets", wb.sheetnames == ["Summary", "Rounds", "Top performers", "Most improved", "Takeaways"], str(wb.sheetnames))
+        check("recap .xlsx opens with 6 sheets", wb.sheetnames == ["Summary", "Ranking", "Rounds", "Top performers", "Most improved", "Takeaways"], str(wb.sheetnames))
         check("…with data and a bold header row", wb["Rounds"].max_row >= 2 and wb["Rounds"]["A1"].font.b, str(wb["Rounds"].max_row))
         # picker changes week
         if len(opts) > 1:
             await pg.select_option("#rep-week", index=1); await pg.wait_for_timeout(300)
             check("picking another week shows its recap", (await pg.eval_on_selector("#rep-week", "s=>s.selectedIndex")) == 1)
+        # every week is in the picker; a week without results says so
+        opts2 = await pg.eval_on_selector_all("#rep-week option", "o=>o.map(x=>x.textContent)")
+        check("weeks without results are listed too", len(opts2) == len(opts), str(opts2))
+        # ranking like the game's results screen
+        await pg.select_option("#rep-week", index=0); await pg.wait_for_timeout(300)
+        st = await pg.eval_on_selector_all("#rep-standings .stand", "s=>s.map(x=>[x.querySelector('.splace').innerText, x.querySelector('.sname').innerText, x.querySelector('.sstats').innerText.replace(/\\s+/g,' ')])")
+        check("ranking: places, guilds, points, flags, total damage", len(st) == 4 and st[0][0] == "1st" and "points" in st[0][2] and "flags" in st[0][2] , str(st))
+        check("…our guild is highlighted", await pg.locator("#rep-standings .stand.us .sname:text-is('ArchAcademy')").count() == 1)
+        await pg.click("#rep-body .imgbtn"); await pg.wait_for_timeout(500)
+        heads = await pg.evaluate("window.__lastImgSpec.sections.map(x=>x.heading||'')")
+        check("…and in the image", any(h in ("Final ranking", "Ranking so far") for h in heads), str(heads))
+        await pg.keyboard.press("Escape"); await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
         # presets report
         await pg.click("#rep-sub button[data-rep=presets]"); await pg.wait_for_timeout(300)
         summ = await pg.inner_text("#rep-presets-summary")
@@ -74,6 +86,16 @@ async def main():
         check("checklist columns", hd == ["Player", "Chars", "Gear", "Runes", "Myst", "Behav"], str(hd))
         det = await pg.eval_on_selector_all("#rep-presets-table tr.detrow", "t=>t.map(x=>x.innerText)")
         check("every row has a detail line", len(det) > 0 and all(("Missing:" in d) or ("Nothing to fill in" in d) for d in det), str(det[:2]))
+        # tags at the top filter the list
+        chips = await pg.eval_on_selector_all("#rep-body .fchip", "c=>c.map(x=>x.innerText)")
+        check("filter tags, no lock emoji on the etched tag", len(chips) == 6 and chips[-1].endswith("3rd etched slot locked") and "🔒" not in chips[-1], str(chips))
+        n_all = await pg.locator("#rep-presets-table tbody tr:not(.detrow)").count()
+        await pg.click("#rep-body .fchip[data-f=myst]"); await pg.wait_for_timeout(200)
+        n_f = await pg.locator("#rep-presets-table tbody tr:not(.detrow)").count()
+        want = int(chips[1].split()[0])
+        check("tapping a tag filters to those players", n_f == want and await pg.get_attribute("#rep-body .fchip[data-f=myst]", "aria-pressed") == "true", f"{n_all} -> {n_f} (tag says {want})")
+        await pg.click("#rep-body .fchip[data-f=myst]"); await pg.wait_for_timeout(200)
+        check("…tapping it again shows everyone", await pg.locator("#rep-presets-table tbody tr:not(.detrow)").count() == n_all)
         # lock the 3rd etched slot for the first player
         first = await pg.eval_on_selector("#rep-presets-table tbody tr:first-child b", "b=>b.innerText")
         runes_before = await pg.eval_on_selector("#rep-presets-table tbody tr:first-child td:nth-child(4)", "t=>t.innerText")
@@ -96,7 +118,7 @@ async def main():
         await pg.set_viewport_size({"width": 390, "height": 900}); await pg.wait_for_timeout(200)
         await pg.screenshot(path="/tmp/shots/reports-presets-phone.png", full_page=False)
         await pg.click("#rep-sub button[data-rep=recap]"); await pg.wait_for_timeout(300)
-        await pg.screenshot(path="/tmp/shots/reports-recap-phone.png", full_page=True)
+        await pg.select_option("#rep-week", index=0); await pg.wait_for_timeout(300); await pg.screenshot(path="/tmp/shots/reports-recap-phone.png", full_page=True)
         check("no page errors (officer)", not errs, str(errs[:2]))
         # member: no presets report
         pm, errm = await page(b, member=True)
