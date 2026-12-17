@@ -25,9 +25,9 @@ async def main():
         check("officer sees both report tiles", tiles == ["📰 Weekly recap", "🧩 Presets"], str(tiles))
         # seasons
         opts = await pg.eval_on_selector_all("#rep-week option", "o=>o.map(x=>x.textContent)")
-        check("week picker: short one-line labels like 'Dec 15 · S5 wk 11', no status tags", len(opts) >= 1 and all(" · S5 wk " in o and len(o) <= 20 and "(" not in o for o in opts), str(opts))
+        check("week picker: short one-line labels like 'Dec 15 · S5 week 11', no status tags", len(opts) >= 1 and all(" · S5 week " in o and len(o) <= 20 and "(" not in o for o in opts), str(opts))
         sw = [o for o in opts if o.startswith("Nov 17")]
-        check("Week of Nov 16 (stored Monday) is Season 5 week 7", sw and sw[0].endswith("S5 wk 7"), str(opts))
+        check("Week of Nov 16 (stored Monday) is Season 5 week 7", sw and sw[0].endswith("S5 week 7"), str(opts))
         # snapshot saved by the officer's visit
         await pg.wait_for_timeout(800)
         when = await pg.inner_text("#rep-body .row span.small.muted")
@@ -119,6 +119,16 @@ async def main():
         await pg.wait_for_timeout(600)
         row2 = await pg.evaluate("(n)=>{const r=[...document.querySelectorAll('#rep-presets-table tbody tr:not(.detrow)')].find(r=>r.querySelector('b').innerText===n); return r? r.children[3].innerText : null}", inf)
         check("2 etched runes on the profile = 3rd slot taken as locked (no officer tap needed)", row2 and "🔒" in row2, f"{inf}: {row2}")
+        # a player with no preset at all shows under every "missing" tag, not just "no preset"
+        np = await pg.evaluate("""(async(skip)=>{ const db = await window.claude.use("db");
+            const names=[...document.querySelectorAll('#rep-presets-table tbody tr:not(.detrow) b')].map(x=>x.innerText).filter(n=>n!==skip[0]&&n!==skip[1]);
+            const d = window.__memberGet(window.__memberByName(names[0])); d.preset = {}; await db.doc('roster/'+d.id).set(d); return d.ign; })""", [first, inf])
+        await pg.wait_for_timeout(600); seen = []
+        for f in ["none", "myst", "chars", "gear", "runes"]:
+            await pg.click(f"#rep-body .fchip[data-f={f}]"); await pg.wait_for_timeout(150)
+            if np in await pg.eval_on_selector_all("#rep-presets-table tbody tr:not(.detrow) b", "b=>b.map(x=>x.innerText)"): seen.append(f)
+            await pg.click(f"#rep-body .fchip[data-f={f}]"); await pg.wait_for_timeout(150)
+        check("a player with no preset shows under every missing tag", seen == ["none", "myst", "chars", "gear", "runes"], f"{np}: {seen}")
         # copy table (clipboard)
         await pg.context.grant_permissions(["clipboard-read", "clipboard-write"])
         await pg.click("#rep-body button:has-text('Copy table')"); await pg.wait_for_timeout(200)
