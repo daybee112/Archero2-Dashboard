@@ -2558,15 +2558,15 @@ body.env-staging .envbar { display: block; }
       ...[...inc, ...lockedOnly].map(x => [x.m.ign, x.m.power?.m ?? "", x.chars, x.gear, x.runes, x.cap, x.myst ? "yes" : "no", x.beh ? "yes" : "no", x.miss.length ? missTxt(x) : "", x.locked ? "yes" : ""])] }]), xlsxBtn));
     const cell = (ok, txt, lock) => el("td", { class: lock ? "lk" : ok ? "good" : "err", text: txt });
     const tb = el("tbody");
-    const lockBtn = (x) => { const b = el("button", { type: "button", class: "linkbtn small", text: x.locked ? "🔒 3rd etched locked · undo" : "Mark 3rd etched slot locked" });
-      b.addEventListener("click", async () => { b.disabled = true; const nm = clone(memberById(x.m.id)); if (x.locked) delete nm.etched3Locked; else nm.etched3Locked = true;
-        try { await saveMember(nm, "roster", `${x.m.ign}: 3rd etched rune slot ${x.locked ? "unlocked" : "marked not unlocked yet"}`); } catch { b.disabled = false; b.textContent = "Couldn't save"; } }); return b; };
+    // each player opens their Expedition preset on the Roster tab, to see what's missing (per Daby)
+    const openPreset = (id) => { goTo("roster"); openMember(id); setTimeout(() => { const h = $("mp-preset"); if (h) h.scrollIntoView({ block: "start", behavior: "smooth" }); }, 120); };
+    const nameBtn = (x) => { const b = el("button", { type: "button", class: "linkbtn plink", title: "Open their Expedition preset", text: x.m.ign }); b.addEventListener("click", () => openPreset(x.m.id)); return b; };
     for (const x of [...inc, ...lockedOnly]) {
-      tb.append(el("tr", {}, el("td", {}, el("b", { text: x.m.ign }), el("div", { class: "small muted", text: x.m.power?.m != null ? x.m.power.m.toFixed(2) + "M" : "" })),
+      tb.append(el("tr", {}, el("td", {}, el("b", {}, nameBtn(x)), el("div", { class: "small muted", text: x.m.power?.m != null ? x.m.power.m.toFixed(2) + "M" : "" })),
         cell(x.chars === 3, `${x.chars}/3`), cell(x.gear === 6, `${x.gear}/6`), cell(x.runes === x.cap, `${x.runes}/${x.cap}${x.locked ? "🔒" : ""}`, x.locked && x.runes === x.cap),
         cell(x.myst, x.myst ? "✓" : "✗"), cell(x.beh, x.beh ? "✓" : "✗")),
         el("tr", { class: "detrow" }, el("td", { colspan: "6" }, x.miss.length ? el("span", {}, "Missing: " + missTxt(x)) : el("span", { class: "lk", text: "Only the 3rd etched slot, which the game hasn't unlocked yet. Nothing to fill in." }),
-          x.locked && x.miss.length ? el("span", { class: "lk", text: " · 3rd etched slot not unlocked yet" }) : null, " ", lockBtn(x))));
+          x.locked && x.miss.length ? el("span", { class: "lk", text: " · 3rd etched slot not unlocked yet" }) : null)));
     }
     const chip = ([k, label, f]) => { const n = [...incAll, ...lockedAll].filter(f).length, b = el("button", { type: "button", class: "chip fchip", "aria-pressed": String(repFilter === k), "data-f": k, text: `${n} ${label}` });
       b.addEventListener("click", () => { repFilter = repFilter === k ? null : k; renderReports(); }); return b; };
@@ -2575,7 +2575,7 @@ body.env-staging .envbar { display: block; }
       el("div", { class: "row", style: "gap:6px;flex-wrap:wrap", role: "group", "aria-label": "Filter" }, ...FILTERS.map(chip), fx ? (() => { const c = el("button", { type: "button", class: "linkbtn small", text: "Show everyone", id: "rep-filter-clear" }); c.addEventListener("click", () => { repFilter = null; renderReports(); }); return c; })() : null),
       el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, copyNames, copyTable, xlsxBtn),
       inc.length || lockedOnly.length ? el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-presets-table" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col"), el("col")), el("thead", {}, el("tr", {}, ...[["Player"], ["Chars"], ["Gear"], ["Runes"], ["Myst", "Mystling"], ["Behav", "Behavior"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)) : el("p", { class: "small good", text: fx ? "No one matches this filter." : "Every active player's preset is complete." }),
-      el("p", { class: "small muted", text: "Red = something they can fill in now. 🔒 = a slot the game hasn't unlocked for them yet: tracked, never counted as missing. Officers can mark it on each player's line." }));
+      el("p", { class: "small muted", text: "Tap a name to open their Expedition preset. Red = something they can fill in now. 🔒 = the 3rd etched rune slot isn't unlocked in the game for them yet: tracked, never counted as missing (officers set it on the player's profile, under Runes)." }));
   }
   for (const b of $("rep-sub").querySelectorAll("button")) b.addEventListener("click", () => { repSub = b.dataset.rep; repEdit = false; repRebuildArmed = false; renderReports(); });
 
@@ -3230,9 +3230,17 @@ body.env-staging .envbar { display: block; }
       const list = (p.runes?.[t] || []).filter(Boolean);
       rl.append(el("div", {}, el("h3", { text: RLABEL[t] }), list.length ? el("ul", {}, ...list.map(r => el("li", {}, r.name, r.q ? el("span", { class: "q", text: " " + r.q }) : null))) : el("div", { class: "small muted", text: "not recorded" })));
     }
-    box.append(el("div", {}, el("h3", { text: "Expedition preset" }),
+    const lockLine = (() => {   // the 3rd etched rune slot opens later in the game; a player without it isn't "missing" a rune (Reports)
+      const on = !!m.etched3Locked, t = el("span", { class: "small muted", text: on ? "3rd etched rune slot not unlocked yet. " : "" });
+      if (!isEditor) return on ? el("p", { class: "small", style: "margin:0" }, t) : null;
+      const b = el("button", { type: "button", class: "linkbtn small", id: "mp-etched-lock", text: on ? "It's unlocked now" : "3rd etched slot not unlocked yet?" });
+      b.addEventListener("click", async () => { b.disabled = true; const nm = clone(m); if (on) delete nm.etched3Locked; else nm.etched3Locked = true;
+        try { await saveMember(nm, "roster", `${m.ign}: 3rd etched rune slot ${on ? "unlocked" : "not unlocked yet"}`); } catch { b.disabled = false; b.textContent = "Couldn't save"; } });
+      return el("p", { class: "small", style: "margin:0" }, t, b);
+    })();
+    box.append(el("div", {}, el("h3", { text: "Expedition preset", id: "mp-preset" }),
       el("p", { class: "small muted", style: "margin:2px 0 6px", text: [m.presetStatus && `Status: ${m.presetStatus}`, m.presetDate && `captured ${m.presetDate}`, m.resonanceDate && m.resonanceDate !== m.presetDate && `resonances as of ${m.resonanceDate}`].filter(Boolean).join(" · ") }), chars));
-    box.append(el("div", { class: "grid2" }, el("div", {}, el("h3", { text: "Gear" }), gt), el("div", {}, el("h3", { text: "Runes" }), rl)));
+    box.append(el("div", { class: "grid2" }, el("div", {}, el("h3", { text: "Gear" }), gt), el("div", {}, el("h3", { text: "Runes" }), lockLine, rl)));
     if (m.mainBuild) {
       const mb = m.mainBuild, gl = D.gearSlots.map(({ id, label }) => mb.gear?.[id]?.set ? `${label}: ${mb.gear[id].set}${mb.gear[id].q ? " " + mb.gear[id].q : ""}` : null).filter(Boolean);
       const rl2 = RTYPES.map(t => { const l = (mb.runes?.[t] || []).filter(Boolean); return l.length ? `${RLABEL[t]}: ${l.map(r => r.name + (r.q ? ` (${r.q}+)` : "")).join(", ")}` : null; }).filter(Boolean);
