@@ -25,9 +25,9 @@ async def main():
         check("officer sees both report tiles", tiles == ["📰 Weekly recap", "🧩 Presets"], str(tiles))
         # seasons
         opts = await pg.eval_on_selector_all("#rep-week option", "o=>o.map(x=>x.textContent)")
-        check("week picker lists weeks with results, with season and week", len(opts) >= 1 and all("Season 5 · week" in o for o in opts), str(opts))
-        sw = [o for o in opts if o.startswith("Week of Nov 17")]
-        check("Week of Nov 16 (stored Monday) is Season 5 week 7", sw and "Season 5 · week 7" in sw[0], str(opts))
+        check("week picker: short one-line labels like 'Dec 15 · S5 wk 11', no status tags", len(opts) >= 1 and all(" · S5 wk " in o and len(o) <= 20 and "(" not in o for o in opts), str(opts))
+        sw = [o for o in opts if o.startswith("Nov 17")]
+        check("Week of Nov 16 (stored Monday) is Season 5 week 7", sw and sw[0].endswith("S5 wk 7"), str(opts))
         # snapshot saved by the officer's visit
         await pg.wait_for_timeout(800)
         when = await pg.inner_text("#rep-body .row span.small.muted")
@@ -103,12 +103,22 @@ async def main():
         on_roster = await pg.evaluate("!document.querySelector('#view-roster').hidden && !!document.querySelector('#mp-preset')")
         mp = await pg.inner_text("#member-panel")
         check("tapping a name opens their Expedition preset on the Roster tab", on_roster and first in mp, first)
-        await pg.click("#mp-etched-lock"); await pg.wait_for_timeout(700)
+        if "not unlocked yet." not in await pg.inner_text("#member-panel"):
+            await pg.click("#mp-etched-lock"); await pg.wait_for_timeout(700)
         check("officer marks the 3rd etched slot on the profile", "not unlocked yet" in await pg.inner_text("#member-panel"))
         await pg.goto("http://127.0.0.1:8794/index.html#reports"); await pg.wait_for_timeout(1500)
         await pg.click("#rep-sub button[data-rep=presets]"); await pg.wait_for_timeout(300)
         row = await pg.evaluate("(n)=>{const r=[...document.querySelectorAll('#rep-presets-table tbody tr:not(.detrow)')].find(r=>r.querySelector('b').innerText===n); return r? [r.children[3].innerText, r.nextElementSibling.innerText] : null}", first)
         check("…and the report counts their runes out of 12 with 🔒", row and "/12🔒" in row[0] and "3rd etched" in row[1], str(row))
+        # inferred: a profile with exactly 2 etched runes means the slot isn't unlocked; an officer's "unlocked" wins
+        inf = await pg.evaluate("""(async(first)=>{ const db = await window.claude.use("db");
+            const names=[...document.querySelectorAll('#rep-presets-table tbody tr:not(.detrow) b')].map(x=>x.innerText).filter(n=>n!==first);
+            const d = window.__memberGet(window.__memberByName(names[names.length-1])); delete d.etched3Locked;
+            d.mainBuild = d.mainBuild || {}; d.mainBuild.runes = d.mainBuild.runes || {}; d.mainBuild.runes.etched = [{name:"A",q:"Legendary"},{name:"B",q:"Legendary"}];
+            await db.doc('roster/'+d.id).set(d); return d.ign; })""", first)
+        await pg.wait_for_timeout(600)
+        row2 = await pg.evaluate("(n)=>{const r=[...document.querySelectorAll('#rep-presets-table tbody tr:not(.detrow)')].find(r=>r.querySelector('b').innerText===n); return r? r.children[3].innerText : null}", inf)
+        check("2 etched runes on the profile = 3rd slot taken as locked (no officer tap needed)", row2 and "🔒" in row2, f"{inf}: {row2}")
         # copy table (clipboard)
         await pg.context.grant_permissions(["clipboard-read", "clipboard-write"])
         await pg.click("#rep-body button:has-text('Copy table')"); await pg.wait_for_timeout(200)
@@ -133,6 +143,21 @@ async def main():
             for (const k of ids) { const d = JSON.parse(JSON.stringify(window.__store.get(k))); delete d.data.standings; await db.doc(k).set(d); } })()"""); await pf.wait_for_timeout(800)
         kf = await pf.locator("#rep-kpis .kpi").count()
         check("recap shows with read-only records (the blank-recap bug)", kf == 4 and not errf, f"{kf} {errf[:1]}")
+        # current week: none yet vs partial
+        pi, erri = await page(b)
+        prog = await pi.evaluate("""(async()=>{ const db = await window.claude.use("db"); const w = window.__weeks().find(w => (w.rounds||[]).some(r=>r.result));
+            const { rounds, label, ...h } = w; await db.doc('expedition/'+w.id).set({ ...h, final:false, standings:[] });
+            for (const r of rounds) await db.doc('expedition/'+w.id+'/rounds/'+r.n).set(r.n===rounds[0].n ? r : { n:r.n, opponent:r.opponent, status:'planned', result:null, our:{left:{players:[]},middle:{players:[]},right:{players:[]}} });
+            return [w.id, rounds.length]; })()""")
+        await pi.wait_for_timeout(500)
+        await pi.select_option("#rep-week", prog[0]); await pi.wait_for_timeout(400)
+        part = await pi.locator("#rep-partial").count() and await pi.inner_text("#rep-partial")
+        check("a week with some rounds in shows the results with a 'partial' note", part and "Partial results: 1 of 3" in part and await pi.locator("#rep-kpis").count() == 1, str(part))
+        await pi.evaluate("""(async(id)=>{ const db = await window.claude.use("db"); const w = window.__weeks().find(w=>w.id===id);
+            for (const r of w.rounds) await db.doc('expedition/'+id+'/rounds/'+r.n).set({ n:r.n, opponent:r.opponent, status:'planned', result:null, our:{left:{players:[]},middle:{players:[]},right:{players:[]}} }); })""", prog[0])
+        await pi.wait_for_timeout(500); await pi.select_option("#rep-week", prog[0]); await pi.wait_for_timeout(400)
+        nr = await pi.inner_text("#rep-noresults")
+        check("the current week with nothing in yet says it's in progress", nr.startswith("This week is still in progress"), nr)
         # member: no presets report
         pm, errm = await page(b, member=True)
         vis = await pm.eval_on_selector_all("#rep-sub button:not([hidden])", "b=>b.map(x=>x.dataset.rep)")
