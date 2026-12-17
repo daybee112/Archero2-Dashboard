@@ -69,6 +69,7 @@ remove them from this list.
 - **v11.1.1:** same for `dashboard/releases/v11.1.1/` (`index.html`, `changelog.json`).
 - **v11.2.0:** same for `dashboard/releases/v11.2.0/` (`index.html`, `changelog.json`).
 - **v11.2.1:** same for `dashboard/releases/v11.2.1/` (`index.html`, `changelog.json`, `rune-refs.json`; `rune-refs.jpg` stays in GitHub).
+- **v11.3.0:** same for `dashboard/releases/v11.3.0/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -163,7 +164,35 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v11.2.1 — 2026-12-16 — live
+### v11.3.0 — 2026-12-17 — live
+- **Type:** minor (page improvements to the rosters and Expedition). Branches: `feature/roster-gear-dps`,
+  `feature/exp-roster-columns`, `feature/roster-columns-order`, `feature/exp-subtab-tiles`, `feature/roster-notes` →
+  `staging` → `release/v11.3.0` → `main`. Tried on staging by Daby throughout.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v11.2.1 (platform version `1797438131-ce0e`); permission rules unchanged.
+- **Headless test before publish:** full suite on `release/v11.3.0`: all 28 suites pass (`run` 66/67, the expected
+  offline-only "no JS errors" check), `ux2` 58/58 with new checks for column order, matching values between the two
+  rosters, the image spec, collapsed keys and centered section tiles.
+- **Changes:**
+  - Expedition roster: Roster tab's columns in Daby's order (⚓, Power, Character, Gear chips read-only, Runes, Artifacts,
+    ATK bonus, Lane HP, Avg/Best DPS, DPS history, Notable changes); titled Roster.
+  - Roster tab: Daby's column order; Best DPS and DPS history added; Avg DPS only from saved round results (the seed's
+    November `dps.avg5` fallback removed).
+  - Copy as image on both rosters is column-driven: same columns and rows as on screen (renderer gained gear chips,
+    sparklines and a wider canvas).
+  - Expedition section buttons are icon tiles above the week box (option C2); guilds in a fixed 2×2 grid (4 across on
+    wide screens) so the box keeps one size.
+  - Both rosters: one-line summary plus a collapsed "How to read this table" key.
+- **Platform version:** `1797492209-471d`
+- **Files** (17):
+  - `index.html` · 634,310 bytes · `94064222d469514a1547a5f955fc41452e5e7dd92593aec4c42737c40f61948b` (changed)
+  - `changelog.json` · 44,776 · `0657b4b2ec63bdcf8d7ed2e7e9b5d919fc11f6f6d64f1d13e915396f31caa120` (changed)
+  - the other 15 unchanged from v11.2.1
+- **Permission rules:** unchanged from v7.0.0.
+- **Data after publishing:** none needed.
+- **Archive:** GitHub `main`, release branch `release/v11.3.0`.
+
+### v11.2.1 — 2026-12-16
 - **Type:** patch (bug fix: rune reads). Branches: `fix/rune-reads` → `staging` → `release/v11.2.1` → `main`.
   Tried on staging by Daby twice (second round caught 그게그게's Epic still reading Mythic).
 - **Requested by:** Daby · **Published by:** Claude
