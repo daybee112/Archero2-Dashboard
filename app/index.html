@@ -101,6 +101,7 @@ table.lb.reptable tr.detrow td { text-align: left; font-size: .8rem; color: var(
 .fchip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 #rep-week { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; text-overflow: ellipsis; }
 .field:has(#rep-week) { min-width: 0; }
+.partial { background: color-mix(in srgb, var(--accent, #d4a64a) 14%, transparent); border-left: 3px solid var(--accent, #d4a64a); padding: 6px 10px; border-radius: 6px; }
 .standings { display: flex; flex-direction: column; gap: 6px; }
 .stand { display: flex; align-items: stretch; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
 .stand .splace { flex: none; width: 56px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.15rem; color: #fff; background: #7b8496; }
@@ -2437,19 +2438,22 @@ body.env-staging .envbar { display: block; }
     try { if (repSub === "presets") renderPresetsReport(box); else renderRecap(box); }
     catch (e) { box.replaceChildren(el("p", { class: "small err", text: "Couldn't show this report: " + (e && e.message || e) })); console.error(e); }
   }
+  // short option text so every week fits on one line in the phone's picker: "Dec 15 · S5 wk 11"
+  function recapOptLabel(x) { const sn = seasonOf(x.id); return `${x.label.replace(/^Week of /, "")} · ${sn.season ? `S${sn.season} wk ${sn.week}` : seasonLabel(x.id)}`; }
   function renderRecap(box) {
     const weeks = recapWeeks();
     if (!weeks.length) { box.append(el("h2", { text: "Weekly recap" }), el("p", { class: "small muted", text: "No weeks yet." })); return; }
     if (!repWeek || !weeks.some(w => w.id === repWeek)) repWeek = (weeks.find(w => weekIsFinal(w) && hasResults(w)) || weeks.find(hasResults) || weeks[0]).id;
     const w = weeks.find(x => x.id === repWeek);
-    const pick = el("select", { id: "rep-week", "aria-label": "Week" }, ...weeks.map(x => el("option", { value: x.id, text: `${x.label} · ${seasonLabel(x.id)}${hasResults(x) && !weekIsFinal(x) ? " (in progress)" : ""}` })));
+    const pick = el("select", { id: "rep-week", "aria-label": "Week" }, ...weeks.map(x => el("option", { value: x.id, text: recapOptLabel(x) })));
     pick.value = w.id; pick.addEventListener("change", () => { repWeek = pick.value; repEdit = false; repRebuildArmed = false; renderReports(); });
     if (!hasResults(w)) {
       box.append(el("h2", { text: "Weekly recap" }), el("div", { class: "field", style: "max-width:420px" }, el("label", { for: "rep-week", text: "Week" }), pick),
-        el("p", { class: "small", id: "rep-noresults" }, el("b", { text: "No round results were posted for this week." }), weekIsFinal(w) ? ` It was marked complete${w.finalBy ? " by " + w.finalBy : ""} without them, so there's nothing to recap.` : " The recap fills in once results are saved on the Expedition tab."));
+        el("p", { class: "small", id: "rep-noresults" }, el("b", { text: "No round results were posted for this week." }), weekIsFinal(w) ? ` It was marked complete${w.finalBy ? " by " + w.finalBy : ""} without them, so there's nothing to recap.` : ""));
+      if (!weekIsFinal(w)) box.lastChild.replaceChildren(el("b", { text: "This week is still in progress." }), " No round results are in yet. The recap fills in as each round's results are saved on the Expedition tab.");
       return;
     }
-    const snap = recapDoc(w.id), R = snap ? clone(snap.data) : buildRecap(w);   // a copy: records from the database can't be changed in place
+    const snap = weekIsFinal(w) ? recapDoc(w.id) : null, R = snap ? clone(snap.data) : buildRecap(w);   // a copy: records from the database can't be changed in place
     if (!R.standings) R.standings = buildRecap(w).standings;   // recaps saved before standings were added
     const tk = snap ? snap.takeaways : recapTakeaways(R).map(t => "- " + t).join("\n");
     const when = snap ? `Saved ${new Date(snap.builtAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} by ${snap.builtBy}${snap.edited ? " · takeaways edited" : ""}` : weekIsFinal(w) ? "Not saved yet: it's saved the next time an officer opens the dashboard." : "Week in progress: a live preview. It's saved once the week is complete.";
@@ -2514,6 +2518,7 @@ body.env-staging .envbar { display: block; }
     box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Weekly recap" }), el("span", { class: "small muted", text: when })),
       el("div", { class: "field noprint", style: "max-width:420px" }, el("label", { for: "rep-week", text: "Week" }), pick),
       el("div", { class: "printonly small muted", text: `${w.label} · ${seasonLabel(w.id)}` }),
+      ...(weekIsFinal(w) ? [] : [el("p", { class: "small partial", id: "rep-partial" }, el("b", { text: `Partial results: ${R.played} of 3 rounds in.` }), " This week is still in progress, so the numbers below change as the rest come in.")]),
       btns,
       ...(standBox ? [el("h3", { text: R.final ? "Final ranking" : "Ranking so far" }), standBox] : []),
       kpis,
@@ -2524,8 +2529,16 @@ body.env-staging .envbar { display: block; }
   }
 
   // ----- incomplete presets (officers only) -----
+  // 3rd etched rune slot: an officer's call wins (etched3Locked true/false); otherwise a profile with exactly 2 etched runes
+  // is taken to mean the slot isn't unlocked yet (per Daby). 0 or 1 means the profile wasn't fully read, not a locked slot.
+  function etched3(m) {
+    if (m.etched3Locked === true) return { locked: true, inferred: false };
+    if (m.etched3Locked === false) return { locked: false, inferred: false };
+    const n = ((m.mainBuild?.runes || {}).etched || []).filter(r => r && r.name).length;
+    return { locked: n === 2, inferred: n === 2 };
+  }
   function presetCheck(m) {
-    const p = m.preset || {}, locked = !!m.etched3Locked, miss = [];
+    const p = m.preset || {}, locked = etched3(m).locked, miss = [];
     const chars = p.chars || [];
     if (!chars[0]?.name) miss.push("character");
     [1, 2].forEach(i => { if (!chars[i]?.name) miss.push(`resonance ${i}`); });
@@ -3236,10 +3249,10 @@ body.env-staging .envbar { display: block; }
       rl.append(el("div", {}, el("h3", { text: RLABEL[t] }), list.length ? el("ul", {}, ...list.map(r => el("li", {}, r.name, r.q ? el("span", { class: "q", text: " " + r.q }) : null))) : el("div", { class: "small muted", text: "not recorded" })));
     }
     const lockLine = (() => {   // the 3rd etched rune slot opens later in the game; a player without it isn't "missing" a rune (Reports)
-      const on = !!m.etched3Locked, t = el("span", { class: "small muted", text: on ? "3rd etched rune slot not unlocked yet. " : "" });
+      const e3 = etched3(m), on = e3.locked, t = el("span", { class: "small muted", text: on ? `3rd etched rune slot not unlocked yet${e3.inferred ? " (their profile shows 2 etched runes)" : ""}. ` : "" });
       if (!isEditor) return on ? el("p", { class: "small", style: "margin:0" }, t) : null;
       const b = el("button", { type: "button", class: "linkbtn small", id: "mp-etched-lock", text: on ? "It's unlocked now" : "3rd etched slot not unlocked yet?" });
-      b.addEventListener("click", async () => { b.disabled = true; const nm = clone(m); if (on) delete nm.etched3Locked; else nm.etched3Locked = true;
+      b.addEventListener("click", async () => { b.disabled = true; const nm = clone(m); if (on) nm.etched3Locked = false; else nm.etched3Locked = true;
         try { await saveMember(nm, "roster", `${m.ign}: 3rd etched rune slot ${on ? "unlocked" : "not unlocked yet"}`); } catch { b.disabled = false; b.textContent = "Couldn't save"; } });
       return el("p", { class: "small", style: "margin:0" }, t, b);
     })();
@@ -3775,6 +3788,7 @@ body.env-staging .envbar { display: block; }
   }
   if (window.__expose) { window.__presetGroup = (sc) => presetGroup(sc); window.__charCanon = (n) => charCanon(n); window.__memberByName = (n) => (memberByName(n) || {}).id || null; window.__memberIgn = (id) => (memberById(id) || {}).ign; window.__memberGet = (id) => clone(memberById(id) || null); window.__presetKind = (b) => presetKind(b); window.__presetDiffers = (a, b) => presetDiffers(a, b); window.__videoStills = (f, o) => videoStills(f, new AbortController().signal, () => {}, o); window.__readRunes = readRunes; window.__voteRunes = (r) => voteRunes(r); }   // tests only
   if (window.__expose) { window.__readPresetStill = (b) => readPresetStill(b); }
+  if (window.__expose) { window.__weeks = () => clone(allWeeks()); }
   if (window.__expose) { window.__readGear = readGear; window.__gearTile = async (blob, b, slot) => { const bmp = await createImageBitmap(blob); return gearSlotRead(gearDesc(bmp, b[0], b[1], b[2] - b[0], b[3] - b[1]), slot, await loadGearRefs()); }; }
   if (window.__expose) { window.__readMystling = readMystling; window.__matchMystTile = async (blob, b) => { const bmp = await createImageBitmap(blob); return matchMystTile(bmp, b); }; }
   // ================= Profile video import =================
