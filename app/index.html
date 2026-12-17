@@ -80,6 +80,30 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 .guildgrid .gcell { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
 .guildgrid .gname { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .guildgrid .gpow { flex: none; }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 700px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kpi { background: var(--surface2, rgba(127,127,127,.08)); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kpi b { font-size: 1.15rem; }
+.replist { display: flex; flex-direction: column; }
+.reprow { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.reprow > span:last-child { text-align: right; }
+.good { color: var(--good); }
+.lk { color: var(--accent); }
+table.lb.reptable { width: 100%; min-width: 0; table-layout: fixed; }
+.reptable col.pcol { width: 34%; }
+table.lb.reptable td, table.lb.reptable th { text-align: center; white-space: normal; overflow-wrap: anywhere; padding-left: 2px; padding-right: 2px; }
+table.lb.reptable td:first-child, table.lb.reptable th:first-child { text-align: left; }
+.reptable td.good, .reptable td.err { font-weight: 700; font-size: inherit; }
+table.lb.reptable tr.detrow td { text-align: left; font-size: .8rem; color: var(--muted); padding-top: 0; padding-bottom: 8px; }
+.reptable tr:not(.detrow) td { border-bottom: 0; }
+.printonly { display: none; }
+@media print {
+  html.print-report body * { visibility: hidden; }
+  html.print-report #rep-body, html.print-report #rep-body * { visibility: visible; }
+  html.print-report #rep-body { position: absolute; left: 0; top: 0; width: 100%; }
+  html.print-report .noprint { display: none !important; }
+  html.print-report .printonly { display: block; }
+}
 .subtiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .subtiles button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; text-align: center; }
@@ -369,6 +393,7 @@ body.env-staging .envbar { display: block; }
     <a href="#builds" id="tab-builds">Builds</a>
     <a href="#roster" id="tab-roster">Roster</a>
     <a href="#expedition" id="tab-expedition">Expedition</a>
+    <a href="#reports" id="tab-reports">Reports</a>
     <a href="#training" id="tab-training">Training Ground</a>
     <a href="#help" id="tab-help">Help</a>
     <a href="#next" id="tab-next">What's next</a>
@@ -685,6 +710,15 @@ body.env-staging .envbar { display: block; }
   </section>
 
   <!-- ================= CHANGES ================= -->
+  <!-- ================= REPORTS (v12.0.0) ================= -->
+  <section id="view-reports" class="stack" hidden>
+    <div class="subtiles noprint" role="group" aria-label="Report" id="rep-sub">
+      <button type="button" data-rep="recap" aria-pressed="true"><span class="ic" aria-hidden="true">📰</span><span>Weekly recap</span></button>
+      <button type="button" data-rep="presets" aria-pressed="false" hidden><span class="ic" aria-hidden="true">🧩</span><span>Presets</span></button>
+    </div>
+    <div class="panel stack" id="rep-body"></div>
+  </section>
+
   <section id="view-next" class="stack" hidden>
     <div class="row"><div class="seg" role="group" aria-label="What's next section" id="next-sub">
       <button type="button" data-sub="upcoming" aria-pressed="true">Upcoming features</button>
@@ -709,6 +743,7 @@ body.env-staging .envbar { display: block; }
         <li><b>Inventory and Builds:</b> your items and saved builds, plus build suggestions. The whole guild can see your inventory, but only you and officers can change it. Your builds stay private, except the Expedition preset.</li>
         <li><b>Roster:</b> every member's power, gear, artifacts and Expedition damage, whether they've linked their account, and a link to their inventory.</li>
         <li><b>Expedition:</b> each round's lineup, the plan, results, the week's results, and your damage history (under <b>Roster</b>).</li>
+        <li><b>Reports:</b> the <b>Weekly recap</b> for any week (record, damage, survivability, top performers, most improved and takeaways), ready to post as an image or download as a spreadsheet. It's saved once a week is complete, so everyone sees the same version. Officers also get <b>Presets</b>: who's missing what in their Expedition preset.</li>
         <li><b>Training Ground:</b> test a build on the Training Dummy and post your score.</li>
         <li><b>What's next:</b> what's being worked on and planned, plus a place to send ideas and report bugs.</li>
         <li><b>Version number</b> (top right): tap it for the <b>Change log</b> (what's new in the dashboard) and the <b>Activity log</b> (who changed shared data).</li>
@@ -932,7 +967,7 @@ body.env-staging .envbar { display: block; }
   };
 
   // ================= tabs =================
-  const VIEWS = ["inventory", "builds", "training", "roster", "expedition", "changes", "help", "next"];
+  const VIEWS = ["inventory", "builds", "training", "roster", "expedition", "reports", "changes", "help", "next"];
   function showView(cur) {
     if (!VIEWS.includes(cur)) cur = "roster";
     if (cur !== "inventory" && invView) exitInventoryView();
@@ -943,7 +978,7 @@ body.env-staging .envbar { display: block; }
     }
     $("example-banner").classList.toggle("offtab", !["inventory", "builds", "training"].includes(cur));   // example notice only where it matters
     try { if (dockState) setTimeout(dockSync, 0); } catch { /* before the dock is set up */ }
-    if (D) { if (cur === "builds") renderBuildsTab(); if (cur === "training") refreshTgSource(); if (cur === "roster") renderRoster(); if (cur === "expedition") renderExpedition(); if (cur === "next") renderNext(); }
+    if (D) { if (cur === "builds") renderBuildsTab(); if (cur === "training") refreshTgSource(); if (cur === "roster") renderRoster(); if (cur === "expedition") renderExpedition(); if (cur === "reports") renderReports(); if (cur === "next") renderNext(); }
   }
   // The changelog view's links are #changelog (Change log tab) and #activity (Activity log tab); the old #changes still works.
   const hashOf = (v) => v === "changes" ? "changelog" : v;
@@ -2220,6 +2255,295 @@ body.env-staging .envbar { display: block; }
     const a = el("a", { href: URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv" })), download: `archacademy-activity-${localDate(Date.now())}.csv` });
     document.body.append(a); a.click(); a.remove();
   });
+
+  // ================= reports (v12.0.0, per Daby) =================
+  // Seasons: 12 weeks each, Tuesday to Monday. Season 5 started Tue Oct 6 2026 (per Daby); weeks are numbered from that.
+  const SEASON0 = { n: 5, start: new Date("2026-10-06T12:00:00") };
+  function seasonOf(id) {
+    const k = Math.round((weekTuesday(id) - SEASON0.start) / 6048e5);
+    return { season: SEASON0.n + Math.floor(k / 12), week: ((k % 12) + 12) % 12 + 1 };
+  }
+  const seasonLabel = (id) => { const s = seasonOf(id); return `Season ${s.season} · week ${s.week}`; };
+  let reportsDb = {}, repSub = "recap", repWeek = null, repEdit = false, repRebuildArmed = false;
+  const autoSaved = new Set();
+  const meanOf = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const pctTxt = (v) => v == null ? "—" : Math.round(v) + "%";
+
+  // ----- files: .xlsx built in the page (no library), saved through the downloads capability when the viewer has it -----
+  let dlCap; (async () => { try { dlCap = window.claude && await window.claude.use("downloads"); } catch { dlCap = null; } })();
+  async function saveFile(filename, blob, btn) {
+    const was = btn ? btn.textContent : "";
+    try {
+      if (dlCap) await dlCap.save({ filename, data: blob });
+      else { const a = el("a", { href: URL.createObjectURL(blob), download: filename }); document.body.append(a); a.click(); a.remove(); }
+      if (btn) { btn.textContent = "Saved ✓"; setTimeout(() => btn.textContent = was, 1800); }
+    } catch (e) { if (btn) { btn.textContent = e && e.code === "declined" ? was : "Couldn't save"; if (e && e.code !== "declined") setTimeout(() => btn.textContent = was, 2500); } }
+  }
+  const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function zipStore(files) {   // files: [[path, string]] → Uint8Array (stored, no compression: tiny files)
+    const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+    for (const [name, text] of files) {
+      const nb = enc.encode(name), data = enc.encode(text), crc = crc32(data), h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true);
+      h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true);
+      parts.push(new Uint8Array(h.buffer), nb, data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true);
+      c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+      central.push(new Uint8Array(c.buffer), nb); off += 30 + nb.length + data.length;
+    }
+    const cl = central.reduce((a, p) => a + p.length, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cl, true); e.setUint32(16, off, true);
+    const all = [...parts, ...central, new Uint8Array(e.buffer)], out = new Uint8Array(all.reduce((a, p) => a + p.length, 0)); let p = 0;
+    for (const x of all) { out.set(x, p); p += x.length; }
+    return out;
+  }
+  // sheets: [{ name, rows: [[cell]] }]; first row is bold; numbers stay numbers
+  function makeXlsx(sheets) {
+    const x = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+    const col = (i) => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+    const sheetXml = (rows) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => {
+      const ref = col(ci) + (ri + 1), st = ri === 0 ? ' s="1"' : "";
+      if (v == null || v === "") return "";
+      return typeof v === "number" && isFinite(v) ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+    }).join("")}</row>`).join("")}</sheetData></worksheet>`;
+    const names = sheets.map((s, i) => x(String(s.name || "Sheet" + (i + 1)).replace(/[\\/?*[\]:]/g, " ").slice(0, 31)));
+    return new Blob([zipStore([
+      ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+      ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n, i) => `<sheet name="${n}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`],
+      ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ["xl/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+      ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s.rows)])
+    ])], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  async function copyTo(btn, text) {
+    const was = btn.textContent;
+    try { await navigator.clipboard.writeText(text); btn.textContent = "Copied ✓"; } catch { btn.textContent = "Couldn't copy"; }
+    setTimeout(() => btn.textContent = was, 1800);
+  }
+
+  // ----- weekly recap: worked out from the week's saved rounds -----
+  function buildRecap(w) {
+    const s = weekResults(w), played = s.played, sv = (x) => x.survSec || x.surv;
+    const pr = [];   // one entry per player per round
+    for (const r of played) {
+      const laneDps = {};
+      for (const st of r.stats || []) if (st.dmg != null && sv(st)) (laneDps[st.lane] = laneDps[st.lane] || []).push(st.dmg / sv(st));
+      for (const st of r.stats || []) {
+        const dur = r.laneResults?.[st.lane]?.dur;
+        const pct = st.survPct != null ? st.survPct : (st.surv && dur ? Math.min(100, st.surv / dur * 100) : null);
+        const counts = st.dmg != null && !!sv(st) && !r.partialStats && !r.noDps && !(r.offSet || []).includes(st.ign);
+        const dps = counts ? st.dmg / sv(st) : null, med = median(laneDps[st.lane] || []);
+        pr.push({ ign: st.ign, lane: st.lane, round: r.n, opponent: r.opponent, dps, idx: dps != null && med ? dps / med : null, pct, end: pct != null ? pct >= 99.5 : null });
+      }
+    }
+    const dpsAvgOf = (wk) => { const v = []; for (const r of (wk.rounds || [])) if (r.result && !r.partialStats && !r.noDps) for (const st of r.stats || []) if (st.dmg != null && sv(st) && !(r.offSet || []).includes(st.ign)) v.push(st.dmg / sv(st)); return meanOf(v); };
+    const prevW = allWeeks().filter(x => x.id < w.id).find(x => (x.rounds || []).some(r => r.result && (r.stats || []).length));
+    const pcts = pr.filter(x => x.pct != null);
+    const grp = (w.group || []).filter(g => g.power != null).sort((a, z) => z.power - a.power);
+    const others = grp.filter(g => g.guild !== "ArchAcademy").map(g => g.power);
+    const per = {}; for (const x of pr) if (x.dps != null) (per[x.ign] = per[x.ign] || []).push(x.dps);
+    const weekly = Object.entries(per).map(([ign, a]) => ({ ign, n: a.length, avg: meanOf(a) }));
+    const minN = weekly.filter(p => p.n >= 2).length >= 3 ? 2 : 1;
+    const top = weekly.filter(p => p.n >= minN).sort((a, z) => z.avg - a.avg).slice(0, 5);
+    // most improved: this week's average against their own last 6 counted rounds before this week (fair to every power level)
+    const improved = weekly.map(p => { const b = playerMatches(p.ign).filter(m => m.counts && m.week < w.id).slice(-6);
+      return b.length >= 2 ? { ...p, prior: meanOf(b.map(m => m.dps)), gain: p.avg / meanOf(b.map(m => m.dps)) - 1 } : null; })
+      .filter(x => x && x.gain >= 0.2).sort((a, z) => z.gain - a.gain).slice(0, 3);
+    const lanes = LANES.map(l => { const res = played.map(r => r.laneResults?.[l]?.result).filter(Boolean), p = pr.filter(x => x.lane === l && x.pct != null);
+      return { lane: l, won: res.filter(x => x === "won").length, n: res.length, surv: meanOf(p.map(x => x.pct)) }; });
+    const carry = pr.filter(x => x.idx != null && x.idx >= 1.8).sort((a, z) => z.idx - a.idx)[0] || null;
+    const place = s.standings ? s.standings.findIndex(g => g.guild === "ArchAcademy") + 1 : 0;
+    return {
+      week: w.id, label: w.label, season: seasonOf(w.id), final: s.final, wins: s.wins, losses: s.losses, played: played.length,
+      lanesWon: s.rounds.reduce((a, x) => a + x.won.length, 0), place, groupSize: (w.group || []).length,
+      avgDps: dpsAvgOf(w), prevAvg: prevW ? dpsAvgOf(prevW) : null, prevLabel: prevW ? prevW.label : null,
+      surv: { avg: meanOf(pcts.map(x => x.pct)), end: pcts.filter(x => x.end).length, n: pcts.length },
+      power: { rank: grp.findIndex(g => g.guild === "ArchAcademy") + 1, of: grp.length, ours: (grp.find(g => g.guild === "ArchAcademy") || {}).power ?? null, min: others.length ? Math.min(...others) : null, max: others.length ? Math.max(...others) : null },
+      top, improved, lanes, carry,
+      rounds: s.rounds.map(x => ({ n: x.r.n, opponent: x.r.opponent, result: x.r.result, score: x.r.score || "", lanes: LANES.map(l => x.r.laneResults?.[l]?.result || null), ourDmg: x.hasDmg ? x.ourDmg : null, theirDmg: x.hasDmg ? x.theirDmg : null }))
+    };
+  }
+  // prefilled takeaways (per Daby: detailed); officers can edit them before posting
+  function recapTakeaways(R) {
+    const out = [], L = (l) => LANE_LABEL[l], ord = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+    if (!R.played) return ["No round results for this week yet."];
+    out.push(`Went ${R.wins}–${R.losses} in rounds and won ${R.lanesWon} of ${R.played * 3} lanes${R.place ? `, ${R.final ? "finishing" : "currently"} ${ord(R.place)} of ${R.groupSize || 4} in the group` : ""}.`);
+    const ln = R.lanes.filter(x => x.n);
+    if (ln.length) {
+      const best = [...ln].sort((a, z) => z.won / z.n - a.won / a.n || (z.surv ?? 0) - (a.surv ?? 0))[0], worst = [...ln].sort((a, z) => a.won / a.n - z.won / z.n || (a.surv ?? 0) - (z.surv ?? 0))[0];
+      if (best && best.won) out.push(`${L(best.lane)} was our best lane (${best.won} of ${best.n} won${best.surv != null ? `, players alive for ${pctTxt(best.surv)} of the fight on average` : ""}).`);
+      if (worst && worst !== best) out.push(`${L(worst.lane)} ${worst.won === 0 ? `lost all ${worst.n === 1 ? "of its round" : worst.n + " rounds"}` : `won only ${worst.won} of ${worst.n}`}${worst.surv != null ? `; its players lasted ${pctTxt(worst.surv)} of the fight on average` : ""}.`);
+    }
+    const tough = R.rounds.filter(r => r.result === "L" && r.ourDmg && r.theirDmg).sort((a, z) => a.ourDmg / a.theirDmg - z.ourDmg / z.theirDmg)[0];
+    if (tough) out.push(`Hardest round: R${tough.n} vs ${tough.opponent} (${tough.score.replace("-", "–")}), our ${tough.ourDmg.toFixed(2)}M total damage vs their ${tough.theirDmg.toFixed(2)}M.`);
+    const won = R.rounds.filter(r => r.result === "W");
+    if (won.length) out.push(`Win${won.length > 1 ? "s" : ""}: ${won.map(r => `R${r.n} vs ${r.opponent} (${r.score.replace("-", "–")})`).join(", ")}.`);
+    if (R.carry) out.push(`Biggest carry: ${R.carry.ign} in ${L(R.carry.lane)} vs ${R.carry.opponent} (R${R.carry.round}), ${fmtRate(R.carry.dps)}, ${R.carry.idx.toFixed(1)}× the lane's median DPS.`);
+    if (R.top.length) out.push(`Top average DPS: ${R.top.slice(0, 3).map(t => `${t.ign} ${fmtRate(t.avg)}`).join(", ")}.`);
+    for (const p of R.improved.slice(0, 2)) out.push(`${p.ign} ${p.gain >= 1 ? "more than doubled" : `raised their DPS ${Math.round(p.gain * 100)}% over`} their usual (${fmtRate(p.avg)} vs ${fmtRate(p.prior)}).`);
+    if (R.avgDps != null && R.prevAvg) { const d = R.avgDps / R.prevAvg - 1; out.push(`Guild average DPS ${fmtRate(R.avgDps)}, ${Math.abs(d) < 0.03 ? "about the same as" : `${d > 0 ? "up" : "down"} ${Math.round(Math.abs(d) * 100)}% from`} ${R.prevLabel}.`); }
+    if (R.surv.n) out.push(`Survivability: players were alive for ${pctTxt(R.surv.avg)} of the fight on average, and ${R.surv.end} of ${R.surv.n} lane spots lasted to the end.`);
+    if (R.power.rank && R.power.of > 1) out.push(R.power.rank === 1 && R.losses > R.wins ? `We had the most power in the group (${R.power.ours}M) but still lost more than we won, so lineups and anchors matter more than raw power here.` : `Power rank in the group: ${ord(R.power.rank)} of ${R.power.of} (${R.power.ours}M).`);
+    const lost = ln.filter(x => x.won === 0 && x.n >= 2);
+    if (lost.length) out.push(`For next week: look at ${lost.map(x => L(x.lane)).join(" and ")} first (anchor HP and who fronts it).`);
+    return out;
+  }
+  const recapDoc = (id) => reportsDb["recap-" + id] || null;
+  async function saveRecap(w, takeaways, why) {
+    if (!db || !isEditor) return;
+    const data = buildRecap(w), tk = takeaways != null ? takeaways : recapTakeaways(data).map(t => "- " + t).join("\n");
+    await db.doc("reports/recap-" + w.id).set({ kind: "recap", week: w.id, data: JSON.parse(JSON.stringify(data)), takeaways: tk, edited: takeaways != null, builtAt: Date.now(), builtBy: myName || "an officer", v: 1 });
+    logEvent("expedition", `${w.label} recap ${why}`);
+  }
+  // the first officer to open the dashboard after a week is complete saves its recap, so everyone sees the same snapshot
+  function maybeAutoRecap() {
+    if (!db || !isEditor) return;
+    for (const w of allWeeks()) if (weekIsFinal(w) && (w.rounds || []).some(r => r.result) && !recapDoc(w.id) && !autoSaved.has(w.id) && reportsLoaded) {
+      autoSaved.add(w.id); saveRecap(w, null, "saved (week complete)").catch(() => autoSaved.delete(w.id));
+      break;   // one at a time; the next snapshot update brings the next
+    }
+  }
+  let reportsLoaded = false;
+  function recapWeeks() { return allWeeks().filter(w => (w.rounds || []).some(r => r.result)); }
+
+  function renderReports() {
+    if (!D) return;
+    for (const b of $("rep-sub").querySelectorAll("button")) {
+      if (b.dataset.rep === "presets") b.hidden = !isEditor;
+      b.setAttribute("aria-pressed", String(b.dataset.rep === repSub));
+    }
+    if (repSub === "presets" && !isEditor) repSub = "recap";
+    const box = $("rep-body"); box.replaceChildren();
+    if (repSub === "presets") renderPresetsReport(box); else renderRecap(box);
+  }
+  function renderRecap(box) {
+    const weeks = recapWeeks();
+    if (!weeks.length) { box.append(el("h2", { text: "Weekly recap" }), el("p", { class: "small muted", text: "No round results saved yet. The recap appears once a week has results." })); return; }
+    if (!repWeek || !weeks.some(w => w.id === repWeek)) repWeek = (weeks.find(w => weekIsFinal(w)) || weeks[0]).id;
+    const w = weeks.find(x => x.id === repWeek), snap = recapDoc(w.id), R = snap ? snap.data : buildRecap(w);
+    const tk = snap ? snap.takeaways : recapTakeaways(R).map(t => "- " + t).join("\n");
+    const pick = el("select", { id: "rep-week", "aria-label": "Week" }, ...weeks.map(x => el("option", { value: x.id, text: `${x.label} · ${seasonLabel(x.id)}${weekIsFinal(x) ? "" : " (in progress)"}` })));
+    pick.value = w.id; pick.addEventListener("change", () => { repWeek = pick.value; repEdit = false; repRebuildArmed = false; renderReports(); });
+    const when = snap ? `Saved ${new Date(snap.builtAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} by ${snap.builtBy}${snap.edited ? " · takeaways edited" : ""}` : weekIsFinal(w) ? "Not saved yet: it's saved the next time an officer opens the dashboard." : "Week in progress: a live preview. It's saved once the week is complete.";
+    const ord = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+    const stat = (k, v, sub) => el("div", { class: "kpi" }, el("span", { class: "small muted", text: k }), el("b", { text: v }), el("span", { class: "small muted", text: sub || "" }));
+    const dDelta = R.avgDps != null && R.prevAvg ? R.avgDps / R.prevAvg - 1 : null;
+    const kpis = el("div", { class: "kpis", id: "rep-kpis" },
+      stat("Record", `${R.wins}–${R.losses} rounds`, `${R.lanesWon} of ${R.played * 3} lanes won${R.place ? ` · ${ord(R.place)} place` : ""}`),
+      stat("Guild Avg DPS", fmtRate(R.avgDps), dDelta == null ? "" : `${dDelta >= 0 ? "▲" : "▼"} ${Math.round(Math.abs(dDelta) * 100)}% vs ${R.prevLabel.replace("Week of ", "")}`),
+      stat("Survivability", R.surv.n ? `${pctTxt(R.surv.avg)} of fight` : "—", R.surv.n ? `avg time alive · ${R.surv.end} of ${R.surv.n} lasted to the end` : "no survival times saved"),
+      stat("Power rank in group", R.power.rank ? `#${R.power.rank} of ${R.power.of}` : "—", R.power.ours != null ? `${R.power.ours}M${R.power.min != null ? ` vs ${R.power.min === R.power.max ? R.power.min : R.power.min + " to " + R.power.max}M` : ""}` : ""));
+    const rows = (list) => el("div", { class: "replist" }, ...list);
+    const row = (a, b, cls) => el("div", { class: "reprow" + (cls ? " " + cls : "") }, el("span", {}, a), el("span", {}, b));
+    const resTxt = (r) => r.result === "W" ? el("span", { class: "good", text: `Won ${r.score.replace("-", "–")}` }) : r.result === "L" ? el("span", { class: "err", text: `Lost ${r.score.replace("-", "–")}` }) : "—";
+    const laneDots = (r) => el("span", { class: "small" }, ...LANES.map((l, i) => el("span", { class: r.lanes[i] === "won" ? "good" : r.lanes[i] === "lost" ? "err" : "muted", text: (i ? " " : "") + "●" + LANE_LABEL[l][0] })));
+    const anchors = topAnchors(allMembers());
+    const anc = (ign) => { const m = allMembers().find(x => x.ign === ign); return (m && anchors.includes(m.id) ? "⚓ " : "") + ign; };
+    // takeaways: shown as bullets; officers edit the text
+    const tkBox = el("div", { id: "rep-takeaways" });
+    if (repEdit && isEditor) {
+      const ta = el("textarea", { rows: 9, style: "width:100%", "aria-label": "Takeaways" }); ta.value = tk;
+      const save = el("button", { type: "button", class: "btn", text: "Save takeaways" }), cancel = el("button", { type: "button", class: "btn ghost", text: "Cancel" });
+      save.addEventListener("click", async () => { save.disabled = true; try { await saveRecap(w, ta.value.trim(), "takeaways edited"); repEdit = false; renderReports(); } catch { save.disabled = false; save.textContent = "Couldn't save"; } });
+      cancel.addEventListener("click", () => { repEdit = false; renderReports(); });
+      tkBox.append(ta, el("div", { class: "row", style: "gap:8px;margin-top:6px" }, save, cancel));
+    } else tkBox.append(el("ul", { class: "tips" }, ...tk.split("\n").map(t => t.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean).map(t => el("li", { class: "small", text: t }))));
+    // buttons
+    const spec = () => ({ title: `ArchAcademy · ${w.label} recap`, subtitle: `${seasonLabel(w.id)}${R.final ? " · final" : " · in progress"}`, sections: [
+      { table: { columns: [{ label: "Record" }, { label: "Guild Avg DPS" }, { label: "Survivability" }, { label: "Power rank" }], rows: [[`${R.wins}–${R.losses} · ${R.lanesWon}/${R.played * 3} lanes`, fmtRate(R.avgDps), R.surv.n ? `${pctTxt(R.surv.avg)} alive` : "—", R.power.rank ? `#${R.power.rank} of ${R.power.of}` : "—"]] } },
+      { heading: "Rounds", table: { columns: [{ label: "Round", w: 2 }, { label: "Lanes" }, { label: "Result", align: "right" }], rows: R.rounds.map(r => [`R${r.n} vs ${r.opponent}`, LANES.map((l, i) => (r.lanes[i] === "won" ? "✓" : r.lanes[i] === "lost" ? "✗" : "·") + LANE_LABEL[l][0]).join(" "), r.result === "W" ? { text: "Won " + r.score, color: "good" } : r.result === "L" ? { text: "Lost " + r.score, color: "bad" } : "—"]) } },
+      ...(R.top.length ? [{ heading: "Top performers (avg DPS this week)", table: { columns: [{ label: "Player", w: 2 }, { label: "Avg DPS", align: "right" }, { label: "Rounds", align: "right" }], rows: R.top.map(t => [anc(t.ign), fmtRate(t.avg), String(t.n)]) } }] : []),
+      ...(R.improved.length ? [{ heading: "Most improved (vs their own average)", table: { columns: [{ label: "Player", w: 2 }, { label: "This week", align: "right" }, { label: "Change", align: "right" }], rows: R.improved.map(p => [p.ign, fmtRate(p.avg), { text: "▲ " + Math.round(p.gain * 100) + "%", color: "good" }]) } }] : []),
+      { heading: "Takeaways", md: tk }] });
+    const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
+    xlsxBtn.addEventListener("click", () => saveFile(`archacademy-recap-${w.id}.xlsx`, makeXlsx([
+      { name: "Summary", rows: [["Item", "Value"], ["Week", w.label], ["Season", seasonLabel(w.id)], ["Status", R.final ? "final" : "in progress"], ["Rounds won", R.wins], ["Rounds lost", R.losses], ["Lanes won", R.lanesWon], ["Lanes played", R.played * 3], ["Place", R.place || ""], ["Guild Avg DPS", R.avgDps != null ? Math.round(R.avgDps) : ""], ["Previous week Avg DPS", R.prevAvg != null ? Math.round(R.prevAvg) : ""], ["Avg % of fight alive", R.surv.avg != null ? Math.round(R.surv.avg) : ""], ["Lasted to the end", R.surv.n ? `${R.surv.end} of ${R.surv.n}` : ""], ["Power rank in group", R.power.rank ? `${R.power.rank} of ${R.power.of}` : ""], ["Our power (M)", R.power.ours ?? ""]] },
+      { name: "Rounds", rows: [["Round", "Opponent", "Result", "Score", "Left", "Middle", "Right", "Our damage (M)", "Their damage (M)"], ...R.rounds.map(r => [r.n, r.opponent, r.result === "W" ? "Won" : r.result === "L" ? "Lost" : "", r.score, ...r.lanes.map(x => x || ""), r.ourDmg ?? "", r.theirDmg ?? ""])] },
+      { name: "Top performers", rows: [["Player", "Avg DPS this week", "Rounds"], ...R.top.map(t => [t.ign, Math.round(t.avg), t.n])] },
+      { name: "Most improved", rows: [["Player", "Avg DPS this week", "Their previous avg", "Change %"], ...R.improved.map(p => [p.ign, Math.round(p.avg), Math.round(p.prior), Math.round(p.gain * 100)])] },
+      { name: "Takeaways", rows: [["Takeaway"], ...tk.split("\n").map(t => [t.replace(/^\s*[-•]\s*/, "").trim()]).filter(r => r[0])] }]), xlsxBtn));
+    const printBtn = el("button", { type: "button", class: "btn ghost", text: "Print / PDF" });
+    printBtn.addEventListener("click", () => { document.documentElement.classList.add("print-report"); const off = () => { document.documentElement.classList.remove("print-report"); window.removeEventListener("afterprint", off); }; window.addEventListener("afterprint", off); try { window.print(); } catch { off(); } setTimeout(off, 60000); });
+    const btns = el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn, printBtn);
+    if (isEditor) {
+      const ed = el("button", { type: "button", class: "btn ghost", text: repEdit ? "Editing takeaways…" : "Edit takeaways" }); ed.disabled = repEdit;
+      ed.addEventListener("click", () => { repEdit = true; renderReports(); });
+      const rb = el("button", { type: "button", class: "btn ghost", id: "rep-rebuild", text: repRebuildArmed ? "Tap again: replaces the edited takeaways" : snap ? "Rebuild" : "Save now" });
+      rb.addEventListener("click", async () => {
+        if (snap && snap.edited && !repRebuildArmed) { repRebuildArmed = true; renderReports(); return; }
+        rb.disabled = true; try { await saveRecap(w, null, snap ? "rebuilt" : "saved"); repRebuildArmed = false; } catch { rb.textContent = "Couldn't save"; }
+      });
+      btns.append(ed, rb);
+    }
+    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Weekly recap" }), el("span", { class: "small muted", text: when })),
+      el("div", { class: "field noprint", style: "max-width:420px" }, el("label", { for: "rep-week", text: "Week" }), pick),
+      el("div", { class: "printonly small muted", text: `${w.label} · ${seasonLabel(w.id)}` }),
+      btns, kpis,
+      el("h3", { text: "Rounds" }), rows(R.rounds.map(r => row(`R${r.n} · ${r.opponent}`, el("span", {}, laneDots(r), "  ", resTxt(r))))),
+      ...(R.top.length ? [el("h3", { text: "Top performers (avg DPS this week)" }), rows(R.top.map(t => row(anc(t.ign), `${fmtRate(t.avg)} · ${t.n} round${t.n === 1 ? "" : "s"}`)))] : []),
+      ...(R.improved.length ? [el("h3", { text: "Most improved (vs their own average)" }), rows(R.improved.map(p => row(p.ign, el("span", { class: "good", text: `▲ ${Math.round(p.gain * 100)}% · ${fmtRate(p.avg)} vs ${fmtRate(p.prior)}` }))))] : []),
+      el("h3", { text: "Takeaways" }), tkBox);
+  }
+
+  // ----- incomplete presets (officers only) -----
+  function presetCheck(m) {
+    const p = m.preset || {}, locked = !!m.etched3Locked, miss = [];
+    const chars = p.chars || [];
+    if (!chars[0]?.name) miss.push("character");
+    [1, 2].forEach(i => { if (!chars[i]?.name) miss.push(`resonance ${i}`); });
+    const g = p.gear || {}, gearMiss = (D ? D.gearSlots : []).filter(s => !(g[s.id] && g[s.id].set));
+    for (const s of gearMiss) miss.push(s.label.toLowerCase());
+    let runes = 0, cap = 0;
+    for (const t of RTYPES) {
+      const n = RSLOTS[t] - (t === "etched" && locked ? 1 : 0), have = ((p.runes || {})[t] || []).filter(r => r && r.name).length;
+      runes += Math.min(have, n); cap += n;
+      if (have < n) miss.push(n - have === 1 ? `${t} rune ${have + 1}` : `${n - have} ${t} runes`);
+    }
+    if (!p.mystling?.name) miss.push("mystling");
+    const beh = !!(p.behavior && (p.behavior.movement || p.behavior.range));
+    if (!beh) miss.push("behavior");
+    return { m, chars: chars.filter(c => c && c.name).length, gear: 6 - gearMiss.length, runes, cap, myst: !!p.mystling?.name, beh, locked, miss, none: !chars.some(c => c && c.name) && gearMiss.length === 6 && !runes && !p.mystling?.name };
+  }
+  function renderPresetsReport(box) {
+    const act = allMembers().filter(m => (m.status || "active") === "active");
+    const all = act.map(presetCheck).sort((a, z) => (z.m.power?.m ?? 0) - (a.m.power?.m ?? 0));
+    const inc = all.filter(x => x.miss.length), lockedOnly = all.filter(x => !x.miss.length && x.locked);
+    const cnt = (f) => inc.filter(f).length;
+    const missTxt = (x) => x.none ? "no preset saved" : x.miss.join(", ");
+    const pw = (m) => m.power?.m != null ? ` (${m.power.m.toFixed(2)}M)` : "";
+    const today = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const copyNames = el("button", { type: "button", class: "btn ghost", text: "Copy names" });
+    copyNames.addEventListener("click", () => copyTo(copyNames, inc.map(x => x.m.ign).join(", ")));
+    const copyTable = el("button", { type: "button", class: "btn ghost", text: "Copy table" });
+    copyTable.addEventListener("click", () => copyTo(copyTable, [`Incomplete Expedition presets (${today}): ${inc.length} of ${act.length} players`, ...inc.map(x => `- ${x.m.ign}${pw(x.m)}: ${missTxt(x)}${x.locked ? " (3rd etched slot not unlocked yet)" : ""}`),
+      ...(lockedOnly.length ? ["", `3rd etched slot not unlocked yet (nothing to fill in): ${lockedOnly.map(x => x.m.ign).join(", ")}`] : [])].join("\n")));
+    const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
+    xlsxBtn.addEventListener("click", () => saveFile(`archacademy-incomplete-presets-${localDate(Date.now())}.xlsx`, makeXlsx([{ name: "Incomplete presets", rows: [["Player", "Power (M)", "Characters (of 3)", "Gear (of 6)", "Runes", "Rune slots", "Mystling", "Behavior", "Missing", "3rd etched slot locked"],
+      ...[...inc, ...lockedOnly].map(x => [x.m.ign, x.m.power?.m ?? "", x.chars, x.gear, x.runes, x.cap, x.myst ? "yes" : "no", x.beh ? "yes" : "no", x.miss.length ? missTxt(x) : "", x.locked ? "yes" : ""])] }]), xlsxBtn));
+    const cell = (ok, txt, lock) => el("td", { class: lock ? "lk" : ok ? "good" : "err", text: txt });
+    const tb = el("tbody");
+    const lockBtn = (x) => { const b = el("button", { type: "button", class: "linkbtn small", text: x.locked ? "🔒 3rd etched locked · undo" : "Mark 3rd etched slot locked" });
+      b.addEventListener("click", async () => { b.disabled = true; const nm = clone(memberById(x.m.id)); if (x.locked) delete nm.etched3Locked; else nm.etched3Locked = true;
+        try { await saveMember(nm, "roster", `${x.m.ign}: 3rd etched rune slot ${x.locked ? "unlocked" : "marked not unlocked yet"}`); } catch { b.disabled = false; b.textContent = "Couldn't save"; } }); return b; };
+    for (const x of [...inc, ...lockedOnly]) {
+      tb.append(el("tr", {}, el("td", {}, el("b", { text: x.m.ign }), el("div", { class: "small muted", text: x.m.power?.m != null ? x.m.power.m.toFixed(2) + "M" : "" })),
+        cell(x.chars === 3, `${x.chars}/3`), cell(x.gear === 6, `${x.gear}/6`), cell(x.runes === x.cap, `${x.runes}/${x.cap}${x.locked ? "🔒" : ""}`, x.locked && x.runes === x.cap),
+        cell(x.myst, x.myst ? "✓" : "✗"), cell(x.beh, x.beh ? "✓" : "✗")),
+        el("tr", { class: "detrow" }, el("td", { colspan: "6" }, x.miss.length ? el("span", {}, "Missing: " + missTxt(x)) : el("span", { class: "lk", text: "Only the 3rd etched slot, which the game hasn't unlocked yet. Nothing to fill in." }),
+          x.locked && x.miss.length ? el("span", { class: "lk", text: " · 3rd etched slot not unlocked yet" }) : null, " ", lockBtn(x))));
+    }
+    const chip = (t) => el("span", { class: "chip" }, t);
+    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline" }, el("h2", { text: "Incomplete presets" }), el("span", { class: "small muted", text: "Officers only · live" })),
+      el("p", { class: "small", style: "margin:0", id: "rep-presets-summary" }, el("b", { text: `${inc.length} of ${act.length} players have gaps in their Expedition preset.` }), " Sorted by power."),
+      el("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }, chip(`${cnt(x => x.none)} no preset`), chip(`${cnt(x => !x.none && !x.myst)} no mystling`), chip(`${cnt(x => !x.none && x.chars < 3)} missing characters`), chip(`${cnt(x => !x.none && x.gear < 6)} missing gear`), chip(`${cnt(x => !x.none && x.runes < x.cap)} missing runes`), chip(`🔒 ${all.filter(x => x.locked).length} with the 3rd etched slot locked`)),
+      el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, copyNames, copyTable, xlsxBtn),
+      inc.length || lockedOnly.length ? el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-presets-table" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col"), el("col")), el("thead", {}, el("tr", {}, ...[["Player"], ["Chars"], ["Gear"], ["Runes"], ["Myst", "Mystling"], ["Behav", "Behavior"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)) : el("p", { class: "small good", text: "Every active player's preset is complete." }),
+      el("p", { class: "small muted", text: "Red = something they can fill in now. 🔒 = a slot the game hasn't unlocked for them yet: tracked, never counted as missing. Officers can mark it on each player's line." }));
+  }
+  for (const b of $("rep-sub").querySelectorAll("button")) b.addEventListener("click", () => { repSub = b.dataset.rep; repEdit = false; repRebuildArmed = false; renderReports(); });
 
   // ================= versions =================
   let RELEASE = "unknown";
@@ -4810,7 +5134,7 @@ body.env-staging .envbar { display: block; }
     db.collection("roster").onSnapshot((snap) => {
       const next = {};
       for (const d of snap.docs) next[d.id] = d.data();
-      rosterDb = next; renderRoster();
+      rosterDb = next; renderRoster(); if (!$("view-reports").hidden && !repEdit) renderReports();
     }, () => { $("roster-summary").textContent = "Couldn't load officers' roster edits; showing the starting roster."; });
   }
 
@@ -6254,7 +6578,7 @@ body.env-staging .envbar { display: block; }
       const opp = rows.map(r => ({ n: r.n, name: r.opp.value.trim(), power: num(r.pow.value), date: r.date.value.trim() }));
       const w = { id, label: weekLabelFor(id), group: [{ guild: "ArchAcademy", ...(num(iOurP.value) != null ? { power: num(iOurP.value) } : {}) },
           ...opp.filter(o => o.name).map(o => ({ guild: o.name, ...(o.power != null ? { power: o.power } : {}) }))],
-        standings: [], final: false, ...(pairings && Object.keys(pairings).length ? { otherMatches: pairings } : {}),
+        standings: [], final: false, ...seasonOf(id), ...(pairings && Object.keys(pairings).length ? { otherMatches: pairings } : {}),
         rounds: opp.map(o => ({ n: o.n, opponent: o.name, date: /^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o.date : null, status: "planned", result: null, our: { left: { players: [] }, middle: { players: [] }, right: { players: [] } } })) };
       create.disabled = true; msg.className = "small"; msg.textContent = "Creating…";
       try {
@@ -6755,7 +7079,8 @@ body.env-staging .envbar { display: block; }
     // the tab that's showing; switching tabs draws the new tab anyway.
     let rerQueued = false;
     const rer = () => { if (rerQueued) return; rerQueued = true; setTimeout(() => { rerQueued = false;
-      if (!expEditing && !$("view-expedition").hidden) renderExpedition(); if (!$("view-roster").hidden) renderRoster(); }, 60); };
+      if (!expEditing && !$("view-expedition").hidden) renderExpedition(); if (!$("view-roster").hidden) renderRoster();
+      if (!$("view-reports").hidden && !repEdit) renderReports(); maybeAutoRecap(); }, 60); };
     db.collection("expedition").onSnapshot((snap) => {
       const n = {}; for (const d of snap.docs) n[d.id] = d.data(); expHead = n;
       for (const id of Object.keys(n)) if (!roundSubs[id] && !Array.isArray(n[id].rounds))
@@ -6767,6 +7092,11 @@ body.env-staging .envbar { display: block; }
       for (const id of Object.keys(n)) if (!scanSubs[id] && !Array.isArray(n[id].scans))
         scanSubs[id] = db.collection(`opponents/${id}/scans`).onSnapshot((ss) => { const m = {}; for (const d of ss.docs) m[d.id] = d.data(); oppScans[id] = m; if (!expEditing) renderExpedition(); }, () => {});
       if (!expEditing) renderExpedition();
+    }, () => {});
+    db.collection("reports").onSnapshot((snap) => {
+      const n = {}; for (const d of snap.docs) n[d.id] = d.data(); reportsDb = n; reportsLoaded = true;
+      if (!$("view-reports").hidden && !repEdit) renderReports();
+      maybeAutoRecap();
     }, () => {});
     db.collection("observations").onSnapshot((snap) => {
       if (!snap.docs.length) return;   // nothing copied yet: keep the seed's list
