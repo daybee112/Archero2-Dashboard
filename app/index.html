@@ -5912,14 +5912,14 @@ body.env-staging .envbar { display: block; }
   }
   const charOf = (m) => m.preset?.chars?.[0] || null;
   const resOf = (m) => (m.preset?.chars || []).slice(1).filter(Boolean);
-  const presetStar = (c) => c.star != null ? ` ★${c.star}` : "";
   let pSearch = "";   // Expedition roster search (name, gear, character, resonance), kept across re-renders
   // Expedition roster columns, in Daby's order (Dec 17); like the Roster tab, each builds its table cell and its image cell.
   // r = { m, avg5, avgN, best, last6, so }; anchors = the Roster tab's top 5
   const PCOLS = [
     { key: "ign", label: "Player", val: r => r.m.ign.toLowerCase(), img: { w: 1.5 }, cell: (r, a) => nameCell(r.m, a), imgCell: (r, a) => imgName(r.m, a) },
     { key: "power", label: "Power", num: true, val: r => r.m.power?.m ?? -1, img: { w: 0.8, align: "right" }, cell: r => el("td", { class: "num", text: powerTxt(r.m) }), imgCell: r => powerTxt(r.m) },
-    { key: "char", label: "Character", sub: "Resonance", val: r => (charOf(r.m)?.name || "~").toLowerCase(), img: { w: 2.3 }, cell: r => { const ch = charOf(r.m), rs = resOf(r.m); return el("td", {}, ch ? ch.name + presetStar(ch) : "—", rs.length ? el("div", { class: "small muted", text: rs.map(c => c.name + presetStar(c)).join(", ") }) : null); }, imgCell: r => charTxt(r.m) },
+    // same cell as the Roster tab: character name, resonances underneath (per Daby)
+    { key: "char", label: "Character", sub: "Resonance", val: r => (charOf(r.m)?.name || "~").toLowerCase(), img: { w: 2.3 }, cell: r => COLS.find(c => c.key === "char").cell(r.m), imgCell: r => charTxt(r.m) },
     { key: "gear", label: "Gear", val: r => (weaponSet(r.m) || "~").toLowerCase() + (gearMix(r.m).mixed ? "~mix" : ""), img: { w: 2.6 }, cell: r => el("td", {}, gearChips(r.m, true)), imgCell: r => gearImg(r.m) },   // read-only here; edit on the Roster tab
     { key: "runes", label: "Runes", num: true, val: r => runeCount(r.m), img: { w: 0.7, align: "right" }, cell: r => runeCell(r.m), imgCell: r => runesImg(r.m) },
     { key: "art", label: ["Mythic / Leg", "Artifacts"], num: true, val: r => (r.m.artifacts?.mythic ?? -1) * 100 + (r.m.artifacts?.leg ?? 0), img: { w: 0.9, align: "right", label: "Mythic / Leg" }, cell: r => el("td", { class: "num", text: artTxt(r.m) }), imgCell: r => artTxt(r.m) },
