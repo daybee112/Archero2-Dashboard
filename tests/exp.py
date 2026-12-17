@@ -86,7 +86,7 @@ async def main():
         check("opponent lane history + scan", "lane history" in t.lower() and "KiLess" in t and "roster scan" in t.lower())
         # players
         await pg.click("#exp-sub button[data-sub=players]"); await pg.wait_for_timeout(200)
-        first = await pg.inner_text("#exp-players tbody tr:first-child td:first-child")
+        first = await pg.inner_text("#exp-players tbody tr:first-child td:first-child b")
         check("players sorted by DPS avg", first.strip() == "Hago26", first)
         so = await pg.locator("#exp-players .so").count()
         check("standouts shown", 1 <= so <= 12, str(so))
