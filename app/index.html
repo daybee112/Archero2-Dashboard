@@ -205,12 +205,14 @@ button.btile { cursor: pointer; } button.btile:hover { border-color: var(--accen
 .bgear { position: relative; } .blvb { position: absolute; top: 3px; right: 5px; font-size: .68rem; font-weight: 700; color: var(--text); }
 .blvb.none { color: var(--muted); font-weight: 400; }
 .blv { display: flex; align-items: center; gap: 6px; } .blv input { width: 70px; min-width: 0; }
-.ricon { display: block; flex: none; background-image: url(rune-icons.jpg); background-repeat: no-repeat; border-radius: 6px; }
-.brune { gap: 3px; }
+.ricon { display: block; flex: none; background-image: url(rune-icons-flat.jpg); background-repeat: no-repeat; border-radius: 6px; }
+.ricon.lv { background-image: url(rune-icons.webp); border-radius: 0; }
+.brune { gap: 3px; flex-direction: column; align-items: center; text-align: center; }
+.brune .bv { line-height: 1.15; }
 .brunes { display: grid; gap: 6px; grid-template-columns: 1fr 1.15fr 1fr; align-items: start; }
 .brcol .bct { text-align: center; margin-top: 2px; font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .brune { min-height: 34px; padding: 4px; border-width: 2px; } .brune .bv { font-size: .72rem; font-weight: 600; }
-.brune.ci { border-radius: 999px; } .brune.di { border-radius: 4px; } .brune.hx { border-radius: 12px; }
+.brune.ci, .brune.di, .brune.hx { border-radius: 10px; }
 .brune.locked { border-style: dashed; color: var(--muted); }
 .bpill { flex-direction: row; border-radius: 999px; padding: 3px 12px; } .bpill .bv { font-size: .8rem; }
 .q-chaotic { border-color: #d4537e; } .q-mythic { border-color: #e24b4a; } .q-legendary { border-color: #ef9f27; } .q-epic { border-color: #9b6ee0; } .q-godforge { border-color: #2bb7a8; } .q-low { border-color: var(--line); }
@@ -3618,20 +3620,27 @@ body.env-staging .envbar { display: block; }
   const qClass = (q) => !q ? "" : /^Chaotic/.test(q) ? "q-chaotic" : /^Godforge/.test(q) ? "q-godforge" : /^Mythic|^Twinborn/.test(q) ? "q-mythic" : /^Legendary/.test(q) ? "q-legendary" : /^Epic/.test(q) ? "q-epic" : "q-low";
   const GEAR_ICON = { weapon: "⚔️", amulet: "📿", ring: "💍", helmet: "⛑️", armor: "🛡️", boots: "👢" };
   const GEAR_LV_MAX = 200;   // equipment level cap (game knowledge)
-  // rune icons: rune-icons.jpg, one 48px icon per rune cut from the reader's reference sprite (tools: see commit), 10 per row
+  // rune icons, two sets: rune-icons.webp has every rune at every level Rare..Legendary+3 as it looks in the game's
+  // inventory (cut from Daby's screenshots, Dec 18); rune-icons-flat.jpg is the older one-per-rune set, used for Mythic,
+  // Twinborn and unknown quality until those are captured.
   let RUNE_ICON = null, runeIconLoad = null;
   function loadRuneIcons() {
     if (runeIconLoad) return runeIconLoad;
-    runeIconLoad = fetch("rune-icons.json", { cache: "force-cache" }).then(r => r.json()).then(j => { const map = {};
-      j.names.forEach((n, i) => { map[n] = i; }); RUNE_ICON = { map, cols: j.cols, rows: Math.ceil(j.names.length / j.cols) };
-      if (openMemberId && !editing && !$("member-panel").hidden) renderMemberPanel(); if (!$("view-builds").hidden) renderBuildsTab(); }).catch(() => { RUNE_ICON = { map: {}, cols: 10, rows: 1 }; });
+    const j = (u) => fetch(u, { cache: "force-cache" }).then(r => r.json());
+    runeIconLoad = Promise.all([j("rune-icons.json"), j("rune-icons-flat.json").catch(() => ({ names: [], cols: 10 }))]).then(([lv, flat]) => {
+      const map = {}; flat.names.forEach((n, i) => { map[n] = i; });
+      RUNE_ICON = { lv, flat: { map, cols: flat.cols } };
+      if (openMemberId && !editing && !$("member-panel").hidden) renderMemberPanel(); if (!$("view-builds").hidden) renderBuildsTab(); }).catch(() => { RUNE_ICON = { lv: { icons: {} }, flat: { map: {}, cols: 10 } }; });
     return runeIconLoad;
   }
-  function runeIcon(name, px) {
+  function runeIcon(name, q, px) {   // px: width; level icons are a touch taller than wide (the +N badge hangs below)
     if (!RUNE_ICON) { loadRuneIcons(); return null; }
-    const i = RUNE_ICON.map[name]; if (i == null) return null;
-    const c = i % RUNE_ICON.cols, r = Math.floor(i / RUNE_ICON.cols);
-    return el("span", { class: "ricon", "aria-hidden": "true", style: `width:${px}px;height:${px}px;background-size:${RUNE_ICON.cols * px}px auto;background-position:-${c * px}px -${r * px}px` });
+    const L = RUNE_ICON.lv, i = L.icons && L.icons[`${name}|${q}`];
+    if (i != null) { const s = px / L.w, c = i % L.cols, r = Math.floor(i / L.cols);
+      return el("span", { class: "ricon lv", "aria-hidden": "true", style: `width:${px}px;height:${Math.round(L.h * s)}px;background-size:${Math.round(L.cols * px)}px auto;background-position:-${Math.round(c * px)}px -${Math.round(r * L.h * s)}px` }); }
+    const F = RUNE_ICON.flat, k = F.map[name]; if (k == null) return null;
+    const c = k % F.cols, r = Math.floor(k / F.cols);
+    return el("span", { class: "ricon", "aria-hidden": "true", style: `width:${px}px;height:${px}px;background-size:${F.cols * px}px auto;background-position:-${c * px}px -${r * px}px` });
   }
   // whose inventory limits the pickers: mine when it's my card, else what they shared. null = nothing on file.
   function invForMember(m) {
@@ -3718,7 +3727,7 @@ body.env-staging .envbar { display: block; }
             iv && !avail.length && !r ? el("span", { class: "small muted", text: "None left in their inventory." }) : null));
           continue;
         }
-        col.push(tile(k, `brune ${shape} ${r ? qClass(r.q) : "empty"}`, [r ? runeIcon(r.name, 28) : null, el("span", { class: "bv", text: r ? r.name : canEdit ? "+" : "—" })], r ? `${RLABEL[t]}: ${r.name} ${r.q || ""}` : `${RLABEL[t]}: empty`));
+        col.push(tile(k, `brune ${shape} ${r ? qClass(r.q) : "empty"}`, [r ? runeIcon(r.name, r.q, 46) : null, el("span", { class: "bv", text: r ? r.name : canEdit ? "+" : "—" })], r ? `${RLABEL[t]}: ${r.name} ${r.q || ""}` : `${RLABEL[t]}: empty`));
       }
       return col;
     }));
