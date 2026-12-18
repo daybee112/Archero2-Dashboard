@@ -105,8 +105,15 @@ table.lb.reptable tr.detrow td { text-align: left; font-size: .8rem; color: var(
 .partial { background: color-mix(in srgb, var(--accent, #d4a64a) 14%, transparent); border-left: 3px solid var(--accent, #d4a64a); padding: 6px 10px; border-radius: 6px; }
 table.signgrid td.assumed { opacity: .55; }
 table.signgrid td:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .82rem; text-align: left; }
-table.signgrid th:first-child, table.signgrid td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+/* Player column: body cells are sticky; the Player heading is moved with a transform instead (syncRosterHead), since
+   iPhone Safari drops a sticky heading cell that's also being shifted down under the top bar */
+table.signgrid td { position: relative; z-index: 0; }
+table.signgrid thead { position: relative; z-index: 5; }
+table.signgrid thead th { position: relative; z-index: 3; background: var(--surface); }
+table.signgrid td:first-child { position: sticky; left: 0; z-index: 2; background-color: var(--surface); box-shadow: inset -1px 0 0 var(--line); padding-right: 6px; }
+table.signgrid thead th:first-child { z-index: 4; box-shadow: inset -1px 0 0 var(--line); padding-right: 6px; }
 table.signgrid th:nth-child(3), table.signgrid td:nth-child(3) { border-right: 1px solid var(--line); }
+table.signgrid th:nth-child(2), table.signgrid td:nth-child(2) { padding-left: 6px; }
 table.signgrid .locol { background: color-mix(in srgb, var(--muted, #888) 10%, transparent); }
 table.signgrid td.muted { color: var(--muted); }
 svg.linechart { width: 100%; max-width: 640px; height: auto; display: block; overflow: visible; }
@@ -2921,6 +2928,8 @@ body.env-staging .envbar { display: block; }
         el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:40px" }), el("col", { style: "width:46px" }), ...cols.map(() => el("col"))),
         el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { text: "Weeks", title: "Weeks registered, of the weeks with lists" }), el("th", { text: "Rounds", title: "Rounds deployed" }), ...cols.map(w => el("th", { class: signupsOf(w).full ? "" : "locol", title: signupsOf(w).assumed ? "Assumed: everyone in the guild that week except the players an officer listed" : signupsOf(w).full ? "From the preset screens" : "Lineups only", text: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") })))), tb)),
       el("p", { class: "small muted", text: "Registration comes from the preset screens (each lane's list plus the subs) uploaded on the Expedition tab; anyone deployed counts as registered. * = assumed week. Players only count from the week they joined until the week they left." }));
+    const gw = $("rep-sign-table").parentElement; gw.addEventListener("scroll", () => syncRosterHead(), { passive: true });
+    requestAnimationFrame(() => syncRosterHead());
   }
   for (const b of $("rep-sub").querySelectorAll("button")) b.addEventListener("click", () => { repSub = b.dataset.rep; repEdit = false; repRebuildArmed = false; renderReports(); });
 
@@ -3248,7 +3257,7 @@ body.env-staging .envbar { display: block; }
       if (!t.offsetParent) { if (t.tHead.classList.contains("floating") || (ths[0] && ths[0].style.transform)) set(0, 0); continue; }
       const r = t.getBoundingClientRect(), hh = t.tHead.offsetHeight;
       const shift = Math.max(0, Math.min(bar - r.top, r.height - hh * 2));
-      set(shift, 0);
+      set(shift, t.classList.contains("signgrid") && t.parentElement ? t.parentElement.scrollLeft : 0);   // its Player heading follows the side-scroll
     }
   }
   // Main roster: a separate floating copy of the heading row (fixed under the top bar) instead of moving the real one.
