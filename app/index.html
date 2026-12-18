@@ -205,7 +205,7 @@ button.btile { cursor: pointer; } button.btile:hover { border-color: var(--accen
 .bgear { position: relative; } .blvb { position: absolute; top: 3px; right: 5px; font-size: .68rem; font-weight: 700; color: var(--text); }
 .blvb.none { color: var(--muted); font-weight: 400; }
 .blv { display: flex; align-items: center; gap: 6px; } .blv input { width: 70px; min-width: 0; }
-.ricon { display: block; flex: none; background-image: url(rune-refs.jpg); background-repeat: no-repeat; border-radius: 6px; }
+.ricon { display: block; flex: none; background-image: url(rune-icons.jpg); background-repeat: no-repeat; border-radius: 6px; }
 .brune { gap: 3px; }
 .brunes { display: grid; gap: 6px; grid-template-columns: 1fr 1.15fr 1fr; align-items: start; }
 .brcol .bct { text-align: center; margin-top: 2px; font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
@@ -3583,12 +3583,12 @@ body.env-staging .envbar { display: block; }
   const qClass = (q) => !q ? "" : /^Chaotic/.test(q) ? "q-chaotic" : /^Godforge/.test(q) ? "q-godforge" : /^Mythic|^Twinborn/.test(q) ? "q-mythic" : /^Legendary/.test(q) ? "q-legendary" : /^Epic/.test(q) ? "q-epic" : "q-low";
   const GEAR_ICON = { weapon: "⚔️", amulet: "📿", ring: "💍", helmet: "⛑️", armor: "🛡️", boots: "👢" };
   const GEAR_LV_MAX = 200;   // equipment level cap (game knowledge)
-  // rune icons: the reader's reference sprite (rune-refs.jpg, 10 per row) doubles as the icon set
+  // rune icons: rune-icons.jpg, one 48px icon per rune cut from the reader's reference sprite (tools: see commit), 10 per row
   let RUNE_ICON = null, runeIconLoad = null;
   function loadRuneIcons() {
     if (runeIconLoad) return runeIconLoad;
-    runeIconLoad = fetch("rune-refs.json", { cache: "force-cache" }).then(r => r.json()).then(j => { const map = {};
-      j.refs.forEach((x, i) => { if (!(x.name in map)) map[x.name] = i; }); RUNE_ICON = { map, cols: j.cols, rows: Math.ceil(j.refs.length / j.cols) };
+    runeIconLoad = fetch("rune-icons.json", { cache: "force-cache" }).then(r => r.json()).then(j => { const map = {};
+      j.names.forEach((n, i) => { map[n] = i; }); RUNE_ICON = { map, cols: j.cols, rows: Math.ceil(j.names.length / j.cols) };
       if (openMemberId && !editing && !$("member-panel").hidden) renderMemberPanel(); if (!$("view-builds").hidden) renderBuildsTab(); }).catch(() => { RUNE_ICON = { map: {}, cols: 10, rows: 1 }; });
     return runeIconLoad;
   }
