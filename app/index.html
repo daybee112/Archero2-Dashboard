@@ -185,10 +185,11 @@ table.lb td.num, table.lb th.num { text-align: right; font-variant-numeric: tabu
 table.lb tr.oppplayer[aria-selected="true"] td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .err { color: var(--bad); font-size: .9rem; }
 .ok-msg { color: var(--good); font-size: .9rem; }
-/* inventory autosave: a mark right next to the field that changed */
-.savetick { display: inline-block; min-width: 1.1em; margin-left: 4px; font-size: .9rem; font-weight: 700; text-align: center; transition: opacity .8s; }
-.savetick.pending { color: var(--muted); } .savetick.ok { color: var(--good); } .savetick.err { color: var(--bad); }
-.savetick.fade { opacity: 0; }
+/* inventory autosave: the changed field's own box flashes green once it's saved (red and stays if it couldn't save);
+   only colors change, so nothing on the row moves */
+.pick, #ign { transition: border-color .9s, box-shadow .9s, background-color .9s; }
+.pick.saved, #ign.saved { border-color: var(--good) !important; box-shadow: 0 0 0 1px var(--good); background-color: color-mix(in srgb, var(--good) 10%, transparent); transition: none; }
+.pick.savefail, #ign.savefail { border-color: var(--bad) !important; box-shadow: 0 0 0 1px var(--bad); }
 .hintbox { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; }
 .upl { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 6px; }
 .vcard { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; }
@@ -1718,17 +1719,11 @@ body.env-staging .envbar { display: block; }
   // and not an officer's edits to someone else's inventory: those keep the Save button, since each save is logged.
   let autoT = null, autoBusy = false, autoAgain = false;
   const tickWaiting = new Set();   // fields changed since the last save; each gets ✓ (or ✗) beside it when the save lands
-  function tickFor(f) {
-    const host = f.closest(".pick") || (f.id === "ign" ? $("ign-label") : f.parentElement); let t = host.querySelector(":scope > .savetick");   // the name's mark sits on its label
-    if (!t) { t = el("span", { class: "savetick", "aria-live": "polite" }); host.append(t); }
-    return t;
-  }
-  function setTick(f, state) {
-    const t = tickFor(f); clearTimeout(t._fade); t.className = "savetick " + state;
-    t.textContent = state === "ok" ? "✓" : state === "err" ? "✗" : "…";
-    t.title = state === "ok" ? "Saved" : state === "err" ? "Couldn't save. Your change is kept in this browser; it'll try again on your next change." : "Saving…";
-    t.setAttribute("aria-label", t.title);
-    if (state === "ok") t._fade = setTimeout(() => { t.classList.add("fade"); }, 2500);
+  function setTick(f, state) {   // state: "pending" (nothing shown), "ok" (green flash) or "err" (red until the next good save)
+    const box = f.id === "ign" ? f : (f.closest(".pick") || f); clearTimeout(box._flash);
+    box.classList.remove("saved", "savefail"); box.removeAttribute("title");
+    if (state === "ok") { void box.offsetWidth; box.classList.add("saved"); box._flash = setTimeout(() => box.classList.remove("saved"), 1400); }
+    else if (state === "err") { box.classList.add("savefail"); box.title = "Couldn't save. Your change is kept in this browser; it'll try again on your next change."; }
   }
   $("view-inventory").addEventListener("change", (e) => { const f = e.target; if (!invView && f.matches && f.matches("select, input")) { tickWaiting.add(f); setTick(f, "pending"); } });
   $("ign").addEventListener("input", () => { if (!invView) { tickWaiting.add($("ign")); setTick($("ign"), "pending"); } });
