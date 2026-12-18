@@ -3257,7 +3257,7 @@ body.env-staging .envbar { display: block; }
       if (!t.offsetParent) { if (t.tHead.classList.contains("floating") || (ths[0] && ths[0].style.transform)) set(0, 0); continue; }
       const r = t.getBoundingClientRect(), hh = t.tHead.offsetHeight;
       const shift = Math.max(0, Math.min(bar - r.top, r.height - hh * 2));
-      set(shift, t.classList.contains("signgrid") && t.parentElement ? t.parentElement.scrollLeft : 0);   // its Player heading follows the side-scroll
+      set(shift, t.classList.contains("signgrid") && t.parentElement ? Math.max(0, t.parentElement.scrollLeft) : 0);   // its Player heading follows the side-scroll (not iPhone's rubber-band pull past the edge, which reads as a negative scroll)
     }
   }
   // Main roster: a separate floating copy of the heading row (fixed under the top bar) instead of moving the real one.
