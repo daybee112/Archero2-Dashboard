@@ -4131,9 +4131,9 @@ body.env-staging .envbar { display: block; }
     btn.disabled = false;
   });
   // ================= Rune icons: matched on this device, never guessed =================
-  // References: one clean icon per rune from in-game popups (rune-refs.jpg, a grid of cells, names in rune-refs.json).
+  // References: rune-glyphs.png (see glyphDesc below). rune-refs.jpg, the old popup cells, is only a source for those now.
   // A screen's 13 runes are found by color, placed on the known layout (profile Runes ring or preset grid), typed by
-  // their slot, then each icon's white glyph is compared with that type's references. A weak or close match stays blank.
+  // their slot, then each icon's white symbol is compared with that type's references. A weak or close match stays blank.
   // PAD: the profile ring's icon boxes hug the star/hexagon, while the reference cells keep a margin around it, so the
   // profile box is widened 8% a side before comparing (Dec 16: Star of Time 0.60 -> 0.92, Sprite Link now beats Multishot).
   // Preset grid boxes already match the references' framing, so they're left as they are.
@@ -4146,7 +4146,6 @@ body.env-staging .envbar { display: block; }
       ["blessing", 513, 1612], ["blessing", 641, 1612], ["etched", 452, 1736], ["etched", 577, 1736], ["etched", 703, 1736],
       ["ability", 877, 1611], ["ability", 1000, 1612], ["ability", 877, 1734], ["ability", 999, 1734]],
   };
-  let runeRefs = null;
   function runeMasks(d, n) {   // d: RGBA bytes; returns body (strong color) and white (glyph) masks
     const body = new Uint8Array(n), white = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
@@ -4192,37 +4191,86 @@ body.env-staging .envbar { display: block; }
     }
     return boxes;
   }
-  function runeDesc(img, box) {   // whiteness of the glyph area, averaged down to N x N
-    const { data: d, width: w } = img, N = RUNE.N;
-    const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, r = RUNE.GLYPH * Math.min(box[2] - box[0], box[3] - box[1]);
-    const x0 = Math.round(cx - r), y0 = Math.round(cy - r), side = Math.max(2, Math.round(2 * r));
-    const out = new Float32Array(N * N), cnt = new Float32Array(N * N);
-    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
-      const sx = x0 + x, sy = y0 + y; if (sx < 0 || sy < 0 || sx >= w || sy >= img.height) continue;
-      const i = (sy * w + sx) * 4, mn = Math.min(d[i], d[i + 1], d[i + 2]), mx = Math.max(d[i], d[i + 1], d[i + 2]);
-      const k = Math.min(N - 1, (y * N / side) | 0) * N + Math.min(N - 1, (x * N / side) | 0);
-      // glyphs are near-white; the pink inside of a Mythic frame and the yellow glow aren't (they keep some color)
-      out[k] += Math.max(0, Math.min(1, (mn - 120) / 120)); cnt[k]++;
-    }
-    for (let k = 0; k < out.length; k++) out[k] = cnt[k] ? out[k] / cnt[k] : 0;
+  // Dec 18 (v12): each rune is read by its symbol alone. The white symbol is cut out to its own outline (the separate
+  // little bits next to it, like Healing Sprite's heart or Multishot's x2, count as part of it), scaled to 32 x 32 and
+  // compared with every reference symbol of that rune type. References (rune-glyphs.png) were made the same way from
+  // the old popup cells and Daby's inventory and popup screenshots, several per rune. Lining up on the symbol rather than
+  // the frame makes small details big enough to tell lookalikes apart, so the old "one sprite = Healing Sprite" rule is
+  // gone. Measured on 93 screens (1,201 runes): 1,197 right first time, against 1,181 before; the 4 misses all score low.
+  const GLY = { C: 32, KEEP: 0.36, THR: 0.3, FLOOR: 0.6, SURE: 0.75, LEAD: 0.15, MARGIN: 0.02 };   // see the name picking in readRunes
+  if (window.__expose && window.__glyTune) Object.assign(GLY, window.__glyTune);
+  function whiteMap(img) {   // per pixel: how white it is (0..1), the same measure the references were made with
+    const { data: d } = img, n = img.width * img.height, W = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const mn = Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); W[i] = Math.max(0, Math.min(1, (mn - 120) / 120)); }
+    return W;
+  }
+  function areaResize(src, w, h, m) {   // square pixels, each output cell averages the source area it covers
+    const wts = (n) => { const A = []; for (let i = 0; i < m; i++) { const a = i * n / m, b = (i + 1) * n / m, row = []; let s = 0;
+      for (let j = Math.floor(a); j < Math.min(n, Math.ceil(b)); j++) { const v = Math.min(b, j + 1) - Math.max(a, j); row.push([j, v]); s += v; }
+      A.push(row.map(([j, v]) => [j, v / s])); } return A; };
+    const Ay = wts(h), Ax = wts(w), tmp = new Float64Array(m * w), out = new Float32Array(m * m);
+    for (let i = 0; i < m; i++) for (const [j, v] of Ay[i]) for (let x = 0; x < w; x++) tmp[i * w + x] += v * src[j * w + x];
+    for (let i = 0; i < m; i++) for (let k = 0; k < m; k++) { let s = 0; for (const [j, v] of Ax[k]) s += v * tmp[i * w + j]; out[i * m + k] = s; }
     return out;
   }
-  function ncc(p, q, dx = 0, dy = 0) {
-    const N = RUNE.N; let sp = 0, sq = 0, n = 0;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const yy = y - dy, xx = x - dx; if (yy < 0 || xx < 0 || yy >= N || xx >= N) continue; sp += p[yy * N + xx]; sq += q[y * N + x]; n++; }
-    const mp = sp / n, mq = sq / n; let num = 0, dp = 0, dq = 0;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const yy = y - dy, xx = x - dx; if (yy < 0 || xx < 0 || yy >= N || xx >= N) continue; const a = p[yy * N + xx] - mp, b = q[y * N + x] - mq; num += a * b; dp += a * a; dq += b * b; }
-    return dp && dq ? num / Math.sqrt(dp * dq) : 0;
+  function glyphDesc(W, iw, ih, box) {   // the white symbol around the box centre, cut to its outline, 32 x 32 (null if none)
+    const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, side = Math.min(box[2] - box[0], box[3] - box[1]), r = GLY.KEEP * side;
+    const X0 = Math.trunc(Math.max(0, cx - r)), Y0 = Math.trunc(Math.max(0, cy - r)), X1 = Math.trunc(Math.min(iw, cx + r)), Y1 = Math.trunc(Math.min(ih, cy + r));
+    const w = X1 - X0, h = Y1 - Y0; if (w < 4 || h < 4) return null;
+    const sub = new Float32Array(w * h), lab = new Int32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) sub[y * w + x] = W[(Y0 + y) * iw + X0 + x];
+    const comps = [];   // 8-connected blobs of white
+    for (let s = 0; s < w * h; s++) {
+      if (sub[s] <= GLY.THR || lab[s]) continue;
+      const id = comps.length + 1, q = [s]; lab[s] = id; let area = 0, md = Infinity, peak = 0, sx = 0, sy = 0, bx0 = w, by0 = h, bx1 = 0, by1 = 0;
+      while (q.length) { const i = q.pop(), x = i % w, y = (i / w) | 0; area++; md = Math.min(md, Math.hypot(x + X0 - cx, y + Y0 - cy)); peak = Math.max(peak, sub[i]); sx += x; sy += y;
+        if (x < bx0) bx0 = x; if (y < by0) by0 = y; if (x + 1 > bx1) bx1 = x + 1; if (y + 1 > by1) by1 = y + 1;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const j = yy * w + xx; if (sub[j] > GLY.THR && !lab[j]) { lab[j] = id; q.push(j); } } }
+      comps.push({ area, md, peak, cx: sx / area, cy: sy / area, box: [bx0, by0, bx1, by1] });
+    }
+    if (!comps.length) return null;
+    // the main blob, plus big pieces and small bright ones right next to it (a heart, an x2); faint specks and the
+    // frame's shine further out are dropped
+    const main = comps.reduce((m, c) => c.area > m.area ? c : m), big = main.area, mb = main.box, Lb = Math.max(mb[2] - mb[0], mb[3] - mb[1]);
+    const gap = (c) => Math.max(0, Math.max(mb[0] - c.box[2], c.box[0] - mb[2]), Math.max(mb[1] - c.box[3], c.box[1] - mb[3]));
+    const keep = comps.map(c => c === main || (c.md < 0.9 * r && Math.hypot(c.cx + X0 - cx, c.cy + Y0 - cy) < 0.7 * r &&
+      (c.area >= 0.15 * big || (c.area >= Math.max(3, 0.01 * big) && c.peak >= 0.7 && gap(c) <= 0.35 * Lb))));
+    const mk = new Uint8Array(w * h); let a = w, b = h, c = 0, d = 0, cnt = 0;
+    for (let i = 0; i < w * h; i++) if (lab[i] && keep[lab[i] - 1]) { mk[i] = 1; cnt++; const x = i % w, y = (i / w) | 0; if (x < a) a = x; if (y < b) b = y; if (x + 1 > c) c = x + 1; if (y + 1 > d) d = y + 1; }
+    if (cnt < 5) return null;
+    const L = Math.max(c - a, d - b), pad = Math.trunc(L * 0.6) + 2, PW = w + 2 * pad, PH = h + 2 * pad, g = new Float32Array(PW * PH);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {   // the symbol (grown by a pixel), on black
+      let on = 0; for (let dy = -1; dy <= 1 && !on; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h && mk[yy * w + xx]) { on = 1; break; } }
+      if (on) g[(y + pad) * PW + x + pad] = sub[y * w + x];
+    }
+    const mx = (a + c) / 2 + pad, my = (b + d) / 2 + pad, hl = L / 2 * 1.08;
+    const r0 = Math.trunc(my - hl), r1 = Math.trunc(my + hl), c0 = Math.trunc(mx - hl), c1 = Math.trunc(mx + hl);
+    const cw = c1 - c0, ch = r1 - r0; if (cw < 1 || ch < 1) return null;
+    const crop = new Float32Array(cw * ch); for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) crop[y * cw + x] = g[(r0 + y) * PW + c0 + x];
+    return areaResize(crop, cw, ch, GLY.C);
   }
-  const bestNcc = (p, q) => { let b = -1; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) b = Math.max(b, ncc(p, q, dx, dy)); return b; };
+  function glyphNcc(p, q) {   // best match allowing a one-cell nudge either way
+    const C = GLY.C; let best = -1;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      let sa = 0, sb = 0, n = 0;
+      for (let y = Math.max(0, dy); y < C + Math.min(0, dy); y++) for (let x = Math.max(0, dx); x < C + Math.min(0, dx); x++) { sa += p[y * C + x]; sb += q[(y - dy) * C + x - dx]; n++; }
+      const ma = sa / n, mb = sb / n; let num = 0, da = 0, db = 0;
+      for (let y = Math.max(0, dy); y < C + Math.min(0, dy); y++) for (let x = Math.max(0, dx); x < C + Math.min(0, dx); x++) { const u = p[y * C + x] - ma, v = q[(y - dy) * C + x - dx] - mb; num += u * v; da += u * u; db += v * v; }
+      if (da && db) best = Math.max(best, num / Math.sqrt(da * db));
+    }
+    return best;
+  }
+  let runeGlyphs = null;
   async function loadRuneRefs() {
-    if (runeRefs) return runeRefs;
-    const meta = await (await fetch("rune-refs.json", { cache: "no-store" })).json();
-    const blob = await (await fetch("rune-refs.jpg", { cache: "no-store" })).blob(), bmp = await createImageBitmap(blob);
+    if (runeGlyphs) return runeGlyphs;
+    const meta = await (await fetch("rune-glyphs.json", { cache: "no-store" })).json();
+    const bmp = await createImageBitmap(await (await fetch("rune-glyphs.png", { cache: "no-store" })).blob());
     const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(bmp, 0, 0);
-    const img = x.getImageData(0, 0, c.width, c.height), C = meta.cell;
-    runeRefs = meta.refs.map((r, k) => { const bx = (k % meta.cols) * C, by = ((k / meta.cols) | 0) * C; return { ...r, d: runeDesc(img, [bx, by, bx + C, by + C]) }; });
-    return runeRefs;
+    const px = x.getImageData(0, 0, c.width, c.height).data, C = meta.cell;
+    runeGlyphs = meta.refs.map((r, k) => { const bx = (k % meta.cols) * C, by = ((k / meta.cols) | 0) * C, d = new Float32Array(C * C);
+      for (let y = 0; y < C; y++) for (let xx = 0; xx < C; xx++) d[y * C + xx] = px[((by + y) * c.width + bx + xx) * 4] / 255;
+      return { ...r, d }; });
+    return runeGlyphs;
   }
   // Read the 13 runes on one screen. Returns {layout, slots:[{type, name|null, q|null, score}]} or null if it doesn't look like a rune screen.
   async function readRunes(blob) {
@@ -4230,6 +4278,7 @@ body.env-staging .envbar { display: block; }
     const bmp = await createImageBitmap(blob), c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
     const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(bmp, 0, 0); const img = x.getImageData(0, 0, c.width, c.height), W = c.width;
     const boxes = runeBoxes(img, Math.round(0.07 * W), Math.round(0.12 * W));
+    const WM = whiteMap(img);
     if (boxes.length < 5) return null;
     const ctr = (b) => [(b[0] + b[2]) / 2 / W, (b[1] + b[3]) / 2 / W], tol = 0.035;
     let best = null;
@@ -4247,9 +4296,12 @@ body.env-staging .envbar { display: block; }
     const raw = best.T.map(([type, tx, ty], k) => {
       const b = best.hit[k] || [Math.round(tx * W - sz / 2), Math.round((ty + best.dy) * W - sz / 2), Math.round(tx * W + sz / 2), Math.round((ty + best.dy) * W + sz / 2)];
       if (!best.hit[k] && runeColorShare(img, b) < 0.15) return { type, b, empty: true, cand: [] };
-      const pd = (RUNE.PAD[best.name] || 0) * (b[2] - b[0]), dsc = runeDesc(img, [b[0] - pd, b[1] - pd, b[2] + pd, b[3] + pd]), byName = {};
-      for (const r of refs) if (r.type === type) { const v = bestNcc(dsc, r.d); if (!(byName[r.name] >= v)) byName[r.name] = v; }
-      return { type, b, cand: Object.entries(byName).map(([name, s]) => ({ name, s })).sort((x, z) => z.s - x.s).slice(0, 6) };
+      const pd = (RUNE.PAD[best.name] || 0) * (b[2] - b[0]), dsc = glyphDesc(WM, W, img.height, [b[0] - pd, b[1] - pd, b[2] + pd, b[3] + pd]), byName = {};
+      if (dsc) for (const r of refs) if (r.type === type) { const v = glyphNcc(dsc, r.d); if (!(byName[r.name] >= v)) byName[r.name] = v; }
+      const cand = Object.entries(byName).map(([name, s]) => ({ name, s })).sort((x, z) => z.s - x.s).slice(0, 6);
+      // a name can be picked if it matches well (SURE), or fairly well and clearly ahead of the next one (LEAD)
+      cand.forEach((c, i) => { const next = cand.find((o, j) => j !== i)?.s ?? 0; c.ok = c.s >= GLY.SURE || (c.s >= GLY.FLOOR && c.s - next >= GLY.LEAD); });
+      return { type, b, cand };
     });
     // A rune can only be equipped once, so pick names per type together: the set with the best total score wins
     // (or a blank), and a slot keeps its name only if swapping it for anything else costs a clear margin.
@@ -4260,25 +4312,18 @@ body.env-staging .envbar { display: block; }
       const walk = (j, used, picks, tot) => {
         if (j === idx.length) { all.push({ picks: picks.slice(), tot }); return; }
         picks.push(null); walk(j + 1, used, picks, tot); picks.pop();
-        for (const c of raw[idx[j]].cand) { if (used.has(c.name) || c.s < 0.6) continue; used.add(c.name); picks.push(c); walk(j + 1, used, picks, tot + c.s - 0.6); picks.pop(); used.delete(c.name); }
+        for (const c of raw[idx[j]].cand) { if (used.has(c.name) || !c.ok) continue; used.add(c.name); picks.push(c); walk(j + 1, used, picks, tot + c.s); picks.pop(); used.delete(c.name); }
       };
       walk(0, new Set(), [], 0);
       all.sort((x, z) => z.tot - x.tot); const top = all[0];
       idx.forEach((k, j) => {
         const pick = top.picks[j]; if (!pick) return;
-        const alt = all.find(o => (o.picks[j]?.name || null) !== pick.name);
-        if (alt && top.tot - alt.tot < 0.05) return;
+        const alt = all.find(o => o.picks[j] && o.picks[j].name !== pick.name);   // only another name can unseat it
+        if (alt && top.tot - alt.tot < GLY.MARGIN) return;
         slots[k] = { type, name: pick.name, q: runeTier(img, raw[k].b), score: Math.round(pick.s * 100) / 100, guess: pick.name, box: raw[k].b };
       });
     }
-    // Melee Sprite and Healing Sprite look almost the same at this size (per Daby): two sprite icons means both are
-    // equipped (the better-scoring way round), one sprite icon is taken to be Healing Sprite.
-    const PAIR = ["Melee Sprite", "Healing Sprite"];
-    const sc = (k, n) => (raw[k].cand.find(c => c.name === n) || { s: 0 }).s;
-    const sprites = raw.map((r, k) => k).filter(k => raw[k].type === "ability" && (PAIR.includes(slots[k].name) || (!slots[k].name && PAIR.includes(raw[k].cand[0]?.name) && raw[k].cand[0].s >= 0.6)));
-    const setS = (k, n) => { slots[k] = { type: "ability", name: n, q: runeTier(img, raw[k].b), score: Math.round(sc(k, n) * 100) / 100, guess: n, box: raw[k].b, sprite: true }; };
-    if (sprites.length === 1) setS(sprites[0], "Healing Sprite");
-    else if (sprites.length === 2) { const [a, b] = sprites; if (sc(a, PAIR[0]) + sc(b, PAIR[1]) >= sc(a, PAIR[1]) + sc(b, PAIR[0])) { setS(a, PAIR[0]); setS(b, PAIR[1]); } else { setS(a, PAIR[1]); setS(b, PAIR[0]); } }
+    if (window.__expose) slots.forEach((sl, k) => { sl.cand = raw[k].cand; });
     return { layout: best.name, slots };
   }
   function runeColorShare(img, b) {   // share of strongly colored pixels: an empty slot is pale

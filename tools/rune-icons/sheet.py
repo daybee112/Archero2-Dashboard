@@ -5,6 +5,7 @@ S_=pickle.load(open('/tmp/samples.pkl','rb'))
 for s in S_:
     if s.get('grp')==22: s['name']='Meteor Split'
     if s.get('grp')==23: s['name']='Swordstrike Aerie'
+    if s.get('grp')==24: s['name']="Sprite's Awe"   # the reader's references showed this one is Sprite's Awe, not Potion Spring
 bd=json.load(open('/home/claude/archero2-dashboard/app/build-data.json'))
 Q=['Rare','Epic','Epic+1','Epic+2','Legendary','Legendary+1','Legendary+2','Legendary+3']
 TYPES=['ability','enhancement','blessing','etched']
