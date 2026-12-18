@@ -2646,9 +2646,13 @@ body.env-staging .envbar { display: block; }
   }
 
   // ----- sign-ups: who registered each week, from the preset screens (lanes + subs); deployed players count as signed up -----
-  let suCache = { db: null, ro: null, map: new Map() };
+  // memberByName rebuilds the whole member list on every call, which made Sign-ups take seconds; these caches
+  // resolve each name once per data change instead
+  let suCache = { db: null, ro: null, ps: null, map: new Map(), ids: new Map(), since: new Map() };
+  function suFresh() { if (suCache.db !== expDb || suCache.ro !== rosterDb || suCache.ps !== presetSubs) suCache = { db: expDb, ro: rosterDb, ps: presetSubs, map: new Map(), ids: new Map(), since: new Map() }; }
+  function idByName(n) { suFresh(); if (!suCache.ids.has(n)) suCache.ids.set(n, memberByName(n)?.id || null); return suCache.ids.get(n); }
   function signupsOf(w) {
-    if (suCache.db !== expDb || suCache.ro !== rosterDb) suCache = { db: expDb, ro: rosterDb, map: new Map() };
+    suFresh();
     let hit = suCache.map.get(w.id); if (!hit) { hit = buildSignups(w); suCache.map.set(w.id, hit); }
     return hit;
   }
@@ -2657,14 +2661,18 @@ body.env-staging .envbar { display: block; }
     for (const r of w.rounds || []) {
       const reg = r.registered ? [...LANES.flatMap(l => r.registered[l] || []), ...(r.registered.subs || [])] : [];
       if (reg.length) full = true;
-      for (const p of reg) { const m = memberByName(p.name); if (m) ids.add(m.id); else unknown.add(p.name); }
+      for (const p of reg) { const id = idByName(p.name); if (id) ids.add(id); else unknown.add(p.name); }
       const dep = [...(r.stats || []).map(s => s.ign), ...LANES.flatMap(l => r.our?.[l]?.players || [])];
-      for (const ign of dep) { const m = memberByName(ign); if (m) { ids.add(m.id); if ((r.stats || []).length || r.result) deployed.add(m.id); } }
+      for (const ign of dep) { const id = idByName(ign); if (id) { ids.add(id); if ((r.stats || []).length || r.result) deployed.add(id); } }
     }
     return { ids, deployed, unknown: [...unknown], full, known: full ? "full" : ids.size ? "deployed" : null };
   }
   // a member added after the start (not in the seed) only counts for weeks from when we first saw them
   function memberSince(m) {
+    suFresh(); if (suCache.since.has(m.id)) return suCache.since.get(m.id);
+    const v = memberSince0(m); suCache.since.set(m.id, v); return v;
+  }
+  function memberSince0(m) {
     if (SEED.some(s => s.id === m.id)) return null;
     const ds = [m.power?.date, ...allWeeks().filter(w => signupsOf(w).ids.has(m.id)).map(w => w.id)].filter(Boolean).sort();
     return ds[0] || null;
@@ -2853,7 +2861,7 @@ body.env-staging .envbar { display: block; }
     const w = allW ? null : weeks.find(x => x.id === repSignWeek), sn = w ? seasonOf(w.id).season : null;
     const tWeeks = (allW ? weeks : weeks.filter(x => seasonOf(x.id).season === sn)).slice().reverse(), fullT = tWeeks.filter(x => signupsOf(x).full);
     const rowsT = act.map(m => { const fw = fullT.filter(x => aroundFor(m, x)), miss = fw.filter(x => !signupsOf(x).ids.has(m.id));
-      const deployedR = tWeeks.reduce((a, x) => a + (x.rounds || []).filter(r => r.result && (r.stats || []).some(st => memberByName(st.ign)?.id === m.id)).length, 0);
+      const deployedR = tWeeks.reduce((a, x) => a + (x.rounds || []).filter(r => r.result && (r.stats || []).some(st => idByName(st.ign) === m.id)).length, 0);
       return { m, of: fw.length, yes: fw.length - miss.length, miss, deployedR }; }).sort((a, z) => z.miss.length - a.miss.length || a.deployedR - z.deployedR || a.m.ign.localeCompare(z.m.ign));
     const tTitle = allW ? "All weeks" : `Season ${sn} so far`;
     const tableRows = rowsT.filter(r => r.miss.length).map(r => [r.m.ign, `${r.yes} of ${r.of}`, String(r.deployedR), r.miss.map(x => wkDate(x.id)).join(", ")]);
@@ -2877,8 +2885,6 @@ body.env-staging .envbar { display: block; }
       missed = su.full ? here.filter(m => !su.ids.has(m.id)) : [];
       const anyPlayed = (w.rounds || []).some(r => r.result), dep = here.filter(m => su.deployed.has(m.id));
       kpis = [stat2("Registered", su.known ? `${reg.length} of ${here.length}` : "—", su.full ? "active players" : su.known ? "deployed players only" : "no info this week"),
-        stat2("Deployed", anyPlayed ? String(dep.length) : "—", anyPlayed ? "played at least one round" : "no rounds played yet"),
-        stat2("Subs", su.full && anyPlayed ? String(Math.max(0, reg.length - dep.length)) : "—", !su.full ? "not recorded this week" : anyPlayed ? "registered, not deployed" : "known once rounds are played"),
         stat2("Not registered", su.full ? String(missed.length) : "—", su.full ? "active players" : "not known this week")];
       spec = () => ({ title: `Registration · ${w.label}`, subtitle: `${seasonLabel(w.id)} · ${su.known ? `${reg.length} of ${here.length} active players${su.full ? " registered" : " deployed (lineups only)"}` : "no registration info"}`, w: 640,
         sections: [su.full ? { heading: `Not registered (${missed.length})`, text: nm(missed).join(", ") || "Everyone registered." } : null,

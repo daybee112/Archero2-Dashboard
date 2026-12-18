@@ -223,7 +223,7 @@ async def main():
         await pc.select_option("#rep-signweek", reg[0]); await pc.wait_for_timeout(300)
         sk = await pc.eval_on_selector_all("#rep-sign-kpis .kpi span:first-child", "s=>s.map(x=>x.innerText)")
         await pc.wait_for_timeout(400); body = await pc.inner_text("#rep-body")
-        check("sign-ups: registered / deployed / subs / not registered", sk == ["Registered", "Deployed", "Subs", "Not registered"], str(sk))
+        check("sign-ups: registered / not registered tiles", sk == ["Registered", "Not registered"], str(sk))
         check("sign-ups: lists who isn't registered, and unmatched names", "not registered (" in body.lower() and "SomeoneUnknown" in body, body[:200])
         sth = await pc.eval_on_selector_all("#rep-sign-table thead th", "t=>t.map(x=>x.innerText)")
         check("sign-ups table headers", sth == ["Player", "Weeks registered", "Rounds deployed", "Weeks missed"], str(sth))
