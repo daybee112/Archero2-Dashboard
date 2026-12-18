@@ -220,26 +220,36 @@ async def main():
             return [w.id, absent]; })()""")
         await pc.wait_for_timeout(500)
         await pc.click("#rep-sub button[data-rep=signups]"); await pc.wait_for_timeout(500)
-        await pc.select_option("#rep-signweek", reg[0]); await pc.wait_for_timeout(300)
         sk = await pc.eval_on_selector_all("#rep-sign-kpis .kpi span:first-child", "s=>s.map(x=>x.innerText)")
-        await pc.wait_for_timeout(400); body = await pc.inner_text("#rep-body")
-        check("sign-ups: registered / not registered tiles", sk == ["Registered", "Not registered"], str(sk))
-        check("sign-ups: lists who isn't registered, and unmatched names", "not registered (" in body.lower() and "SomeoneUnknown" in body, body[:200])
+        check("sign-ups: latest week registered + missed a week", len(sk) == 2 and sk[0].startswith("Registered ") and sk[1] == "Missed a week", str(sk))
+        body = await pc.inner_text("#rep-body")
+        check("sign-ups: who isn't registered for the latest week, and unmatched names", "not registered for" in body.lower() and "SomeoneUnknown" in body, body[:200])
         sth = await pc.eval_on_selector_all("#rep-sign-table thead th", "t=>t.map(x=>x.innerText)")
-        check("sign-ups table headers", sth == ["Player", "Weeks registered", "Rounds deployed", "Weeks missed"], str(sth))
-        opts = await pc.eval_on_selector_all("#rep-signweek option", "o=>o.map(x=>x.text)")
-        check("week picker: All weeks, then every week (lineups-only weeks marked)", opts[0] == "All weeks" and len(opts) == 1 + len(await pc.evaluate("window.__weeks()")), str(opts))
-        await pc.select_option("#rep-signweek", "all"); await pc.wait_for_timeout(300)
-        ak = await pc.eval_on_selector_all("#rep-sign-kpis .kpi span:first-child", "s=>s.map(x=>x.innerText)")
-        check("All weeks: summary tiles and the table across every week", ak == ["Weeks with lists", "Avg registered", "Every week", "Missed a week"] and await pc.locator("#rep-sign-table tbody tr").count() >= 10, str(ak))
-        lo = [o for o in opts if "lineups only" in o]
-        if lo:
-            v = await pc.evaluate("(t)=>[...document.querySelectorAll('#rep-signweek option')].find(o=>o.text===t).value", lo[0])
-            await pc.select_option("#rep-signweek", v); await pc.wait_for_timeout(300)
-            check("a lineups-only week says so", await pc.locator("#rep-sign-partial").count() == 1)
-        sw = await pc.evaluate("(()=>[...document.querySelectorAll('#rep-sign-table th')].filter(h=>{const r=document.createRange(); r.selectNodeContents(h); const n=[...r.getClientRects()].length; return n > h.innerText.split(' ').length}).map(h=>h.innerText))()")
+        check("grid: Player, Weeks, Rounds, then one column per week", sth[:3] == ["Player", "Weeks", "Rounds"] and len(sth) >= 4, str(sth))
+        check("no week picker any more (season picker instead)", await pc.locator("#rep-signweek").count() == 0 and await pc.locator("#rep-signseason").count() == 1)
+        # an officer's assumption for a week without the lists: everyone registered except the listed players; join/leave weeks respected
+        asm = await pc.evaluate("""(async()=>{ const db = await window.claude.use("db"); const ws = window.__weeks();
+            const w = ws.find(w => !(w.rounds||[]).some(r=>r.registered) && (w.rounds||[]).some(r=>r.result));
+            const r0 = w.rounds[0], ex = window.__memberByName(r0.stats[0].ign), late = window.__memberByName(r0.stats[1].ign);
+            const { rounds, label, ...h } = w; await db.doc('expedition/'+w.id).set({ ...h, regAssumed: { exceptions: [ex] } });
+            for (const x of rounds) await db.doc('expedition/'+w.id+'/rounds/'+x.n).set(x);
+            const lm = window.__memberGet(late); lm.joinedWeek = '2099-01-06'; await db.doc('roster/'+late).set(lm);
+            return [w.id, window.__memberGet(ex).ign, lm.ign]; })()""")
+        await pc.wait_for_timeout(600)
+        await pc.select_option("#rep-signseason", "all"); await pc.wait_for_timeout(300)
+        g = await pc.evaluate("""(a)=>{ const t=document.getElementById('rep-sign-table'); const hs=[...t.querySelectorAll('thead th')].map(x=>x.innerText);
+            const row=(n)=>[...t.querySelectorAll('tbody tr')].find(r=>r.querySelector('b').innerText===n);
+            const col=hs.findIndex(h=>h.endsWith('*')); const anyAssumed = col > 0 && [...t.querySelectorAll('tbody tr')].some(r=>r.children[col].classList.contains('assumed') && r.children[col].innerText==='✓');
+            return { col, hs, ex: col>0 && row(a[1]) ? row(a[1]).children[col].innerText : null, late: col>0 && row(a[2]) ? row(a[2]).children[col].innerText : null, anyAssumed }; }""", asm)
+        check("assumed week: marked * with faded ✓ for everyone else", g["col"] > 0 and g["anyAssumed"], str(g))
+        check("…the officer's exception shows ✗ (not assumed)", g["ex"] == "✗", str(g))
+        check("…a player who joined later is blank for that week", g["late"] == "", str(g))
+        sw = await pc.evaluate("(()=>[...document.querySelectorAll('#rep-sign-table th')].filter(h=>{const r=document.createRange(); r.selectNodeContents(h); const n=[...r.getClientRects()].length; return n > h.innerText.split(/\\s+/).length}).map(h=>h.innerText))()")
         check("sign-ups headers wrap only between words", not sw, str(sw))
-        check("sign-ups: season table with missed weeks", await pc.locator("#rep-sign-table tbody tr").count() >= 10)
+        await pc.click("#rep-sub button[data-rep=trends]"); await pc.wait_for_timeout(400)
+        await pc.select_option("#rep-season", "all"); await pc.wait_for_timeout(300)
+        regs = await pc.eval_on_selector_all("#rep-trend-table tbody tr td:last-child", "t=>t.map(x=>x.innerText)")
+        check("trends: assumed weeks' registered count marked *", any(x.endswith("*") for x in regs), str(regs))
         check("no page errors (round 2 reports)", not errc, str(errc[:2]))
         # member: no presets report
         pm, errm = await page(b, member=True)
