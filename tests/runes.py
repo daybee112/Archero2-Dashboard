@@ -2,8 +2,8 @@ import os as _os
 HERE = _os.path.dirname(_os.path.abspath(__file__))
 APP = _os.path.join(HERE, "..", "app")
 FIX = _os.path.join(HERE, "fixtures", "runes")
-# Rune icons matched on the device against rune-refs.jpg. Expected names checked by eye against the screenshots
-# A lone sprite icon counts as Healing Sprite (per Daby); Meteor Split, Potion Spring and Orbital Orb identified from his popups.
+# Rune icons matched on the device by their symbol alone against rune-glyphs.png (Dec 18). Expected names checked by eye against the screenshots
+# There's no sprite rule any more: Healing Sprite is told from Melee Sprite by its heart. Meteor Split, Potion Spring and Orbital Orb identified from his popups.
 import asyncio, threading, http.server, functools, base64
 from playwright.async_api import async_playwright
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8798), functools.partial(http.server.SimpleHTTPRequestHandler, directory=APP))
@@ -12,6 +12,11 @@ MOCK = open(_os.path.join(HERE, "mock.js")).read()
 res = []
 def check(n, c, x=""): res.append(c); print("PASS" if c else "FAIL", n, x)
 EXPECT = {
+  # Dec 18 preset video: a lone sprite with its heart (Healing), and both sprites side by side (heart checked by eye)
+  "video-dec18-lone-healing.jpg": ("preset", ["Sawblade Circle", "Sharp Arrow", "Dragonflight Sword", "Spin SPD Up", "Guardian", "Revive", "Pulsing Orb", "Orbital Orb", "Arrow of Echoes",
+                                              "Ring of Agony", "Circle", "Healing Sprite", "Sword of Time"]),
+  "video-dec18-both-sprites.jpg": ("preset", ["Sharp Arrow", "Potion Magnet", "Sprite Link", "Sprite Multishot", "Revive", "Lucky Shadow", "Meteor Split", "Arrow of Echoes", "Sprite's Awe",
+                                              "Melee Sprite", "Arrow Rain", "Healing Sprite", "Star of Fury"]),
   "preset-hago26.png": ("preset", ["Sharp Arrow", "Giant Meteor", "Sprite Link", "Sprite Multishot", "Revive", "Lucky Shadow", "Arrow of Echoes", "Sprite's Awe", "Meteor Split",
                                    "Melee Sprite", "Arrow Rain", "Healing Sprite", "Star of Fury"]),
   "preset-silverscope.png": ("preset", ["Frostshock Seal", "Sharp Arrow", "Sawblade Circle", "Spin SPD Up", "Revive", "Guardian", "Arrow of Echoes", "Pulsing Orb", "Elemental Crit",
