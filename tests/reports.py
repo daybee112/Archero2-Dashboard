@@ -194,9 +194,9 @@ async def main():
         # ---- trends ----
         await pc.click("#rep-sub button[data-rep=trends]"); await pc.wait_for_timeout(500)
         tk = await pc.eval_on_selector_all("#rep-trend-kpis .kpi span:first-child", "s=>s.map(x=>x.innerText)")
-        check("trends: record, avg rank in group, DPS, survivability", tk == ["Record", "Avg rank in group", "Guild Avg DPS", "Survivability"], str(tk))
+        check("trends: record, avg rank this season, DPS, survivability", tk == ["Record", "Avg rank this season", "Guild Avg DPS", "Survivability"], str(tk))
         gf = await pc.inner_text("#rep-trend-kpis .kpi:nth-child(2)")
-        check("avg rank reads 'x of 4' and spells out each rank", " of 4" in gf and "Ranked " in gf, gf)
+        check("avg rank reads 'x of 4' with a short count of each rank", " of 4" in gf and "×" in gf and "Ranked" not in gf, gf)
         th = await pc.eval_on_selector_all("#rep-trend-table thead th", "t=>t.map(x=>x.innerText)")
         check("week-by-week headers", th == ["Week", "Record", "Lanes", "Rank", "DPS", "Alive", "Registered"], str(th))
         mid = await pc.evaluate("(()=>[...document.querySelectorAll('#rep-trend-table th')].filter(h=>{const r=document.createRange(); r.selectNodeContents(h); return [...r.getClientRects()].length>1 && !h.innerText.includes(' ')}).map(h=>h.innerText))()")

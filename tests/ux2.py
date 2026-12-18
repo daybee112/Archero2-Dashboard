@@ -174,7 +174,7 @@ async def main():
         # builds bar pinned
         await pg.click("#tab-builds"); await pg.wait_for_timeout(300)
         await pg.evaluate("window.scrollTo(0, 1200)"); await pg.wait_for_timeout(300)
-        pos = await pg.evaluate("[document.querySelector('.buildsbar').getBoundingClientRect().top, document.querySelector('.topbar').getBoundingClientRect().bottom, !!document.querySelector('#btn-save-builds').getBoundingClientRect().height]")
+        pos = await pg.evaluate("[document.querySelector('.buildsbar').getBoundingClientRect().top, document.querySelector('.topbar').getBoundingClientRect().bottom, !!document.querySelector('#build-list').getBoundingClientRect().height]")
         check("builds bar pinned under top bar", abs(pos[0]-pos[1]) < 2 and pos[2], str(pos))
         await pg.screenshot(path="/tmp/shots/ux2-builds.png")
         await pg.click("#tab-expedition"); await pg.wait_for_timeout(300)
