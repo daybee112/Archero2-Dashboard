@@ -445,7 +445,7 @@ body.env-staging .envbar { display: block; }
           <input type="text" id="ign" maxlength="40" placeholder="e.g. daybee">
         </div>
         <div class="row">
-          <button type="button" class="btn" id="btn-save-inv">Save</button>
+          <button type="button" class="btn" id="btn-save-inv" hidden>Save</button>
           <button type="button" class="btn ghost" id="btn-example">Load example</button>
           <button type="button" class="btn ghost" id="btn-clear">Clear inventory</button>
         </div>
@@ -457,7 +457,7 @@ body.env-staging .envbar { display: block; }
           <button type="button" class="btn ghost" id="inv-confirm-no">Cancel</button>
         </div>
       </div>
-      <p class="small muted" style="margin:0">Everything you own, entered once. Your builds are made from it. The whole guild can see your inventory (only you and officers can change it); your builds stay private. <span id="save-msg-inv"></span></p>
+      <p class="small muted" style="margin:0">Everything you own, entered once. Your builds are made from it. Changes save automatically. The whole guild can see your inventory (only you and officers can change it); your builds stay private. <span id="save-msg-inv"></span></p>
     </div>
 
     <details class="inv" open>
@@ -1740,7 +1740,7 @@ body.env-staging .envbar { display: block; }
       sel.addEventListener("change", () => { if (sel.value === "") delete inv.mystlings[m.name]; else inv.mystlings[m.name] = sel.value === "?" ? null : Number(sel.value); invChanged(); });
       mb.append(el("div", { class: "pick" }, el("span", { class: "nm", text: m.name }), sel));
     }
-    $("ign").addEventListener("input", () => { ign = $("ign").value.trim(); markDirty(); if (!$("tg-player").dataset.touched) $("tg-player").value = ign; });
+    $("ign").addEventListener("input", () => { ign = $("ign").value.trim(); markDirty(); autoSaveInv(); if (!$("tg-player").dataset.touched) $("tg-player").value = ign; });
   }
   function syncInventoryUI() {
     for (const c of D.characters) $("c-" + slug(c.name)).value = owned(c.name) ? (inv.chars[c.name] === null ? "?" : String(inv.chars[c.name])) : "";
@@ -1776,8 +1776,26 @@ body.env-staging .envbar { display: block; }
     if (invView) { summaries(); markDirty(); return; }   // someone else's inventory: never touch my builds
     if (isExample) { isExample = false; $("example-banner").hidden = true; }
     refreshBuildsFromInventory();
-    summaries(); syncLockSelect(); markDirty();
+    summaries(); syncLockSelect(); markDirty(); autoSaveInv();
   }
+  // Your own inventory saves itself a moment after each change (per Daby, Dec 18). Not while the example is loaded,
+  // and not an officer's edits to someone else's inventory: those keep the Save button, since each save is logged.
+  let autoT = null, autoBusy = false, autoAgain = false;
+  function autoSaveInv() {
+    if (invView || isExample || !canSave || !profileReady) return;
+    clearTimeout(autoT); autoT = setTimeout(runAutoSave, 1200);
+  }
+  async function runAutoSave() {
+    autoT = null;
+    if (autoBusy) { autoAgain = true; return; }
+    autoBusy = true;
+    try { if (unsaved && !invView) await saveProfile(null); }
+    finally { autoBusy = false; if (autoAgain) { autoAgain = false; runAutoSave(); } }
+  }
+  // leaving the page with a save still waiting: do it now
+  const flushInv = () => { if (autoT) { clearTimeout(autoT); runAutoSave(); } };
+  window.addEventListener("pagehide", flushInv);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushInv(); });
   // Both buttons replace the whole inventory, so they ask first (inline, not a browser pop-up).
   let invConfirmAction = null;
   function askInv(text, yesLabel, action) {
@@ -1789,14 +1807,14 @@ body.env-staging .envbar { display: block; }
   $("inv-confirm-yes").addEventListener("click", () => { $("inv-confirm").hidden = true; const a = invConfirmAction; invConfirmAction = null; if (a) a(); });
   $("btn-example").addEventListener("click", () => {
     if (!D) return;
-    askInv("Replace your inventory with the example account? Everything you've entered here will be overwritten (your saved copy stays until you tap Save).", "Yes, load the example", () => {
+    askInv("Replace your inventory with the example account? Everything you've entered here will be overwritten on this screen. The example isn't saved unless you change something in it.", "Yes, load the example", () => {
       inv = normalizeInv(EXAMPLE); refreshBuildsFromInventory(); syncInventoryUI();
       isExample = true; $("example-banner").hidden = false; markDirty();
     });
   });
   $("btn-clear").addEventListener("click", () => {
     if (!D) return;
-    askInv("Clear your whole inventory? Every character, gear piece, rune and mystling here will be removed (your saved copy stays until you tap Save).", "Yes, clear it", () => {
+    askInv("Clear your whole inventory? Every character, gear piece, rune and mystling here will be removed, and that's saved right away.", "Yes, clear it", () => {
       inv = emptyInv(); syncInventoryUI(); invChanged();
     });
   });
@@ -1862,7 +1880,7 @@ body.env-staging .envbar { display: block; }
       inv = normalizeInv(o.inv); if (o.ign) ign = o.ign;
       refreshBuildsFromInventory(); syncInventoryUI();
       unsaved = true; await saveProfile(null, false);
-      const n = $("inv-shared-note"); n.textContent = `An officer updated your inventory on ${localDate(o.at)}. It's loaded here and saved as yours; change anything that's off and press Save.`; n.hidden = false;
+      const n = $("inv-shared-note"); n.textContent = `An officer updated your inventory on ${localDate(o.at)}. It's loaded here and saved as yours; change anything that's off and it saves automatically.`; n.hidden = false;
     } catch { /* try again next visit */ }
   }
   // First visit after inventories became shared: publish my saved inventory once and say so.
@@ -1901,7 +1919,7 @@ body.env-staging .envbar { display: block; }
     const b = $("inv-viewing"), v = invView, sec = $("view-inventory");
     sec.classList.toggle("readonly", !!v && !v.editable);
     for (const id of ["btn-example", "btn-clear"]) $(id).hidden = !!v;
-    $("btn-save-inv").hidden = !!v && !v.editable;
+    $("btn-save-inv").hidden = !v || !v.editable;   // your own inventory saves itself
     $("btn-save-inv").textContent = v ? `Save to ${v.ign}` : "Save";
     $("ign-label").textContent = v ? "In-game name" : "Your in-game name";
     for (const x of sec.querySelectorAll("select, input")) x.disabled = !!v && !v.editable;
