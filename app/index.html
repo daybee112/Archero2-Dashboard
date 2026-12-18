@@ -182,6 +182,30 @@ svg.linechart { width: 100%; max-width: 640px; height: auto; display: block; ove
 .fit small { font-size: .8rem; color: var(--muted); font-family: var(--body); }
 .chars { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 560px) { .chars { grid-template-columns: 1fr; } }
+.bcard { display: grid; gap: 8px; }
+.btop { display: grid; gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.btile { border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: var(--surface); color: var(--text); font: inherit; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; transition: border-color .9s, box-shadow .9s, background-color .9s; }
+button.btile { cursor: pointer; } button.btile:hover { border-color: var(--accent); }
+.btile .bk { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.btile .bv { font-weight: 700; font-size: .85rem; line-height: 1.15; overflow-wrap: anywhere; }
+.btile .bs { font-size: .72rem; color: var(--muted); }
+.btile.deployed { border-color: var(--accent); }
+.btile.empty { border-style: dashed; color: var(--muted); }
+.btile.editing { border: 1px solid var(--accent); gap: 4px; align-items: stretch; }
+.btile.editing select { width: 100%; min-width: 0; font-size: .8rem; }
+.btile.saved { border-color: var(--good) !important; box-shadow: 0 0 0 1px var(--good); background-color: color-mix(in srgb, var(--good) 10%, transparent); transition: none; }
+.bsec { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-top: 4px; }
+.bgear2 { display: grid; gap: 6px; grid-template-columns: 1fr 1fr; }
+.bgcol, .brcol { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.bgear { flex-direction: row; justify-content: flex-start; gap: 6px; text-align: left; border-width: 2px; }
+.bgear .bi { font-size: 1.1rem; } .bgear .bgt { display: flex; flex-direction: column; min-width: 0; }
+.brunes { display: grid; gap: 6px; grid-template-columns: 1fr 1.15fr 1fr; align-items: start; }
+.brcol .bct { text-align: center; margin-top: 2px; font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.brune { min-height: 34px; padding: 4px; border-width: 2px; } .brune .bv { font-size: .72rem; font-weight: 600; }
+.brune.ci { border-radius: 999px; } .brune.di { border-radius: 4px; } .brune.hx { border-radius: 12px; }
+.brune.locked { border-style: dashed; color: var(--muted); }
+.bpill { flex-direction: row; border-radius: 999px; padding: 3px 12px; } .bpill .bv { font-size: .8rem; }
+.q-chaotic { border-color: #d4537e; } .q-mythic { border-color: #e24b4a; } .q-legendary { border-color: #ef9f27; } .q-epic { border-color: #9b6ee0; } .q-godforge { border-color: #2bb7a8; } .q-low { border-color: var(--line); }
 .charcard { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: grid; gap: 2px; }
 .charcard .role { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
 .charcard .nm { font-weight: 700; font-size: 1.05rem; }
@@ -3524,11 +3548,109 @@ body.env-staging .envbar { display: block; }
 
   // ----- member profile -----
   function openMember(id) {
-    openMemberId = id; editing = false;
+    openMemberId = id; editing = false; cardKind = "exp"; cardEdit = null;
     renderRoster(); renderMemberPanel();
     $("member-panel").scrollIntoView({ block: "start", behavior: "smooth" });
   }
   function kv(k, v, sub) { return el("div", { class: "stat" }, el("div", { class: "k", text: k }), el("div", { class: "v", style: "font-size:1.15rem", text: v }), sub ? el("div", { class: "small muted", text: sub }) : null); }
+  // ----- the build card (player details): Expedition preset or Main build, laid out like the in-game Preset screen.
+  // Tap a tile to change it right there (officers: anyone's; players: their own). Every change saves straight away.
+  let cardKind = "exp", cardEdit = null, cardFlash = null;
+  const qClass = (q) => !q ? "" : /^Chaotic/.test(q) ? "q-chaotic" : /^Godforge/.test(q) ? "q-godforge" : /^Mythic|^Twinborn/.test(q) ? "q-mythic" : /^Legendary/.test(q) ? "q-legendary" : /^Epic/.test(q) ? "q-epic" : "q-low";
+  const GEAR_ICON = { weapon: "⚔️", amulet: "📿", ring: "💍", helmet: "⛑️", armor: "🛡️", boots: "👢" };
+  function renderBuildCard(m) {
+    const exp = cardKind === "exp", b = (exp ? m.preset : m.mainBuild) || {}, canEdit = canEditMember(m);
+    const wrap = el("div", { class: "bcard", id: "mp-buildcard" });
+    const pick = el("select", { id: "mp-build", "aria-label": "Which build" }, el("option", { value: "exp", text: "Expedition preset" }), el("option", { value: "main", text: "Main build" }));
+    pick.value = cardKind; pick.addEventListener("change", () => { cardKind = pick.value; cardEdit = null; renderMemberPanel(); });
+    const meta = exp ? [m.presetStatus, m.presetDate && `captured ${m.presetDate}`, m.resonanceDate && m.resonanceDate !== m.presetDate && `resonances as of ${m.resonanceDate}`].filter(Boolean).join(" · ")
+      : m.mainBuild ? [m.mainBuild.date && `from a ${m.mainBuild.src || "capture"} on ${m.mainBuild.date}`].filter(Boolean).join(" · ") : "not recorded yet";
+    wrap.append(el("div", { class: "row", style: "gap:8px;align-items:center;flex-wrap:wrap" }, el("h3", { text: "Builds", id: "mp-preset", style: "margin:0" }), pick, el("span", { class: "small muted", text: meta })));
+    if (!exp) wrap.append(el("p", { class: "small muted", style: "margin:0", text: "The main profile doesn't show characters or resonances, and rune quality is the lowest it can be (the +N isn't visible)." }));
+    if (canEdit) wrap.append(el("p", { class: "small muted", style: "margin:0", text: "Tap anything to change it; it saves right away." }));
+    const key = (f, i) => `${cardKind}:${f}:${i ?? ""}`;
+    const tile = (k, cls, kids, onOpen, label) => {
+      const t = el(canEdit ? "button" : "div", { type: canEdit ? "button" : null, class: `btile ${cls}` + (cardFlash && cardFlash.key === k && Date.now() - cardFlash.at < 1600 ? " saved" : ""), "aria-label": label || null }, ...kids);
+      if (canEdit) t.addEventListener("click", () => { cardEdit = k; onOpen && onOpen(); renderMemberPanel(); });
+      return t;
+    };
+    const editorBox = (k, ...kids) => el("div", { class: "btile editing" + (cardFlash && cardFlash.key === k && Date.now() - cardFlash.at < 1600 ? " saved" : ""), "data-k": k }, ...kids, el("button", { type: "button", class: "linkbtn small", text: "Done", onclick: () => { cardEdit = null; renderMemberPanel(); } }));
+    const selOf = (label, opts, val, onChange) => { const s = el("select", { "aria-label": label }); for (const [v, t] of opts) s.append(el("option", { value: v, text: t })); s.value = val ?? ""; s.addEventListener("change", () => onChange(s.value)); return s; };
+    // characters + mystling
+    const top = el("div", { class: "btop" });
+    ["Deployed", "Resonance 1", "Resonance 2"].forEach((r, i) => {
+      const c = (b.chars || [])[i], k = key("char", i);
+      if (cardEdit === k) top.append(editorBox(k, el("span", { class: "bk", text: r }), selOf(`${r} character`, [["", "— empty —"], ...D.characters.map(x => [x.name, x.name])], c && c.name, (v) =>
+        saveCard(m, k, (nb) => { nb.chars = [0, 1, 2].map(j => j === i ? (v ? { name: v, star: c && c.name === v ? c.star ?? null : null } : null) : ((nb.chars || [])[j] || null)); }, `${r} ${c ? c.name : "empty"} → ${v || "empty"}`))));
+      else top.append(tile(k, "bchar" + (i === 0 ? " deployed" : "") + (c ? "" : " empty"), [el("span", { class: "bk", text: r }), el("span", { class: "bv", text: c ? c.name : exp ? "empty" : "not on profile" }), c && Number.isInteger(c.star) ? el("span", { class: "bs", text: `★${c.star}` }) : null], null, `${r}: ${c ? c.name : "empty"}`));
+    });
+    { const my = b.mystling, k = key("myst");
+      if (cardEdit === k) top.append(editorBox(k, el("span", { class: "bk", text: "Mystling" }),
+        selOf("Mystling", [["", "— none —"], ...D.mystlings.map(x => [x.name, x.name])], my && my.name, (v) => saveCard(m, k, (nb) => { nb.mystling = v ? { name: v, stars: my && my.name === v ? my.stars ?? null : null } : null; }, `mystling ${my ? my.name : "none"} → ${v || "none"}`)),
+        my ? selOf("Mystling stars", [["", "★?"], ...Array.from({ length: D.mystlingMaxStars + 1 }, (_, n) => [String(n), `★${n}`])], Number.isInteger(my.stars) ? String(my.stars) : "", (v) => saveCard(m, k, (nb) => { nb.mystling = { ...(nb.mystling || my), stars: v === "" ? null : Number(v) }; }, `${my.name} stars ${Number.isInteger(my.stars) ? "★" + my.stars : "?"} → ${v === "" ? "?" : "★" + v}`)) : null));
+      else top.append(tile(k, "bchar" + (my ? "" : " empty"), [el("span", { class: "bk", text: "Mystling" }), el("span", { class: "bv", text: my ? my.name : "none" }), my && Number.isInteger(my.stars) ? el("span", { class: "bs", text: `★${my.stars}` }) : null], null, `Mystling: ${my ? my.name : "none"}`)); }
+    wrap.append(top);
+    // gear: weapon, amulet, ring on the left; helmet, armor, boots on the right (as in the game)
+    const gcol = (ids) => el("div", { class: "bgcol" }, ...ids.map(id => {
+      const g = (b.gear || {})[id] || {}, label = D.gearSlots.find(x => x.id === id).label, k = key("gear", id), assumed = (b.gearAssumed || []).includes(id);
+      if (cardEdit === k) return editorBox(k, el("span", { class: "bk", text: label }),
+        selOf(`${label} set`, [["", "— set —"], ...SETS.map(x => [x, x])], g.set, (v) => saveCard(m, k, (nb) => { nb.gear = { ...(nb.gear || {}) }; if (v) nb.gear[id] = { set: v, q: g.q || "" }; else delete nb.gear[id]; }, `${label} ${[g.set, g.q].filter(Boolean).join(" ") || "unknown"} → ${v || "unknown"}${g.q && v ? " " + g.q : ""}`)),
+        selOf(`${label} quality`, [["", "— quality —"], ...D.gearQualities.map(x => [x, x])], g.q, (v) => saveCard(m, k, (nb) => { nb.gear = { ...(nb.gear || {}) }; nb.gear[id] = { set: (nb.gear[id] || g).set || "", q: v }; }, `${label} quality ${g.q || "unknown"} → ${v || "unknown"}`)));
+      return tile(k, "bgear " + qClass(g.q) + (g.set ? "" : " empty"), [el("span", { class: "bi", "aria-hidden": "true", text: GEAR_ICON[id] }),
+        el("span", { class: "bgt" }, el("span", { class: "bk", text: label }), el("span", { class: "bv", text: g.set || "unknown" }), el("span", { class: "bs", text: (g.q || "") + (assumed ? " (assumed)" : "") }))], null, `${label}: ${[g.set, g.q].filter(Boolean).join(" ") || "unknown"}`);
+    }));
+    wrap.append(el("div", { class: "bsec", text: "Gear" }), el("div", { class: "bgear2" }, gcol(["weapon", "amulet", "ring"]), gcol(["helmet", "armor", "boots"])));
+    // runes: Enhancement | Blessing over Etched | Ability, each running down its own column
+    const e3locked = etched3(m).locked;
+    const rcol = (types) => el("div", { class: "brcol" }, ...types.flatMap(t => {
+      const list = (b.runes || {})[t] || [], n = RSLOTS[t], out = [el("span", { class: "bk bct", text: RLABEL[t] })];
+      for (let i = 0; i < n; i++) {
+        const r = list[i] && list[i].name ? list[i] : null, k = key("rune-" + t, i), shape = t === "etched" ? "di" : t === "ability" ? "hx" : "ci";
+        if (t === "etched" && i === 2 && !r && e3locked) { out.push(el("div", { class: `brune ${shape} locked`, title: "3rd etched slot not unlocked yet" }, el("span", { class: "bv", text: "🔒" }))); continue; }
+        if (cardEdit === k) { out.push(editorBox(k,
+          selOf(`${RLABEL[t]} rune ${i + 1}`, [["", "— empty —"], ...D.runes[t].map(x => [x.name, x.name])], r && r.name, (v) => saveCard(m, k, (nb) => { const L = [...((nb.runes || {})[t] || [])]; while (L.length < n) L.push(null); L[i] = v ? { name: v, q: r && r.q || "Legendary" } : null; nb.runes = { ...(nb.runes || {}), [t]: L.filter(Boolean) }; }, `${RLABEL[t]} ${r ? r.name : "empty"} → ${v || "empty"}`)),
+          r ? selOf(`${r.name} quality`, D.runeQualities.map(x => [x, x]), r.q, (v) => saveCard(m, k, (nb) => { const L = [...((nb.runes || {})[t] || [])]; const j = L.findIndex(x => x && x.name === r.name); if (j >= 0) L[j] = { ...L[j], q: v }; nb.runes = { ...(nb.runes || {}), [t]: L }; }, `${r.name} ${r.q || "?"} → ${v}`)) : null)); continue; }
+        out.push(tile(k, `brune ${shape} ${r ? qClass(r.q) : "empty"}`, [el("span", { class: "bv", text: r ? r.name : canEdit ? "+" : "—" })], null, r ? `${RLABEL[t]}: ${r.name} ${r.q || ""}` : `${RLABEL[t]}: empty`));
+      }
+      return out;
+    }));
+    wrap.append(el("div", { class: "bsec", text: "Runes" }), el("div", { class: "brunes" }, rcol(["enhancement"]), rcol(["blessing", "etched"]), rcol(["ability"])));
+    // 3rd etched slot (Reports): officers can override the guess
+    { const e3 = etched3(m), on = e3.locked, t = el("span", { class: "small muted", text: on ? `3rd etched rune slot not unlocked yet${e3.inferred ? " (their profile shows 2 etched runes)" : ""}. ` : "" });
+      if (isEditor) { const lb = el("button", { type: "button", class: "linkbtn small", id: "mp-etched-lock", text: on ? "It's unlocked now" : "3rd etched slot not unlocked yet?" });
+        lb.addEventListener("click", async () => { lb.disabled = true; const nm = clone(m); nm.etched3Locked = !on;
+          try { await saveMember(nm, "roster", `${m.ign}: 3rd etched rune slot ${on ? "unlocked" : "not unlocked yet"}`); } catch { lb.disabled = false; lb.textContent = "Couldn't save"; } });
+        wrap.append(el("p", { class: "small", style: "margin:0" }, t, lb)); }
+      else if (on) wrap.append(el("p", { class: "small", style: "margin:0" }, t)); }
+    if (exp) { const bh = b.behavior || {}, k = key("beh");
+      if (cardEdit === k) wrap.append(el("div", { class: "row", style: "gap:6px;align-items:center" }, el("span", { class: "small muted", text: "Behavior" }),
+        selOf("Range", [["", "—"], ...D.behaviorOptions.range.map(x => [x, x])], bh.range, (v) => saveCard(m, k, (nb) => { nb.behavior = { ...(nb.behavior || {}), range: v }; }, `behavior range ${bh.range || "—"} → ${v || "—"}`)),
+        selOf("Movement", [["", "—"], ...D.behaviorOptions.movement.map(x => [x, x])], bh.movement, (v) => saveCard(m, k, (nb) => { nb.behavior = { ...(nb.behavior || {}), movement: v }; }, `behavior movement ${bh.movement || "—"} → ${v || "—"}`)),
+        el("button", { type: "button", class: "linkbtn small", text: "Done", onclick: () => { cardEdit = null; renderMemberPanel(); } })));
+      else { const row = el("div", { class: "row", style: "gap:6px;align-items:center" }, el("span", { class: "small muted", text: "Behavior" }),
+          tile(k, "bpill", [el("span", { class: "bv", text: bh.range || "—" })], null, `Behavior range: ${bh.range || "not set"}`), tile(k, "bpill", [el("span", { class: "bv", text: bh.movement || "—" })], null, `Behavior movement: ${bh.movement || "not set"}`));
+        wrap.append(row); } }
+    if (m.mystlingSeen && exp) wrap.append(el("p", { class: "small muted", style: "margin:0", text: `Mystling on the capture: ${m.mystlingSeen}` }));
+    wrap.append(el("span", { class: "small", id: "mp-card-msg" }));
+    return wrap;
+  }
+  // Save one change from the card. change(nb) edits a copy of the shown build; what = the Activity log wording.
+  async function saveCard(m, k, change, what) {
+    const exp = cardKind === "exp", cur = memberById(m.id) || m, nb = clone((exp ? cur.preset : cur.mainBuild) || {});
+    change(nb);
+    const msg = $("mp-card-msg"); if (msg) { msg.className = "small muted"; msg.textContent = "Saving…"; }
+    try {
+      if (isEditor) {
+        const nm = clone(cur);
+        if (exp) { nm.preset = nb; nm.presetDate = localDate(Date.now()); } else nm.mainBuild = { ...nb, updatedAt: Date.now() };
+        await saveMember(nm, "edited roster", `${m.ign}: ${exp ? "Expedition preset" : "main build"} ${what}`);
+      } else if (exp) await savePresetAsPlayer({ chars: nb.chars || [], gear: nb.gear || {}, runes: nb.runes || {}, mystling: nb.mystling || null, behavior: nb.behavior || {} }, "the player details card");
+      else await saveMainAsPlayer(editBuildOf(nb, "Main build"), "the player details card");
+      cardFlash = { key: k, at: Date.now() };
+      if (msg) { msg.className = "small ok-msg"; msg.textContent = "Saved."; }
+      renderMemberPanel();
+    } catch { if (msg) { msg.className = "small err"; msg.textContent = "Couldn't save that change. Try again."; } }
+  }
   async function renderMemberPanel() {
     const box = $("member-panel");
     const m = memberById(openMemberId);
@@ -3562,52 +3684,8 @@ body.env-staging .envbar { display: block; }
       kv("ATK bonus", atk != null ? atk.toFixed(2) + "%" : "—", "calculated"),
       kv("Lane HP if anchor", hp != null ? "+" + Math.round(hp) + "%" : "—", "calculated"),
       kv("Avg DPS", rosterDps(m) != null ? `${rosterDps(m)} K/s` : "—", (dpsAvg5(m.ign) || {}).n ? `${dpsAvg5(m.ign).n} matches · calculated` : "no tracked matches")));
-    // preset
-    const p = m.preset || {};
-    const chars = el("div", { class: "chars" });
-    ["Deployed", "Resonance 1", "Resonance 2"].forEach((r, i) => {
-      const c = (p.chars || [])[i];
-      chars.append(el("div", { class: "charcard" + (c ? "" : " locked") }, el("span", { class: "role", text: r }),
-        el("span", { class: "nm", text: c ? c.name + (Number.isInteger(c.star) ? ` ★${c.star}` : "") : "unknown / empty" })));
-    });
-    const gt = el("table", { class: "gear" }, el("thead", {}, el("tr", {}, el("th", { text: "Slot" }), el("th", { text: "Set" }), el("th", { text: "Quality" }))));
-    const tb = el("tbody");
-    for (const { id, label } of D.gearSlots) {
-      const g = (p.gear || {})[id] || {};
-      const isA = (p.gearAssumed || []).includes(id);
-      tb.append(el("tr", {}, el("td", { text: label }), el("td", {}, g.set ? el("span", { class: "set " + g.set, text: g.set }) : el("span", { class: "muted", text: "unknown" })),
-        el("td", {}, g.q || "—", isA ? el("span", { class: "small muted", text: " (assumed from weapon)" }) : null)));
-    }
-    gt.append(tb);
-    const rl = el("div", { class: "runes" });
-    for (const t of RTYPES) {
-      const list = (p.runes?.[t] || []).filter(Boolean);
-      rl.append(el("div", {}, el("h3", { text: RLABEL[t] }), list.length ? el("ul", {}, ...list.map(r => el("li", {}, r.name, r.q ? el("span", { class: "q", text: " " + r.q }) : null))) : el("div", { class: "small muted", text: "not recorded" })));
-    }
-    const lockLine = (() => {   // the 3rd etched rune slot opens later in the game; a player without it isn't "missing" a rune (Reports)
-      const e3 = etched3(m), on = e3.locked, t = el("span", { class: "small muted", text: on ? `3rd etched rune slot not unlocked yet${e3.inferred ? " (their profile shows 2 etched runes)" : ""}. ` : "" });
-      if (!isEditor) return on ? el("p", { class: "small", style: "margin:0" }, t) : null;
-      const b = el("button", { type: "button", class: "linkbtn small", id: "mp-etched-lock", text: on ? "It's unlocked now" : "3rd etched slot not unlocked yet?" });
-      b.addEventListener("click", async () => { b.disabled = true; const nm = clone(m); if (on) nm.etched3Locked = false; else nm.etched3Locked = true;
-        try { await saveMember(nm, "roster", `${m.ign}: 3rd etched rune slot ${on ? "unlocked" : "not unlocked yet"}`); } catch { b.disabled = false; b.textContent = "Couldn't save"; } });
-      return el("p", { class: "small", style: "margin:0" }, t, b);
-    })();
-    box.append(el("div", {}, el("h3", { text: "Expedition preset", id: "mp-preset" }),
-      el("p", { class: "small muted", style: "margin:2px 0 6px", text: [m.presetStatus && `Status: ${m.presetStatus}`, m.presetDate && `captured ${m.presetDate}`, m.resonanceDate && m.resonanceDate !== m.presetDate && `resonances as of ${m.resonanceDate}`].filter(Boolean).join(" · ") }), chars));
-    box.append(el("div", { class: "grid2" }, el("div", {}, el("h3", { text: "Gear" }), gt), el("div", {}, el("h3", { text: "Runes" }), lockLine, rl)));
-    if (m.mainBuild) {
-      const mb = m.mainBuild, gl = D.gearSlots.map(({ id, label }) => mb.gear?.[id]?.set ? `${label}: ${mb.gear[id].set}${mb.gear[id].q ? " " + mb.gear[id].q : ""}` : null).filter(Boolean);
-      const rl2 = RTYPES.map(t => { const l = (mb.runes?.[t] || []).filter(Boolean); return l.length ? `${RLABEL[t]}: ${l.map(r => r.name + (r.q ? ` (${r.q}+)` : "")).join(", ")}` : null; }).filter(Boolean);
-      box.append(el("div", { class: "stack", style: "gap:4px" }, el("h3", { text: "Main build" }),
-        el("p", { class: "small muted", style: "margin:0", text: `From a ${mb.src || "capture"}${mb.date ? " on " + mb.date : ""}. Incomplete: the profile doesn't show characters or resonances. Rune quality is the lowest it can be (the +N isn't visible).` }),
-        el("div", { class: "small" }, el("b", { text: "Gear: " }), gl.length ? gl.join(" · ") : "not recorded"),
-        el("div", { class: "small" }, el("b", { text: "Runes: " }), rl2.length ? rl2.join(" · ") : "not recorded"),
-        el("div", { class: "small" }, el("b", { text: "Mystling: " }), mb.mystling ? `${mb.mystling.name}${Number.isInteger(mb.mystling.stars) ? " ★" + mb.mystling.stars : ""}` : "not recorded")));
-    }
-    box.append(el("div", { class: "small" }, el("b", { text: "Mystling: " }),
-      p.mystling ? `${p.mystling.name}${Number.isInteger(p.mystling.stars) ? " ★" + p.mystling.stars : ""}` : "not recorded",
-      m.mystlingSeen ? el("span", { class: "muted", text: ` · on the capture: ${m.mystlingSeen}` }) : null,
-      (p.behavior?.range || p.behavior?.movement) ? el("span", { class: "muted", text: ` · behavior ${[p.behavior.range, p.behavior.movement].filter(Boolean).join(" / ")}` }) : null));
+    // builds: one card in the in-game Preset screen's layout, with a picker for which build (per Daby, Dec 18)
+    box.append(renderBuildCard(m));
     const pm = playerMatches(m.ign);
     if (pm.length) box.append(el("div", { class: "row small" }, `${pm.length} logged Expedition round${pm.length > 1 ? "s" : ""}. `,
       el("button", { type: "button", class: "linkbtn", text: "See round-by-round history", onclick: () => { openPlayer(m.ign, { tab: "roster" }); goTo("expedition"); } })));
