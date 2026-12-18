@@ -104,6 +104,8 @@ table.lb.reptable tr.detrow td { text-align: left; font-size: .8rem; color: var(
 .field:has(#rep-week) { min-width: 0; }
 .partial { background: color-mix(in srgb, var(--accent, #d4a64a) 14%, transparent); border-left: 3px solid var(--accent, #d4a64a); padding: 6px 10px; border-radius: 6px; }
 table.signgrid td.assumed { opacity: .55; }
+table.signgrid td:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .82rem; text-align: left; }
+table.signgrid th:first-child, table.signgrid td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 table.signgrid th:nth-child(3), table.signgrid td:nth-child(3) { border-right: 1px solid var(--line); }
 table.signgrid .locol { background: color-mix(in srgb, var(--muted, #888) 10%, transparent); }
 table.signgrid td.muted { color: var(--muted); }
@@ -2888,14 +2890,14 @@ body.env-staging .envbar { display: block; }
       return { m, cells, of: listW.length, yes: listW.filter(c => c.k === "yes").length, miss, rounds: cols.reduce((a, w) => a + roundsIn(m, w), 0) };
     }).sort((a, z) => (!a.of) - (!z.of) || z.miss.length - a.miss.length || a.rounds - z.rounds || a.m.ign.localeCompare(z.m.ign, undefined, { sensitivity: "base" }));
     const missedAny = rows.filter(r => r.miss.length);
-    const cellTxt = (c) => c.k === "yes" ? "✓" : c.k === "no" ? "✗" : c.k === "lineup" ? (c.n ? String(c.n) : "") : "";
+    const cellTxt = (c) => c.k === "yes" ? "✓" : c.k === "no" ? "✗" : c.k === "lineup" ? (c.n ? String(c.n) : "") : "–";   // – = not in the guild that week
     const copyNames = el("button", { type: "button", class: "btn ghost", text: "Copy names" });
     copyNames.addEventListener("click", () => copyTo(copyNames, nm(lMiss).join(", ")));
     const spec = () => ({ title: `Registration · ${scopeTxt}`, subtitle: latest ? `${lHere.length - lMiss.length} of ${lHere.length} registered for ${latest.label}` : "", w: Math.max(640, 300 + cols.length * 70),
       sections: [latest ? { heading: `Not registered for ${wkDate(latest.id)} (${lMiss.length})`, text: nm(lMiss).join(", ") || "Everyone registered." } : null,
         { heading: "Week by week", table: { columns: [{ label: "Player", w: 1.6 }, { label: "Weeks" }, { label: "Rounds" }, ...cols.map(w => ({ label: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") }))],
           rows: rows.map(r => [r.m.ign, r.of ? `${r.yes}/${r.of}` : "—", String(r.rounds), ...r.cells.map(c => ({ text: cellTxt(c), color: c.k === "yes" ? "good" : c.k === "no" ? "bad" : "muted" }))]) } },
-        { text: "✓ registered · ✗ not registered · number = rounds played in a week with lineups only · blank = not in the guild yet (or not deployed). Weeks marked * are assumed: everyone in the guild that week except the players an officer listed." }].filter(Boolean) });
+        { text: "✓ registered · ✗ not registered · number = rounds played in a week with lineups only · – = not in the guild that week. Weeks marked * are assumed: everyone in the guild that week except the players an officer listed." }].filter(Boolean) });
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-registration-${allT ? "all-time" : "season-" + repSignSeason}.xlsx`, makeXlsx([
       { name: "Registration", rows: [["Player", ...cols.map(w => wkDate(w.id) + (signupsOf(w).assumed ? " (assumed)" : signupsOf(w).full ? "" : " (lineups only)")), "Weeks registered", "Rounds deployed", "Weeks missed"],
@@ -2914,9 +2916,9 @@ body.env-staging .envbar { display: block; }
     if (lsu && lsu.unknown.length) box.append(el("p", { class: "small muted", text: `Names on the registration list that don't match a player: ${lsu.unknown.join(", ")}.` }));
     box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), lMiss.length ? copyNames : null, xlsxBtn),
       el("h3", { text: "Week by week" }),
-      el("p", { class: "small muted", style: "margin:0", text: "✓ registered · ✗ not registered · faded ✓ = assumed (an officer filled in a week without the lists) · grey number = rounds played in a week with lineups only · blank = not in the guild yet" }),
-      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${190 + cols.length * 30}px` },
-        el("colgroup", {}, el("col", { class: "pcol", style: "width:104px" }), el("col", { style: "width:40px" }), el("col", { style: "width:46px" }), ...cols.map(() => el("col"))),
+      el("p", { class: "small muted", style: "margin:0", text: "✓ registered · ✗ not registered · faded ✓ = assumed (an officer filled in a week without the lists) · grey number = rounds played in a week with lineups only · – = not in the guild that week" }),
+      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${204 + cols.length * 30}px` },
+        el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:40px" }), el("col", { style: "width:46px" }), ...cols.map(() => el("col"))),
         el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { text: "Weeks", title: "Weeks registered, of the weeks with lists" }), el("th", { text: "Rounds", title: "Rounds deployed" }), ...cols.map(w => el("th", { class: signupsOf(w).full ? "" : "locol", title: signupsOf(w).assumed ? "Assumed: everyone in the guild that week except the players an officer listed" : signupsOf(w).full ? "From the preset screens" : "Lineups only", text: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") })))), tb)),
       el("p", { class: "small muted", text: "Registration comes from the preset screens (each lane's list plus the subs) uploaded on the Expedition tab; anyone deployed counts as registered. * = assumed week. Players only count from the week they joined until the week they left." }));
   }
