@@ -187,9 +187,9 @@ table.lb tr.oppplayer[aria-selected="true"] td { background: color-mix(in srgb, 
 .ok-msg { color: var(--good); font-size: .9rem; }
 /* inventory autosave: the changed field's own box flashes green once it's saved (red and stays if it couldn't save);
    only colors change, so nothing on the row moves */
-.pick, #ign { transition: border-color .9s, box-shadow .9s, background-color .9s; }
-.pick.saved, #ign.saved { border-color: var(--good) !important; box-shadow: 0 0 0 1px var(--good); background-color: color-mix(in srgb, var(--good) 10%, transparent); transition: none; }
-.pick.savefail, #ign.savefail { border-color: var(--bad) !important; box-shadow: 0 0 0 1px var(--bad); }
+.pick, #view-inventory select, #ign { transition: border-color .9s, box-shadow .9s, background-color .9s; }
+.pick.saved, #view-inventory select.saved, #ign.saved { border-color: var(--good) !important; box-shadow: 0 0 0 1px var(--good); background-color: color-mix(in srgb, var(--good) 10%, transparent); transition: none; }
+.pick.savefail, #view-inventory select.savefail, #ign.savefail { border-color: var(--bad) !important; box-shadow: 0 0 0 1px var(--bad); }
 .hintbox { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; }
 .upl { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 6px; }
 .vcard { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; }
@@ -1720,7 +1720,7 @@ body.env-staging .envbar { display: block; }
   let autoT = null, autoBusy = false, autoAgain = false;
   const tickWaiting = new Set();   // fields changed since the last save; each gets ✓ (or ✗) beside it when the save lands
   function setTick(f, state) {   // state: "pending" (nothing shown), "ok" (green flash) or "err" (red until the next good save)
-    const box = f.id === "ign" ? f : (f.closest(".pick") || f); clearTimeout(box._flash);
+    const box = f.closest(".pick") || f; clearTimeout(box._flash);   // a row box (characters, runes, mystlings) or the field itself (gear table, etched count, name)
     box.classList.remove("saved", "savefail"); box.removeAttribute("title");
     if (state === "ok") { void box.offsetWidth; box.classList.add("saved"); box._flash = setTimeout(() => box.classList.remove("saved"), 1400); }
     else if (state === "err") { box.classList.add("savefail"); box.title = "Couldn't save. Your change is kept in this browser; it'll try again on your next change."; }

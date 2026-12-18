@@ -40,6 +40,14 @@ async def main():
         check("each quick change flashes green together when the save lands (name box too)", fl == [True, True, True], str(fl))
         check("quick changes all saved", s2 and '"Cleo":3' in s2 and '"Death Mage":8' in s2 and '"ign":"daybee2"' in s2, (s2 or "")[:200])
         await pg.wait_for_timeout(600); check("guild's copy of the inventory updated too", '"Cleo":4' in await pg.evaluate("JSON.stringify([...window.__store.entries()].filter(([k])=>k.startsWith('presets/u-officer')))"))
+        # gear sits in a table, not a row box: the field itself lights up
+        await pg.evaluate("(()=>{const s=document.querySelector('#inv-gear select'); s.value=[...s.options].map(o=>o.value).filter(v=>v && v!==s.value)[0]; s.dispatchEvent(new Event('change',{bubbles:true}))})()")
+        for _ in range(30):
+            await pg.wait_for_timeout(100)
+            g = await pg.evaluate("document.querySelector('#inv-gear select').classList.contains('saved')")
+            if g: break
+        bc = await pg.evaluate("getComputedStyle(document.querySelector('#inv-gear select')).borderColor")
+        check("a gear field flashes green too", g, bc)
         # a failed save shows ✗ beside the field
         await pg.evaluate("window.__failSave = true; (()=>{const st=window.__store; const orig=st.set.bind(st); st.set=(k,v)=>{ if (window.__failSave && k.includes('builds-account')) throw Object.assign(new Error('nope'),{code:'x'}); return orig(k,v); };})()")
         await pg.select_option("#c-Thor", "4"); await pg.wait_for_timeout(1700)
