@@ -1,4 +1,4 @@
-# Reports > Week by week (v12.1, per Daby, from Tavern's report): each player's DPS per week on one fixed color scale
+# Reports > DPS by week (v12.1, per Daby, from Tavern's report): each player's DPS per week on one fixed color scale
 import os as _os
 HERE = _os.path.dirname(_os.path.abspath(__file__))
 APP = _os.path.join(HERE, "..", "app")
@@ -20,7 +20,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         pg, errs = await page(b)
-        check("Week by week opens with a season picker", await pg.locator("#rep-heatseason").count() == 1 and "Week by week" in await pg.inner_text("#rep-body h2"))
+        check("DPS by week opens with a season picker", await pg.locator("#rep-heatseason").count() == 1 and "DPS by week" == await pg.inner_text("#rep-body h2"))
         heads = await pg.eval_on_selector_all("#rep-heat-table thead th", "t=>t.map(x=>x.textContent)")
         check("columns: Player, Avg, Trend, then weeks newest first", heads[:3] == ["Player", "Avg", "Trend"] and heads[3:] == ["Nov 17", "Nov 10", "Nov 3"], str(heads))
         key = await pg.eval_on_selector_all("#rep-heat-key .heatki", "k=>k.map(x=>x.innerText.trim())")
@@ -48,15 +48,15 @@ async def main():
         # image + xlsx
         await pg.click("#rep-body .imgbtn"); await pg.wait_for_timeout(500)
         sp = await pg.evaluate("(()=>{const s=window.__lastImgSpec; return {t:s.title, cols:s.sections[0].table.columns.map(c=>c.label)}})()")
-        check("Copy as image: title and week columns", sp["t"].startswith("Week by week") and sp["cols"][:3] == ["Player", "Avg", "Trend"], str(sp))
+        check("Copy as image: title and week columns", sp["t"].startswith("DPS by week") and sp["cols"][:3] == ["Player", "Avg", "Trend"], str(sp))
         await pg.keyboard.press("Escape"); await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
         async with pg.expect_download() as dl:
             await pg.click("#rep-body button:has-text('Download .xlsx')")
         d = await dl.value; data = open(await d.path(), "rb").read()
         z = zipfile.ZipFile(io.BytesIO(data)); xml = z.read("xl/worksheets/sheet1.xml").decode() + z.read("xl/sharedStrings.xml").decode() if "xl/sharedStrings.xml" in z.namelist() else z.read("xl/worksheets/sheet1.xml").decode()
-        check(".xlsx download has the grid", d.suggested_filename.startswith("archacademy-week-by-week") and "Average DPS" in xml, d.suggested_filename)
+        check(".xlsx download has the grid", d.suggested_filename.startswith("archacademy-dps-by-week") and "Average DPS" in xml, d.suggested_filename)
         pm, e2 = await page(b, member=True)
-        check("members see Week by week too", await pm.locator("#rep-heat-table tbody tr").count() >= 5)
+        check("members see DPS by week too", await pm.locator("#rep-heat-table tbody tr").count() >= 5)
         ph, e3 = await page(b, vp=(390, 844))
         tops = await ph.eval_on_selector_all("#rep-heat-key .heatki", "k=>k.map(x=>{const s=x.firstElementChild, r=x.getBoundingClientRect(), q=s?s.getBoundingClientRect():r; return Math.abs((r.top+r.bottom)/2-(q.top+q.bottom)/2) < 4 && r.height < 30})")
         check("phone: each color stays on one line with its label", all(tops), str(tops))
