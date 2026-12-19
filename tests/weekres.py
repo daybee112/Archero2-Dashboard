@@ -44,6 +44,7 @@ async def main():
         pg, errs = await page(b, [])
         t = (await pg.text_content("#exp-results"))
         check("final title + final ranking", "Final results" in t and "Final ranking" in t and "ArchAcademy9 points" in t and "1st place" in t and "What we learned this week" in t and "Reading lanes is our biggest edge" in t and all(f"R{n} · " in t for n in (1, 2, 3)), t[:300])
+        check("each round's key notes back under it", await pg.locator("#exp-results .roundnotes").count() == 3 and "Hago26 hit 251K/s" in t and "Holymoly fielded the same 24" in t)
         check("top performers + takeaways listed", "Top performers (avg DPS this week)" in t and "Takeaways" in t)
         check("week defaults to the newest", await pg.eval_on_selector("#exp-week", "s => s.selectedIndex") == 0)
         # Dec 15: the Nov 24 week stayed "in progress" after R3 because nothing marked it final; all rounds played = final
