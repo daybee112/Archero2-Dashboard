@@ -119,7 +119,11 @@ table.signgrid th:nth-child(2), table.signgrid td:nth-child(2) { padding-left: 6
 table.heatgrid td.hc { text-align: center; font-variant-numeric: tabular-nums; font-size: .8rem; }
 table.heatgrid td.hc.nc { color: var(--muted); }
 table.heatgrid th:nth-child(3), table.heatgrid td:nth-child(3) { border-right: 1px solid var(--line); }
-.heatkey { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: middle; margin: 0 3px 0 8px; }
+.heatkeys { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin: 0; }
+.heatki { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }   /* each swatch stays with its label when the key wraps */
+.heatkey { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
+.heatkey.blank { box-shadow: inset 0 0 0 1px var(--line); }
+.heatdash { display: inline-block; width: 14px; text-align: center; }
 table.signgrid .locol { background: color-mix(in srgb, var(--muted, #888) 10%, transparent); }
 table.signgrid td.muted { color: var(--muted); }
 svg.linechart { width: 100%; max-width: 640px; height: auto; display: block; overflow: visible; }
@@ -2990,7 +2994,7 @@ body.env-staging .envbar { display: block; }
         return { v: c.reduce((a, x) => a + x.dps, 0) / c.length, n: c.length, played: wk.length }; });
       const vals = ms.filter(x => x.counts).map(x => x.dps);
       if (!vals.length) return null;
-      const wv = cells.filter(c => c && c.v != null).map(c => c.v);
+      const wv = cells.filter(c => c && c.v != null).map(c => c.v).reverse();   // oldest → newest
       let trend = null;   // the last two weeks played vs the weeks before them (needs 3+ weeks)
       if (wv.length >= 3) { const late = (wv[wv.length - 1] + wv[wv.length - 2]) / 2, early = wv.slice(0, -2).reduce((a, x) => a + x, 0) / (wv.length - 2); const ch = late / early - 1; trend = { ch, sym: ch > 0.1 ? "▲" : ch < -0.1 ? "▼" : "●" }; }
       return { m, cells, avg: vals.reduce((a, x) => a + x, 0) / vals.length, n: vals.length, trend };
@@ -3004,27 +3008,29 @@ body.env-staging .envbar { display: block; }
     const allT = repHeatSeason === "all", scopeTxt = allT ? "All time" : `Season ${repHeatSeason}`;
     const pick = el("select", { id: "rep-heatseason", "aria-label": "Season" }, ...seasons.map(n => el("option", { value: String(n), text: `Season ${n}` })), el("option", { value: "all", text: "All time" }));
     pick.value = String(repHeatSeason); pick.addEventListener("change", () => { repHeatSeason = pick.value === "all" ? "all" : +pick.value; renderReports(); });
-    const cols = [...allWeeks()].reverse().filter(w => (allT || seasonOf(w.id).season === repHeatSeason) && (w.rounds || []).some(r => (r.stats || []).length));   // oldest first, weeks with results
+    const cols = allWeeks().filter(w => (allT || seasonOf(w.id).season === repHeatSeason) && (w.rounds || []).some(r => (r.stats || []).length));   // newest first (Daby, 12/19), weeks with results
     box.append(el("div", { class: "field noprint", style: "max-width:220px" }, el("label", { for: "rep-heatseason", text: "Season" }), pick));
     if (!cols.length) { box.append(el("p", { class: "small muted", text: `No results yet for ${scopeTxt}.` })); return; }
     const rows = heatRows(cols), k = (v) => fmtRate(v).replace("/s", "");
-    const cellTitle = (r, w, c) => !c ? `${wkDate(w.id)}: not deployed` : c.v == null ? `${wkDate(w.id)}: played ${c.played} round${c.played === 1 ? "" : "s"}, none counted (partial stats, left out, or off-set)`
+    const cellTitle = (r, w, c) => !c ? `${wkDate(w.id)}: not deployed` : c.v == null ? `${wkDate(w.id)}: played ${c.played} round${c.played === 1 ? "" : "s"}, no results recorded that count toward DPS (missing or partial stats, or left out)`
       : `${wkDate(w.id)}: ${fmtRate(c.v)} average over ${c.n} counted round${c.n === 1 ? "" : "s"}`;
     const spec = () => ({ title: `Week by week · ${scopeTxt}`, subtitle: "Average DPS per week · same color scale every week", w: Math.max(640, 330 + cols.length * 64),
       sections: [{ table: { columns: [{ label: "Player", w: 1.6 }, { label: "Avg" }, { label: "Trend" }, ...cols.map(w => ({ label: wkDate(w.id) }))],
         rows: rows.map(r => [r.m.ign, k(r.avg), r.trend ? r.trend.sym : "", ...r.cells.map(c => !c ? "" : c.v == null ? { text: "–", color: "muted" } : { text: k(c.v), color: c.v >= HEAT.hi ? "good" : c.v <= HEAT.lo ? "bad" : null })]) } },
-        { text: "DPS = damage ÷ seconds survived, averaged over the week's counted rounds. Blank = not deployed · – = played, not counted. Trend = last two weeks vs the weeks before (▲ up 10%+, ▼ down 10%+)." }] });
+        { text: "DPS = damage ÷ seconds survived, averaged over the week's counted rounds. Blank = not deployed · – = played, no results recorded. Trend = last two weeks vs the weeks before (▲ up 10%+, ▼ down 10%+)." }] });
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-week-by-week-${allT ? "all-time" : "season-" + repHeatSeason}.xlsx`, makeXlsx([
       { name: "Week by week", rows: [["Player", "Average DPS", "Counted rounds", "Trend", ...cols.map(w => wkDate(w.id))],
-        ...rows.map(r => [r.m.ign, Math.round(r.avg), r.n, r.trend ? `${r.trend.ch >= 0 ? "+" : ""}${Math.round(r.trend.ch * 100)}%` : "", ...r.cells.map(c => !c ? "" : c.v == null ? "not counted" : Math.round(c.v))])] }]), xlsxBtn));
+        ...rows.map(r => [r.m.ign, Math.round(r.avg), r.n, r.trend ? `${r.trend.ch >= 0 ? "+" : ""}${Math.round(r.trend.ch * 100)}%` : "", ...r.cells.map(c => !c ? "" : c.v == null ? "no results recorded" : Math.round(c.v))])] }]), xlsxBtn));
     const tb = el("tbody");
     for (const r of rows) tb.append(el("tr", {}, el("td", {}, el("b", { text: r.m.ign })),
       el("td", { class: "hc", title: `${r.n} counted round${r.n === 1 ? "" : "s"} in ${scopeTxt.toLowerCase()}`, text: k(r.avg) }),
       el("td", { class: "hc" + (r.trend ? (r.trend.sym === "▲" ? " good" : r.trend.sym === "▼" ? " err" : "") : ""), title: r.trend ? `Last two weeks vs before: ${r.trend.ch >= 0 ? "+" : ""}${Math.round(r.trend.ch * 100)}%` : "Needs 3 weeks", text: r.trend ? r.trend.sym : "" }),
       ...r.cells.map((c, i) => el("td", { class: "hc" + (c && c.v == null ? " nc" : ""), title: cellTitle(r, cols[i], c), style: c && c.v != null ? `background:${heatColor(Math.round(c.v / 1000) * 1000)}` : "", text: !c ? "" : c.v == null ? "–" : k(c.v) }))));
-    const key = el("p", { class: "small muted", style: "margin:0" }, "Same colors every week:", el("span", { class: "heatkey", style: `background:${heatColor(HEAT.lo)}` }), "20K or less",
-      el("span", { class: "heatkey", style: `background:${heatColor(HEAT.mid)}` }), "60K", el("span", { class: "heatkey", style: `background:${heatColor(HEAT.hi)}` }), "120K+ · blank = not deployed · – = played, not counted");
+    const ki = (sw, t) => el("span", { class: "heatki" }, sw, t);
+    const key = el("div", { class: "heatkeys small muted", id: "rep-heat-key" }, el("span", { class: "heatki", text: "Same colors every week:" }),
+      ki(el("span", { class: "heatkey", style: `background:${heatColor(HEAT.lo)}` }), "20K or less"), ki(el("span", { class: "heatkey", style: `background:${heatColor(HEAT.mid)}` }), "60K"),
+      ki(el("span", { class: "heatkey", style: `background:${heatColor(HEAT.hi)}` }), "120K+"), ki(el("span", { class: "heatkey blank" }), "not deployed"), ki(el("b", { class: "heatdash", text: "–" }), "played, no results recorded"));
     box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn), key,
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid heatgrid", id: "rep-heat-table", style: `min-width:${200 + cols.length * 44}px` },
         el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:44px" }), el("col", { style: "width:38px" }), ...cols.map(() => el("col"))),
