@@ -6,6 +6,16 @@
  },
  "releases": [
     {
+      "id": "v12.0.1",
+      "date": "2026-12-18",
+      "by": "Daby",
+      "title": "Results that match the recap",
+      "changes": [
+        "Expedition Results now use the Weekly recap's layout and styling: the ranking cards, Record / Guild Avg DPS / Survivability / Power rank tiles, Rounds with each round's key notes under it, Top performers, Most improved and Takeaways, with the week's lessons below. Copy text (Discord) is still there; takeaways are edited in Reports (Edit in Reports).",
+        "The Expedition tab now opens on the newest week. It could get stuck on an older week (Nov 24) that loaded first."
+      ]
+    },
+    {
       "id": "v12.0.0",
       "date": "2026-12-18",
       "by": "Daby",
