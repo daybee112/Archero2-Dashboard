@@ -87,6 +87,7 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 .replist { display: flex; flex-direction: column; }
 .reprow { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
 .reprow > span:last-child { text-align: right; }
+.roundnotes { margin: 4px 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .good { color: var(--good); }
 .lk { color: var(--accent); }
 table.lb.reptable { width: 100%; min-width: 0; table-layout: fixed; }
@@ -2626,7 +2627,13 @@ body.env-staging .envbar { display: block; }
       btns,
       ...(standBox ? [el("h3", { text: R.final ? "Final ranking" : "Ranking so far" }), standBox] : []),
       kpis,
-      el("h3", { text: "Rounds" }), rows(R.rounds.map(r => row(`R${r.n} · ${r.opponent}`, el("span", {}, laneDots(r), "  ", resTxt(r))))),
+      el("h3", { text: "Rounds" }), rows(R.rounds.flatMap(r => {
+        const out = [row(`R${r.n} · ${r.opponent}`, el("span", {}, laneDots(r), "  ", resTxt(r)))];
+        // Expedition tab: the round's key notes under it, as the old weekly results had (per Daby)
+        const wr = emb ? (w.rounds || []).find(x => x.n === r.n) : null;
+        const notes = wr ? (wr.keyNotes && wr.keyNotes.length ? wr.keyNotes : wr.notes ? noteLines(wr.notes) : []).slice(0, 3) : [];
+        if (notes.length) out.push(el("ul", { class: "tips roundnotes" }, ...notes.map(n => el("li", { class: "small", text: n }))));
+        return out; })),
       ...(R.top.length ? [el("h3", { text: "Top performers (avg DPS this week)" }), rows(R.top.map(t => row(anc(t.ign), `${fmtRate(t.avg)} · ${t.n} round${t.n === 1 ? "" : "s"}`)))] : []),
       ...(R.improved.length ? [el("h3", { text: "Most improved (vs their own average)" }), rows(R.improved.map(p => row(p.ign, el("span", { class: "good", text: `▲ ${Math.round(p.gain * 100)}% · ${fmtRate(p.avg)} vs ${fmtRate(p.prior)}` }))))] : []),
       edBtn ? el("div", { class: "row", style: "justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap" }, el("h3", { text: "Takeaways" }), el("span", { class: "noprint" }, edBtn)) : el("h3", { text: "Takeaways" }), tkBox);
