@@ -6,6 +6,25 @@
  },
  "releases": [
     {
+      "id": "v12.0.0",
+      "date": "2026-12-18",
+      "by": "Daby",
+      "title": "Reports and the build card",
+      "changes": [
+        "New Reports tab: seasons, a weekly recap with saved snapshots and an in-game style ranking, player report cards, guild trends by season (avg rank this season, group finish, top 10 damage and tanks), and .xlsx downloads.",
+        "Reports: Sign-ups as a player-by-week grid read from the preset screens. Weeks without the registration lists count everyone as registered except the players an officer lists, and players show a dash for weeks before they joined or after they left.",
+        "Reports: incomplete presets for officers, filterable by what's missing; names open the player's Expedition preset.",
+        "Player details: builds are one card in the in-game Preset layout, with an Expedition preset / Main build switch (Expedition by default). Tap a tile to edit it in place; it saves and logs right away. The Builds tab uses the same card and saves itself.",
+        "Build card: pickers only offer characters, gear, runes and mystlings in the player's inventory, gear tiles show the gear level, and rune tiles show the game's icon at the rune's exact level (Rare up to Legendary+3, plus Mythic for ability and enhancement runes).",
+        "Player details: the officer Edit button is now Edit stats and only edits player stats. The etched lock link only shows when the 3rd etched slot is empty. Selecting a player scrolls to the details reliably.",
+        "New rune reader: each rune symbol is matched against references taken from real inventory and popup screenshots (1,224 of 1,227 test runes right; the rest are flagged for you to pick).",
+        "Mystling star reader: stars are read slot by slot left to right, so empty stars over the art no longer count and dark red stars are no longer missed.",
+        "Inventory: your own inventory saves itself a moment after each change, and the changed box flashes green when saved (red if not). Officers editing someone else's still use Save.",
+        "Expedition is now the tab the dashboard opens on, and the Expedition roster shows your \"you\" badge.",
+        "Rosters: a soft divider after the Player column on the Expedition roster, and a single line under the main roster's headings."
+      ]
+    },
+    {
       "id": "v11.3.0",
       "date": "2026-12-17",
       "by": "Daby",
