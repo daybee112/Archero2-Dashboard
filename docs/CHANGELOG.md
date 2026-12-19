@@ -71,6 +71,7 @@ remove them from this list.
 - **v11.2.1:** same for `dashboard/releases/v11.2.1/` (`index.html`, `changelog.json`, `rune-refs.json`; `rune-refs.jpg` stays in GitHub).
 - **v11.3.0:** same for `dashboard/releases/v11.3.0/` (`index.html`, `changelog.json`).
 - **v12.0.0:** same for `dashboard/releases/v12.0.0/` (`index.html`, `changelog.json`, `build-data.json`, `rune-glyphs.json`, `rune-icons.json`, `rune-icons-flat.json`; images stay in GitHub).
+- **v12.0.1:** same for `dashboard/releases/v12.0.1/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -165,7 +166,30 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.0.0 — 2026-12-18 — live
+### v12.0.1 — 2026-12-18 — live
+- **Type:** patch (per Daby). Branches: `feature/exp-results-recap`, `feature/exp-results-notes` → `staging` →
+  `release/v12.0.1` → `main`. Tried on staging by Daby.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.0.0 (platform version `1797649379-3ecf`); permission rules unchanged.
+- **Headless test before publish:** full suite on `release/v12.0.1`: all suites pass (`run` 66/67, the expected
+  offline-only "no JS errors" check); `weekres` 40/40 with new checks for the recap layout, round key notes, no
+  duplicate report ids, and the week picker staying on the newest week until someone picks one.
+- **Changes:**
+  - Expedition Results drawn by the Weekly recap's renderer (`renderRecap(box, { w, md })`): ranking cards, KPI tiles,
+    Rounds (with up to 3 key notes per round, Expedition only), Top performers, Most improved, Takeaways (edited in
+    Reports via Edit in Reports), then the week's lessons; Copy text (Discord) kept, Print/Rebuild stay in Reports.
+  - Week picker: `expWeekPicked`; until someone picks a week the newest one is shown (weeks arrive a few at a time at
+    load, and the first draw stuck on Nov 24 once the dashboard opened on Expedition).
+- **Platform version:** `1797652695-21cb`
+- **Files** (23; 2 changed):
+  - `index.html` · 749090 bytes · `cf76184c1852e8f41299dac517e138f607fa1e06aa17bce60bd79bcf27973e0b`
+  - `changelog.json` · 47741 bytes · `2b73b4faaf782da656afdd0e4aba17eb4bb153f1d78b8115702b07324335e976`
+  - the other 21 unchanged from v12.0.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Data after publishing:** none needed.
+- **Archive:** GitHub `main`, release branch `release/v12.0.1`.
+
+### v12.0.0 — 2026-12-18
 - **Type:** major (new feature: Reports tab; also the build card, new rune reader and icons). Branches:
   `feature/reports`, `fix/myst-stars`, `feature/inv-autosave`, `fix/exp-roster-divider`, `feature/build-card`,
   `feature/build-card-2`, `feature/rune-reader`, `feature/rune-mythic` → `staging` → `release/v12.0.0` → `main`.
