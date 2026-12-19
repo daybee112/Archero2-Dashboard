@@ -115,6 +115,11 @@ table.signgrid td:first-child { position: sticky; left: 0; z-index: 2; backgroun
 table.signgrid thead th:first-child { z-index: 4; box-shadow: inset -1px 0 0 var(--line); padding-right: 6px; }
 table.signgrid th:nth-child(3), table.signgrid td:nth-child(3) { border-right: 1px solid var(--line); }
 table.signgrid th:nth-child(2), table.signgrid td:nth-child(2) { padding-left: 6px; }
+/* Week by week: one color scale for every week (per Daby, from Tavern's report): 20K and under red, ~60K amber, 120K+ green */
+table.heatgrid td.hc { text-align: center; font-variant-numeric: tabular-nums; font-size: .8rem; }
+table.heatgrid td.hc.nc { color: var(--muted); }
+table.heatgrid th:nth-child(3), table.heatgrid td:nth-child(3) { border-right: 1px solid var(--line); }
+.heatkey { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: middle; margin: 0 3px 0 8px; }
 table.signgrid .locol { background: color-mix(in srgb, var(--muted, #888) 10%, transparent); }
 table.signgrid td.muted { color: var(--muted); }
 svg.linechart { width: 100%; max-width: 640px; height: auto; display: block; overflow: visible; }
@@ -787,6 +792,7 @@ body.env-staging .envbar { display: block; }
       <button type="button" data-rep="recap" aria-pressed="true"><span class="ic" aria-hidden="true">📰</span><span>Weekly recap</span></button>
       <button type="button" data-rep="card" aria-pressed="false"><span class="ic" aria-hidden="true">🪪</span><span>Player cards</span></button>
       <button type="button" data-rep="trends" aria-pressed="false"><span class="ic" aria-hidden="true">📈</span><span>Trends</span></button>
+      <button type="button" data-rep="heat" aria-pressed="false"><span class="ic" aria-hidden="true">🟩</span><span>Week by week</span></button>
       <button type="button" data-rep="signups" aria-pressed="false" hidden><span class="ic" aria-hidden="true">📝</span><span>Sign-ups</span></button>
       <button type="button" data-rep="presets" aria-pressed="false" hidden><span class="ic" aria-hidden="true">🧩</span><span>Presets</span></button>
     </div>
@@ -2529,7 +2535,7 @@ body.env-staging .envbar { display: block; }
     }
     if ((repSub === "presets" || repSub === "signups") && !isEditor) repSub = "recap";
     const box = $("rep-body"); box.replaceChildren();
-    try { ({ presets: renderPresetsReport, card: renderPlayerCard, trends: renderTrends, signups: renderSignups }[repSub] || renderRecap)(box); }
+    try { ({ presets: renderPresetsReport, card: renderPlayerCard, trends: renderTrends, signups: renderSignups, heat: renderHeatmap }[repSub] || renderRecap)(box); }
     catch (e) { box.replaceChildren(el("p", { class: "small err", text: "Couldn't show this report: " + (e && e.message || e) })); console.error(e); }
   }
   // short option text so every week fits on one line in the phone's picker: "Dec 15 · S5 week 11"
@@ -2966,6 +2972,66 @@ body.env-staging .envbar { display: block; }
   }
 
   // ----- sign-ups (officers only): one row per player, one column per week (per Daby's mockup, 2026-12-18) -----
+  // ----- Week by week (v12.1, per Daby): each player's DPS for each week on one fixed color scale, so a number is the
+  // same color every week and a player's trajectory shows at a glance. Same counting rules as the DPS averages.
+  let repHeatSeason = null;
+  const HEAT = { lo: 20000, mid: 60000, hi: 120000 };
+  function heatColor(v) {   // red → amber → green on a log scale, see-through so text reads in light and dark themes
+    const t = Math.max(0, Math.min(1, Math.log(v / HEAT.lo) / Math.log(HEAT.hi / HEAT.lo)));
+    return `hsla(${Math.round(t * 120)}, 65%, 45%, 0.38)`;
+  }
+  function heatRows(cols) {
+    const ws = new Set(cols.map(w => w.id));
+    return allMembers().filter(m => (m.status || "active") === "active").map(m => {
+      const ms = playerMatches(m.ign).filter(x => ws.has(x.week));
+      const cells = cols.map(w => { const wk = ms.filter(x => x.week === w.id), c = wk.filter(x => x.counts);
+        if (!wk.length) return null;
+        if (!c.length) return { played: wk.length, v: null };
+        return { v: c.reduce((a, x) => a + x.dps, 0) / c.length, n: c.length, played: wk.length }; });
+      const vals = ms.filter(x => x.counts).map(x => x.dps);
+      if (!vals.length) return null;
+      const wv = cells.filter(c => c && c.v != null).map(c => c.v);
+      let trend = null;   // the last two weeks played vs the weeks before them (needs 3+ weeks)
+      if (wv.length >= 3) { const late = (wv[wv.length - 1] + wv[wv.length - 2]) / 2, early = wv.slice(0, -2).reduce((a, x) => a + x, 0) / (wv.length - 2); const ch = late / early - 1; trend = { ch, sym: ch > 0.1 ? "▲" : ch < -0.1 ? "▼" : "●" }; }
+      return { m, cells, avg: vals.reduce((a, x) => a + x, 0) / vals.length, n: vals.length, trend };
+    }).filter(Boolean).sort((a, z) => z.avg - a.avg);
+  }
+  function renderHeatmap(box) {
+    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Week by week" }), el("span", { class: "small muted", text: "DPS per week · live" })));
+    const seasons = seasonIds();
+    if (!seasons.length) { box.append(el("p", { class: "small muted", text: "No weeks yet." })); return; }
+    if (repHeatSeason !== "all" && !seasons.includes(repHeatSeason)) repHeatSeason = seasons[0];
+    const allT = repHeatSeason === "all", scopeTxt = allT ? "All time" : `Season ${repHeatSeason}`;
+    const pick = el("select", { id: "rep-heatseason", "aria-label": "Season" }, ...seasons.map(n => el("option", { value: String(n), text: `Season ${n}` })), el("option", { value: "all", text: "All time" }));
+    pick.value = String(repHeatSeason); pick.addEventListener("change", () => { repHeatSeason = pick.value === "all" ? "all" : +pick.value; renderReports(); });
+    const cols = [...allWeeks()].reverse().filter(w => (allT || seasonOf(w.id).season === repHeatSeason) && (w.rounds || []).some(r => (r.stats || []).length));   // oldest first, weeks with results
+    box.append(el("div", { class: "field noprint", style: "max-width:220px" }, el("label", { for: "rep-heatseason", text: "Season" }), pick));
+    if (!cols.length) { box.append(el("p", { class: "small muted", text: `No results yet for ${scopeTxt}.` })); return; }
+    const rows = heatRows(cols), k = (v) => fmtRate(v).replace("/s", "");
+    const cellTitle = (r, w, c) => !c ? `${wkDate(w.id)}: not deployed` : c.v == null ? `${wkDate(w.id)}: played ${c.played} round${c.played === 1 ? "" : "s"}, none counted (partial stats, left out, or off-set)`
+      : `${wkDate(w.id)}: ${fmtRate(c.v)} average over ${c.n} counted round${c.n === 1 ? "" : "s"}`;
+    const spec = () => ({ title: `Week by week · ${scopeTxt}`, subtitle: "Average DPS per week · same color scale every week", w: Math.max(640, 330 + cols.length * 64),
+      sections: [{ table: { columns: [{ label: "Player", w: 1.6 }, { label: "Avg" }, { label: "Trend" }, ...cols.map(w => ({ label: wkDate(w.id) }))],
+        rows: rows.map(r => [r.m.ign, k(r.avg), r.trend ? r.trend.sym : "", ...r.cells.map(c => !c ? "" : c.v == null ? { text: "–", color: "muted" } : { text: k(c.v), color: c.v >= HEAT.hi ? "good" : c.v <= HEAT.lo ? "bad" : null })]) } },
+        { text: "DPS = damage ÷ seconds survived, averaged over the week's counted rounds. Blank = not deployed · – = played, not counted. Trend = last two weeks vs the weeks before (▲ up 10%+, ▼ down 10%+)." }] });
+    const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
+    xlsxBtn.addEventListener("click", () => saveFile(`archacademy-week-by-week-${allT ? "all-time" : "season-" + repHeatSeason}.xlsx`, makeXlsx([
+      { name: "Week by week", rows: [["Player", "Average DPS", "Counted rounds", "Trend", ...cols.map(w => wkDate(w.id))],
+        ...rows.map(r => [r.m.ign, Math.round(r.avg), r.n, r.trend ? `${r.trend.ch >= 0 ? "+" : ""}${Math.round(r.trend.ch * 100)}%` : "", ...r.cells.map(c => !c ? "" : c.v == null ? "not counted" : Math.round(c.v))])] }]), xlsxBtn));
+    const tb = el("tbody");
+    for (const r of rows) tb.append(el("tr", {}, el("td", {}, el("b", { text: r.m.ign })),
+      el("td", { class: "hc", title: `${r.n} counted round${r.n === 1 ? "" : "s"} in ${scopeTxt.toLowerCase()}`, text: k(r.avg) }),
+      el("td", { class: "hc" + (r.trend ? (r.trend.sym === "▲" ? " good" : r.trend.sym === "▼" ? " err" : "") : ""), title: r.trend ? `Last two weeks vs before: ${r.trend.ch >= 0 ? "+" : ""}${Math.round(r.trend.ch * 100)}%` : "Needs 3 weeks", text: r.trend ? r.trend.sym : "" }),
+      ...r.cells.map((c, i) => el("td", { class: "hc" + (c && c.v == null ? " nc" : ""), title: cellTitle(r, cols[i], c), style: c && c.v != null ? `background:${heatColor(Math.round(c.v / 1000) * 1000)}` : "", text: !c ? "" : c.v == null ? "–" : k(c.v) }))));
+    const key = el("p", { class: "small muted", style: "margin:0" }, "Same colors every week:", el("span", { class: "heatkey", style: `background:${heatColor(HEAT.lo)}` }), "20K or less",
+      el("span", { class: "heatkey", style: `background:${heatColor(HEAT.mid)}` }), "60K", el("span", { class: "heatkey", style: `background:${heatColor(HEAT.hi)}` }), "120K+ · blank = not deployed · – = played, not counted");
+    box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn), key,
+      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid heatgrid", id: "rep-heat-table", style: `min-width:${200 + cols.length * 44}px` },
+        el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:44px" }), el("col", { style: "width:38px" }), ...cols.map(() => el("col"))),
+        el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { text: "Avg", title: `Average DPS over ${scopeTxt.toLowerCase()}'s counted rounds` }), el("th", { text: "Trend" }), ...cols.map(w => el("th", { title: seasonLabel(w.id), text: wkDate(w.id) })))), tb)),
+      el("p", { class: "small muted", text: "DPS = damage ÷ seconds survived, averaged over each week's counted rounds (the same rounds the DPS averages use). Sorted by average. Trend compares the last two weeks played with the weeks before (▲ up 10% or more, ▼ down 10% or more)." }));
+    const gw = $("rep-heat-table").parentElement; gw.addEventListener("scroll", () => syncRosterHead(), { passive: true });
+  }
   let repSignSeason = null;
   function renderSignups(box) {
     box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Sign-ups" }), el("span", { class: "small muted", text: "Officers only · live" })));
