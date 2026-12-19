@@ -14,19 +14,19 @@ async def main():
         for vw,name in [((1280,900),"desk"),((390,844),"phone")]:
             ctx = await b.new_context(viewport={"width": vw[0], "height": vw[1]}); await ctx.add_init_script("window.__firstVisit = true;" + open(_os.path.join(HERE, "mock.js")).read())
             pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
-            # first visit with a plain link: opens on Help with a welcome line; later plain visits open on the Roster
+            # first visit with a plain link: opens on Help with a welcome line; later plain visits open on the Expedition tab (Dec 18)
             await pg.goto("http://127.0.0.1:8774/index.html"); await pg.wait_for_timeout(1500)
             check(f"{name}: first visit opens on Help", not await pg.is_hidden("#view-help") and await pg.is_hidden("#view-roster") and pg.url.endswith("#help"))
-            check(f"{name}: welcome line", "Next time, the dashboard opens on the Roster." in await pg.inner_text("#help-welcome"))
+            check(f"{name}: welcome line", "Next time, the dashboard opens on the Expedition tab." in await pg.inner_text("#help-welcome"))
             await pg.goto("http://127.0.0.1:8774/index.html"); await pg.wait_for_timeout(1200)
-            check(f"{name}: second visit opens on the Roster, no welcome", not await pg.is_hidden("#view-roster") and await pg.locator("#help-welcome").count() == 0)
+            check(f"{name}: second visit opens on the Expedition tab, no welcome", not await pg.is_hidden("#view-expedition") and await pg.locator("#help-welcome").count() == 0)
             await ctx.close()
             # Claude phone app: browser storage is empty on every visit, but the database remembers this person saw Help
             ctx = await b.new_context(viewport={"width": vw[0], "height": vw[1]})
             await ctx.add_init_script("window.__firstVisit = true; window.__preseed = {'data/users/u-officer/prefs': {helpSeen: true}};" + open(_os.path.join(HERE, "mock.js")).read())
             pg = await ctx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
             await pg.goto("http://127.0.0.1:8774/index.html"); await pg.wait_for_timeout(1500)
-            check(f"{name}: storage wiped but seen in the database: opens on the Roster", not await pg.is_hidden("#view-roster") and await pg.locator("#help-welcome").count() == 0 and not pg.url.endswith("#help"))
+            check(f"{name}: storage wiped but seen in the database: opens on the Expedition tab", not await pg.is_hidden("#view-expedition") and await pg.locator("#help-welcome").count() == 0 and not pg.url.endswith("#help"))
             await ctx.close()
             # first visit with a plain link saves it to the database too
             ctx = await b.new_context(viewport={"width": vw[0], "height": vw[1]}); await ctx.add_init_script("window.__firstVisit = true;" + open(_os.path.join(HERE, "mock.js")).read())

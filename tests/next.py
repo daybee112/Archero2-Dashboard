@@ -19,7 +19,7 @@ async def main():
         oc = await b.new_context(viewport={"width": 1280, "height": 900}); await oc.add_init_script("window.__seedRoadmap = true;" + MOCK)
         pg = await oc.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto("http://127.0.0.1:8787/index.html#next"); await pg.wait_for_timeout(5000)
-        check("What's next is the last tab, after Help", await pg.eval_on_selector_all("nav.tabs a", "a=>a.map(x=>x.innerText)") == ["Inventory", "Builds", "Roster", "Expedition", "Training Ground", "Help", "What's next"])
+        check("What's next is the last tab, after Help", await pg.eval_on_selector_all("nav.tabs a", "a=>a.map(x=>x.innerText)") == ["Inventory", "Builds", "Roster", "Expedition", "Reports", "Training Ground", "Help", "What's next"])
         check("sub-tabs: Upcoming features, Ideas & bug reports", await pg.eval_on_selector_all("#next-sub button", "b=>b.map(x=>x.innerText)") == ["Upcoming features", "Ideas & bug reports"])
         t0 = await pg.inner_text("#next-upcoming")
         check("plain names, no Engine A/B; roles idea listed", "Engine" not in t0 and "Build advisor: the best build for each character" in t0 and "Expedition lineup planner: who goes in which lane" in t0 and "Roles with different permissions" in t0)

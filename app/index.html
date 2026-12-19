@@ -80,6 +80,60 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 .guildgrid .gcell { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
 .guildgrid .gname { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .guildgrid .gpow { flex: none; }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 700px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kpi { background: var(--surface2, rgba(127,127,127,.08)); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kpi b { font-size: 1.15rem; }
+.replist { display: flex; flex-direction: column; }
+.reprow { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.reprow > span:last-child { text-align: right; }
+.good { color: var(--good); }
+.lk { color: var(--accent); }
+table.lb.reptable { width: 100%; min-width: 0; table-layout: fixed; }
+.reptable col.pcol { width: 34%; }
+table.lb.reptable td, table.lb.reptable th { text-align: center; white-space: normal; overflow-wrap: anywhere; padding-left: 2px; padding-right: 2px; }
+table.lb.reptable th { overflow-wrap: normal; word-break: normal; font-size: .72rem; vertical-align: bottom; }
+table.lb.reptable td:first-child, table.lb.reptable th:first-child { text-align: left; }
+.reptable td.good, .reptable td.err { font-weight: 700; font-size: inherit; }
+table.lb.reptable tr.detrow td { text-align: left; font-size: .8rem; color: var(--muted); padding-top: 0; padding-bottom: 8px; }
+.reptable tr:not(.detrow) td { border-bottom: 0; }
+.printonly { display: none; }
+.fchip { cursor: pointer; background: transparent; color: var(--ink); font: inherit; font-size: .75rem; font-weight: 700; }
+.fchip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#rep-week { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; text-overflow: ellipsis; }
+.field:has(#rep-week) { min-width: 0; }
+.partial { background: color-mix(in srgb, var(--accent, #d4a64a) 14%, transparent); border-left: 3px solid var(--accent, #d4a64a); padding: 6px 10px; border-radius: 6px; }
+table.signgrid td.assumed { opacity: .55; }
+table.signgrid td:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .82rem; text-align: left; }
+/* Player column: body cells are sticky; the Player heading is moved with a transform instead (syncRosterHead), since
+   iPhone Safari drops a sticky heading cell that's also being shifted down under the top bar */
+table.signgrid td { position: relative; z-index: 0; }
+table.signgrid thead { position: relative; z-index: 5; }
+table.signgrid thead th { position: relative; z-index: 3; background: var(--surface); }
+table.signgrid td:first-child { position: sticky; left: 0; z-index: 2; background-color: var(--surface); box-shadow: inset -1px 0 0 var(--line); padding-right: 6px; }
+table.signgrid thead th:first-child { z-index: 4; box-shadow: inset -1px 0 0 var(--line); padding-right: 6px; }
+table.signgrid th:nth-child(3), table.signgrid td:nth-child(3) { border-right: 1px solid var(--line); }
+table.signgrid th:nth-child(2), table.signgrid td:nth-child(2) { padding-left: 6px; }
+table.signgrid .locol { background: color-mix(in srgb, var(--muted, #888) 10%, transparent); }
+table.signgrid td.muted { color: var(--muted); }
+svg.linechart { width: 100%; max-width: 640px; height: auto; display: block; overflow: visible; }
+.standings { display: flex; flex-direction: column; gap: 6px; }
+.stand { display: flex; align-items: stretch; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.stand .splace { flex: none; width: 56px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.15rem; color: #fff; background: #7b8496; }
+.stand.p1 .splace { background: #e0a220; } .stand.p2 .splace { background: #4f6fd6; } .stand.p3 .splace { background: #b2553c; }
+.stand.p1 { background: color-mix(in srgb, #f5d35b 22%, transparent); } .stand.p2 { background: color-mix(in srgb, #8aa4f0 18%, transparent); } .stand.p3 { background: color-mix(in srgb, #e9a6a0 18%, transparent); }
+.stand.us { border-color: var(--accent); border-width: 2px; }
+.stand .sbody { padding: 8px 10px; min-width: 0; }
+.stand .sname { font-weight: 800; font-size: 1.02rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stand .sstats { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .85rem; color: var(--muted); }
+.stand .sstats b { color: var(--ink); }
+@media print {
+  html.print-report body * { visibility: hidden; }
+  html.print-report #rep-body, html.print-report #rep-body * { visibility: visible; }
+  html.print-report #rep-body { position: absolute; left: 0; top: 0; width: 100%; }
+  html.print-report .noprint { display: none !important; }
+  html.print-report .printonly { display: block; }
+}
 .subtiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .subtiles button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; text-align: center; }
@@ -128,6 +182,40 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 .fit small { font-size: .8rem; color: var(--muted); font-family: var(--body); }
 .chars { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 560px) { .chars { grid-template-columns: 1fr; } }
+.bcard { display: grid; gap: 8px; }
+#mp-buildcard { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+.btop { display: grid; gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.btop > .btile { justify-content: flex-start; }
+.btop .btile .bk { white-space: nowrap; text-transform: none; letter-spacing: 0; font-size: .72rem; margin-bottom: 2px; }
+.btile { border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: var(--surface); color: var(--text); font: inherit; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; transition: border-color .9s, box-shadow .9s, background-color .9s; }
+button.btile { cursor: pointer; } button.btile:hover { border-color: var(--accent); }
+.btile .bk { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.btile .bv { font-weight: 700; font-size: .85rem; line-height: 1.15; overflow-wrap: anywhere; }
+.btile .bs { font-size: .72rem; color: var(--muted); }
+.btile.deployed { border-color: var(--accent); }
+.btile.empty { border-style: dashed; color: var(--muted); }
+.btile.editing { border: 1px solid var(--accent); gap: 4px; align-items: stretch; }
+.btile.editing select { width: 100%; min-width: 0; font-size: .8rem; }
+.btile.saved { border-color: var(--good) !important; box-shadow: 0 0 0 1px var(--good); background-color: color-mix(in srgb, var(--good) 10%, transparent); transition: none; }
+.bsec { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-top: 4px; }
+.bgear2 { display: grid; gap: 6px; grid-template-columns: 1fr 1fr; }
+.bgcol, .brcol { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.bgear { flex-direction: row; justify-content: flex-start; gap: 6px; text-align: left; border-width: 2px; }
+.bgear .bi { font-size: 1.1rem; } .bgear .bgt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.bgear { position: relative; } .blvb { position: absolute; top: 3px; right: 5px; font-size: .68rem; font-weight: 700; color: var(--text); }
+.blvb.none { color: var(--muted); font-weight: 400; }
+.blv { display: flex; align-items: center; gap: 6px; } .blv input { width: 70px; min-width: 0; }
+.ricon { display: block; flex: none; background-image: url(rune-icons-flat.jpg); background-repeat: no-repeat; border-radius: 6px; }
+.ricon.lv { background-image: url(rune-icons.webp); border-radius: 0; }
+.brune { gap: 3px; flex-direction: column; align-items: center; text-align: center; }
+.brune .bv { line-height: 1.15; }
+.brunes { display: grid; gap: 6px; grid-template-columns: 1fr 1.15fr 1fr; align-items: start; }
+.brcol .bct { text-align: center; margin-top: 2px; font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.brune { min-height: 34px; padding: 4px; border-width: 2px; } .brune .bv { font-size: .72rem; font-weight: 600; }
+.brune.ci, .brune.di, .brune.hx { border-radius: 10px; }
+.brune.locked { border-style: dashed; color: var(--muted); }
+.bpill { flex-direction: row; border-radius: 999px; padding: 3px 12px; } .bpill .bv { font-size: .8rem; }
+.q-chaotic { border-color: #d4537e; } .q-mythic { border-color: #e24b4a; } .q-legendary { border-color: #ef9f27; } .q-epic { border-color: #9b6ee0; } .q-godforge { border-color: #2bb7a8; } .q-low { border-color: var(--line); }
 .charcard { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: grid; gap: 2px; }
 .charcard .role { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
 .charcard .nm { font-weight: 700; font-size: 1.05rem; }
@@ -185,6 +273,11 @@ table.lb td.num, table.lb th.num { text-align: right; font-variant-numeric: tabu
 table.lb tr.oppplayer[aria-selected="true"] td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .err { color: var(--bad); font-size: .9rem; }
 .ok-msg { color: var(--good); font-size: .9rem; }
+/* inventory autosave: the changed field's own box flashes green once it's saved (red and stays if it couldn't save);
+   only colors change, so nothing on the row moves */
+.pick, #view-inventory select, #ign { transition: border-color .9s, box-shadow .9s, background-color .9s; }
+.pick.saved, #view-inventory select.saved, #ign.saved { border-color: var(--good) !important; box-shadow: 0 0 0 1px var(--good); background-color: color-mix(in srgb, var(--good) 10%, transparent); transition: none; }
+.pick.savefail, #view-inventory select.savefail, #ign.savefail { border-color: var(--bad) !important; box-shadow: 0 0 0 1px var(--bad); }
 .hintbox { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; }
 .upl { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 6px; }
 .vcard { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; }
@@ -332,15 +425,16 @@ tr.rrow:hover td, tr.rrow.sel td { background: color-mix(in srgb, var(--accent) 
 #roster-table td, #roster-table th { padding-left: 5px; padding-right: 5px; }
 #roster-wrap { overflow-x: auto; }
 #roster-table thead { position: relative; z-index: 2; will-change: transform; }
-#roster-table th { white-space: nowrap; line-height: 1.25; vertical-align: bottom; z-index: 2; background: var(--surface); padding: 10px 8px 8px; box-shadow: inset 0 -1px 0 var(--line); }
+#roster-table th { white-space: nowrap; line-height: 1.25; vertical-align: bottom; z-index: 2; background: var(--surface); padding: 10px 8px 8px; box-shadow: inset 0 -1px 0 var(--line); border-bottom: 0; }   /* the shadow is the heading's line (it survives the pinned heading); the table's own border doubled it */
 #roster-table th .sortbtn { text-align: inherit; }
 #roster-table td { white-space: nowrap; }
 #roster-table td:nth-child(4) { white-space: normal; min-width: 110px; max-width: 150px; }   /* character + resonances may wrap */
 #roster-table th:first-child, #roster-table td:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; box-shadow: inset -1px 0 0 var(--line); }
+#players-table th:first-child, #players-table td:first-child { box-shadow: inset -1px 0 0 var(--line); }   /* same soft line after Player as the main roster */
 #roster-table th:first-child { z-index: 3; background: var(--surface); box-shadow: inset -1px 0 0 var(--line), inset 0 -1px 0 var(--line); }
 #roster-float { position: fixed; z-index: 19; overflow: hidden; background: var(--surface); box-shadow: 0 4px 8px -6px rgba(0,0,0,.35); }
 #roster-float table { position: absolute; top: 0; left: 0; min-width: 0; border-collapse: collapse; font-size: .88rem; table-layout: fixed; }
-#roster-float th { background: var(--surface); white-space: nowrap; line-height: 1.25; vertical-align: bottom; padding: 10px 5px 8px; box-shadow: inset 0 -1px 0 var(--line); box-sizing: border-box; position: static; transform: none !important; }
+#roster-float th { background: var(--surface); white-space: nowrap; line-height: 1.25; vertical-align: bottom; padding: 10px 5px 8px; box-shadow: inset 0 -1px 0 var(--line); box-sizing: border-box; border-bottom: 0; position: static; transform: none !important; }
 #roster-float-corner th { box-shadow: inset -1px 0 0 var(--line), inset 0 -1px 0 var(--line); }
 #roster-float th .sortbtn { text-align: inherit; }
 tr.rrow:hover td:first-child, tr.rrow.sel td:first-child { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
@@ -369,6 +463,7 @@ body.env-staging .envbar { display: block; }
     <a href="#builds" id="tab-builds">Builds</a>
     <a href="#roster" id="tab-roster">Roster</a>
     <a href="#expedition" id="tab-expedition">Expedition</a>
+    <a href="#reports" id="tab-reports">Reports</a>
     <a href="#training" id="tab-training">Training Ground</a>
     <a href="#help" id="tab-help">Help</a>
     <a href="#next" id="tab-next">What's next</a>
@@ -390,7 +485,7 @@ body.env-staging .envbar { display: block; }
           <input type="text" id="ign" maxlength="40" placeholder="e.g. daybee">
         </div>
         <div class="row">
-          <button type="button" class="btn" id="btn-save-inv">Save</button>
+          <button type="button" class="btn" id="btn-save-inv" hidden>Save</button>
           <button type="button" class="btn ghost" id="btn-example">Load example</button>
           <button type="button" class="btn ghost" id="btn-clear">Clear inventory</button>
         </div>
@@ -402,7 +497,7 @@ body.env-staging .envbar { display: block; }
           <button type="button" class="btn ghost" id="inv-confirm-no">Cancel</button>
         </div>
       </div>
-      <p class="small muted" style="margin:0">Everything you own, entered once. Your builds are made from it. The whole guild can see your inventory (only you and officers can change it); your builds stay private. <span id="save-msg-inv"></span></p>
+      <p class="small muted" style="margin:0">Everything you own, entered once. Your builds are made from it. Changes save automatically. The whole guild can see your inventory (only you and officers can change it); your builds stay private. <span id="save-msg-inv"></span></p>
     </div>
 
     <details class="inv" open>
@@ -436,7 +531,7 @@ body.env-staging .envbar { display: block; }
     <details class="inv">
       <summary>Mystlings <span class="small muted" id="sum-myst"></span></summary>
       <div class="body">
-        <p class="small muted" style="margin:0">Stars for each mystling you own (0 to 25). Each star color holds 5 stars, in this order: yellow (★1–5), teal (★6–10), red (★11–15), purple/pink/blue fade (★16–20), dark red (★21–25). The skill levels up at ★4, ★9, ★14, ★19 and ★24.</p>
+        <p class="small muted" style="margin:0">Stars for each mystling you own (0 to 25). Each star color holds 5 stars, in this order: teal (★1–5), yellow (★6–10), red (★11–15), pink-to-blue fade (★16–20), dark red (★21–25). The skill levels up at ★4, ★9, ★14, ★19 and ★24.</p>
         <div class="chargrid" id="inv-myst"></div>
       </div>
     </details>
@@ -450,13 +545,13 @@ body.env-staging .envbar { display: block; }
         <h2>My builds</h2>
         <div class="row">
           <button type="button" class="btn ghost" id="btn-new-build">New custom build</button>
-          <button type="button" class="btn" id="btn-save-builds">Save</button>
+          <button type="button" class="btn" id="btn-save-builds" hidden>Save</button>
         </div>
       </div>
       <div class="buildtabs" id="build-list" role="group" aria-label="Your builds"></div>
       <div class="row" id="build-meta"></div>
       </div>
-      <p class="small muted" style="margin:0">Pick from what's in your Inventory. Main build is what Training Ground uses; Expedition preset is your Guild Expedition loadout. <span id="save-msg-builds"></span></p>
+      <p class="small muted" style="margin:0">Main build is what Training Ground uses; Expedition preset is your Guild Expedition loadout. Tap anything to change it; it saves right away, and the lists show what's in your Inventory. <span id="save-msg-builds"></span></p>
       <div id="ed-builds"></div>
       <div id="build-check"></div>
     </div>
@@ -685,6 +780,18 @@ body.env-staging .envbar { display: block; }
   </section>
 
   <!-- ================= CHANGES ================= -->
+  <!-- ================= REPORTS (v12.0.0) ================= -->
+  <section id="view-reports" class="stack" hidden>
+    <div class="subtiles noprint" role="group" aria-label="Report" id="rep-sub">
+      <button type="button" data-rep="recap" aria-pressed="true"><span class="ic" aria-hidden="true">📰</span><span>Weekly recap</span></button>
+      <button type="button" data-rep="card" aria-pressed="false"><span class="ic" aria-hidden="true">🪪</span><span>Player cards</span></button>
+      <button type="button" data-rep="trends" aria-pressed="false"><span class="ic" aria-hidden="true">📈</span><span>Trends</span></button>
+      <button type="button" data-rep="signups" aria-pressed="false" hidden><span class="ic" aria-hidden="true">📝</span><span>Sign-ups</span></button>
+      <button type="button" data-rep="presets" aria-pressed="false" hidden><span class="ic" aria-hidden="true">🧩</span><span>Presets</span></button>
+    </div>
+    <div class="panel stack" id="rep-body"></div>
+  </section>
+
   <section id="view-next" class="stack" hidden>
     <div class="row"><div class="seg" role="group" aria-label="What's next section" id="next-sub">
       <button type="button" data-sub="upcoming" aria-pressed="true">Upcoming features</button>
@@ -709,6 +816,7 @@ body.env-staging .envbar { display: block; }
         <li><b>Inventory and Builds:</b> your items and saved builds, plus build suggestions. The whole guild can see your inventory, but only you and officers can change it. Your builds stay private, except the Expedition preset.</li>
         <li><b>Roster:</b> every member's power, gear, artifacts and Expedition damage, whether they've linked their account, and a link to their inventory.</li>
         <li><b>Expedition:</b> each round's lineup, the plan, results, the week's results, and your damage history (under <b>Roster</b>).</li>
+        <li><b>Reports:</b> the <b>Weekly recap</b> for any week (record, damage, survivability, top performers, most improved and takeaways), ready to post as an image or download as a spreadsheet. It's saved once a week is complete, so everyone sees the same version. <b>Player cards</b>: one player's damage and survivability (time alive, damage taken and healing per second, sustain, trade ratio) next to the guild median, round by round. <b>Trends</b>: the season week by week, with the top 10. Officers also get <b>Sign-ups</b> (who registered each week, from the preset screens) and <b>Presets</b> (who's missing what in their Expedition preset).</li>
         <li><b>Training Ground:</b> test a build on the Training Dummy and post your score.</li>
         <li><b>What's next:</b> what's being worked on and planned, plus a place to send ideas and report bugs.</li>
         <li><b>Version number</b> (top right): tap it for the <b>Change log</b> (what's new in the dashboard) and the <b>Activity log</b> (who changed shared data).</li>
@@ -773,7 +881,7 @@ body.env-staging .envbar { display: block; }
       <details>
         <summary><b>Common tasks</b></summary>
         <div class="help-body">
-          <p><b>Update your Expedition preset.</b> Change it on the Builds tab and save, or use <b>Edit my builds</b> in your Roster profile, where you can also fill it from screenshots (your preset screen, plus a second after swiping the gear row). Your main build is there too: pick Main build and use your profile's Gear and Runes tabs. The Builds tab and your profile stay in sync, and whichever you changed last wins. Do this whenever you change your in-game preset, since officers plan lanes from it.</p>
+          <p><b>Update your Expedition preset.</b> Change it on the Builds tab, or on the Builds card in your Roster profile: tap anything to change it, and it saves right away. The card can also fill it from screenshots (your preset screen, plus a second after swiping the gear row). Your main build is there too: pick Main build and use your profile's Gear and Runes tabs. The Builds tab and your profile stay in sync, and whichever you changed last wins. Do this whenever you change your in-game preset, since officers plan lanes from it.</p>
           <p><b>Check how you did in Expedition.</b> Go to Expedition, then Roster, and tap your name. You'll see your damage, seconds survived and DPS for every round, plus your average over your last 6 rounds using your current build preset. <b>← Back</b> at the top returns to the roster.</p>
           <p><b>Read the plan for a round.</b> Go to Expedition, then Rounds, and pick the round. The <b>Message to the officers</b> at the top explains the lineup. Tap <b>Show the full message</b> if it's cut off.</p>
           <p><b>Share something on Discord.</b> Look for the <b>Copy as image</b> buttons on the lineup, round results, officer message, player history, the Expedition roster table and the main Roster. The picture goes to your clipboard, ready to paste. If your browser blocks that, a preview opens with a <b>Download</b> button instead. On the officer message, <b>Copy text</b> copies it with its Discord formatting.</p>
@@ -827,7 +935,7 @@ body.env-staging .envbar { display: block; }
       <details>
         <summary><b>FAQ</b></summary>
         <div class="help-body">
-          <p><b>My info on the Roster is wrong. How do I fix it?</b> Update your Expedition preset on the Builds tab or with <b>Edit my builds</b> on your profile (your main build is there too). For anything else, like rank or power, ping an officer.</p>
+          <p><b>My info on the Roster is wrong. How do I fix it?</b> Update your Expedition preset on the Builds tab or on the Builds card in your profile (your main build is there too). For anything else, like rank or power, ping an officer.</p>
           <p><b>I saved my preset but the Roster didn't change.</b> Check that you linked the right profile with <b>This is me</b>. If it's still off, refresh the page, then ping an officer.</p>
           <p><b>Who can see my inventory?</b> Everyone in the guild, so officers can plan with real data. Only you and officers can change it, and your builds stay private (except your Expedition preset).</p>
           <p><b>Why wasn't I deployed this round?</b> Lanes are picked mainly by gear set and your DPS average from recent rounds, then artifacts. Players on Mythic gear or with empty preset slots usually sit out. Strong rounds and a complete preset move you up.</p>
@@ -932,7 +1040,7 @@ body.env-staging .envbar { display: block; }
   };
 
   // ================= tabs =================
-  const VIEWS = ["inventory", "builds", "training", "roster", "expedition", "changes", "help", "next"];
+  const VIEWS = ["inventory", "builds", "training", "roster", "expedition", "reports", "changes", "help", "next"];
   function showView(cur) {
     if (!VIEWS.includes(cur)) cur = "roster";
     if (cur !== "inventory" && invView) exitInventoryView();
@@ -943,12 +1051,12 @@ body.env-staging .envbar { display: block; }
     }
     $("example-banner").classList.toggle("offtab", !["inventory", "builds", "training"].includes(cur));   // example notice only where it matters
     try { if (dockState) setTimeout(dockSync, 0); } catch { /* before the dock is set up */ }
-    if (D) { if (cur === "builds") renderBuildsTab(); if (cur === "training") refreshTgSource(); if (cur === "roster") renderRoster(); if (cur === "expedition") renderExpedition(); if (cur === "next") renderNext(); }
+    if (D) { if (cur === "builds") renderBuildsTab(); if (cur === "training") refreshTgSource(); if (cur === "roster") renderRoster(); if (cur === "expedition") renderExpedition(); if (cur === "reports") renderReports(); if (cur === "next") renderNext(); }
   }
   // The changelog view's links are #changelog (Change log tab) and #activity (Activity log tab); the old #changes still works.
   const hashOf = (v) => v === "changes" ? "changelog" : v;
   function route() {
-    const h = (location.hash || "#roster").slice(1);
+    const h = (location.hash || "#expedition").slice(1);
     if (h === "activity" || h === "changelog" || h === "changes") { showView("changes"); showChangesSub(h === "activity" ? "activity" : "log", true); return; }
     showView(h);
   }
@@ -969,7 +1077,7 @@ body.env-staging .envbar { display: block; }
   for (const b of $("changes-sub").querySelectorAll("button")) b.addEventListener("click", () => showChangesSub(b.dataset.sub));
   for (const a of document.querySelectorAll("#view-help [data-go]")) a.addEventListener("click", (e) => { e.preventDefault(); goTo(a.dataset.go); });
   // First visit (per Daby, v9.x): a plain link with no tab in it opens on Help with a welcome line; every later visit opens
-  // on the Roster. Remembered per person in the database (data/users/<id>/prefs), plus this browser as a shortcut: the
+  // on the Expedition tab (was the Roster until Dec 18). Remembered per person in the database (data/users/<id>/prefs), plus this browser as a shortcut: the
   // Claude phone app doesn't keep browser storage between visits, so storage alone made Help open almost every time.
   // Until we know who's signed in the page shows the Roster; if we can't tell (not signed in, no database), it stays there.
   // A first visit straight to a tab (e.g. #expedition) is left alone, with a small hint on the Roster.
@@ -988,7 +1096,7 @@ body.env-staging .envbar { display: block; }
       markHelpSeen();
       try { history.replaceState(null, "", "#help"); } catch {}
       const hello = document.createElement("div"); hello.className = "banner info small"; hello.id = "help-welcome";
-      hello.textContent = "Welcome! 👋 Start with the 5-minute quick start below. Next time, the dashboard opens on the Roster.";
+      hello.textContent = "Welcome! 👋 Start with the 5-minute quick start below. Next time, the dashboard opens on the Expedition tab.";
       $("view-help").prepend(hello); route();
       return;
     }
@@ -1468,16 +1576,22 @@ body.env-staging .envbar { display: block; }
       meta.append(el("label", { class: "edfield", for: "build-name", style: "flex:1;min-width:200px" }, el("span", { text: "Build name" }), name), del);
     }
   }
+  // Same card as player details (per Daby, Dec 18): tap a tile to change it, pickers list your inventory, every change saves.
   function renderBuildsTab() {
     if (!D) return;
     renderBuildList();
-    const b = selectedBuild();
-    edBuilds = makeEditor($("ed-builds"), true, "eb", (nb) => {
-      const i = builds.findIndex(x => x.id === nb.id); if (i >= 0) builds[i] = nb;
-      markDirty(); renderAnalysis($("build-check"), analyzeBuild(nb, true));
-    });
-    edBuilds.draw(b);
+    const b = selectedBuild(), box = $("ed-builds");
+    const e3filled = ((b.runes || {}).etched || []).filter(x => x && x.name).length >= 3;
+    box.replaceChildren(el("div", { class: "bcard", id: "bt-buildcard" }, ...buildCardBody({ b, exp: b.kind !== "main", canEdit: true, iv: invHas(inv) ? inv : null, ns: "bt-" + b.id,
+      redraw: renderBuildsTab, save: saveBuildTab, e3locked: inv.etched === 2 && !e3filled, charsNote: "empty" })));
     renderAnalysis($("build-check"), analyzeBuild(b, true));
+  }
+  async function saveBuildTab(k, change) {
+    const b = selectedBuild(); change(b); b.updatedAt = Date.now();
+    for (const t of RTYPES) b.runes[t] = (b.runes[t] || []).filter(Boolean);
+    markDirty();
+    if (canSave && await saveProfile(null, b.kind === "expedition")) cardFlash = { key: k, at: Date.now() };
+    renderBuildsTab();
   }
   $("btn-new-build").addEventListener("click", () => {
     const n = builds.filter(b => b.kind === "custom").length + 1;
@@ -1672,7 +1786,7 @@ body.env-staging .envbar { display: block; }
       sel.addEventListener("change", () => { if (sel.value === "") delete inv.mystlings[m.name]; else inv.mystlings[m.name] = sel.value === "?" ? null : Number(sel.value); invChanged(); });
       mb.append(el("div", { class: "pick" }, el("span", { class: "nm", text: m.name }), sel));
     }
-    $("ign").addEventListener("input", () => { ign = $("ign").value.trim(); markDirty(); if (!$("tg-player").dataset.touched) $("tg-player").value = ign; });
+    $("ign").addEventListener("input", () => { ign = $("ign").value.trim(); markDirty(); autoSaveInv(); if (!$("tg-player").dataset.touched) $("tg-player").value = ign; });
   }
   function syncInventoryUI() {
     for (const c of D.characters) $("c-" + slug(c.name)).value = owned(c.name) ? (inv.chars[c.name] === null ? "?" : String(inv.chars[c.name])) : "";
@@ -1708,8 +1822,37 @@ body.env-staging .envbar { display: block; }
     if (invView) { summaries(); markDirty(); return; }   // someone else's inventory: never touch my builds
     if (isExample) { isExample = false; $("example-banner").hidden = true; }
     refreshBuildsFromInventory();
-    summaries(); syncLockSelect(); markDirty();
+    summaries(); syncLockSelect(); markDirty(); autoSaveInv();
   }
+  // Your own inventory saves itself a moment after each change (per Daby, Dec 18). Not while the example is loaded,
+  // and not an officer's edits to someone else's inventory: those keep the Save button, since each save is logged.
+  let autoT = null, autoBusy = false, autoAgain = false;
+  const tickWaiting = new Set();   // fields changed since the last save; each gets ✓ (or ✗) beside it when the save lands
+  function setTick(f, state) {   // state: "pending" (nothing shown), "ok" (green flash) or "err" (red until the next good save)
+    const box = f.closest(".pick") || f; clearTimeout(box._flash);   // a row box (characters, runes, mystlings) or the field itself (gear table, etched count, name)
+    box.classList.remove("saved", "savefail"); box.removeAttribute("title");
+    if (state === "ok") { void box.offsetWidth; box.classList.add("saved"); box._flash = setTimeout(() => box.classList.remove("saved"), 1400); }
+    else if (state === "err") { box.classList.add("savefail"); box.title = "Couldn't save. Your change is kept in this browser; it'll try again on your next change."; }
+  }
+  $("view-inventory").addEventListener("change", (e) => { const f = e.target; if (!invView && f.matches && f.matches("select, input")) { tickWaiting.add(f); setTick(f, "pending"); } });
+  $("ign").addEventListener("input", () => { if (!invView) { tickWaiting.add($("ign")); setTick($("ign"), "pending"); } });
+  function autoSaveInv() {
+    if (invView || isExample || !canSave || !profileReady) return;
+    clearTimeout(autoT); autoT = setTimeout(runAutoSave, 1200);
+  }
+  async function runAutoSave() {
+    autoT = null;
+    if (autoBusy) { autoAgain = true; return; }
+    autoBusy = true;
+    const fields = [...tickWaiting]; tickWaiting.clear();
+    try { if (unsaved && !invView) { const ok = await saveProfile(null); for (const f of fields) setTick(f, ok ? "ok" : "err"); } else for (const f of fields) setTick(f, "ok"); }
+    catch { for (const f of fields) setTick(f, "err"); }
+    finally { autoBusy = false; if (autoAgain) { autoAgain = false; runAutoSave(); } }
+  }
+  // leaving the page with a save still waiting: do it now
+  const flushInv = () => { if (autoT) { clearTimeout(autoT); runAutoSave(); } };
+  window.addEventListener("pagehide", flushInv);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushInv(); });
   // Both buttons replace the whole inventory, so they ask first (inline, not a browser pop-up).
   let invConfirmAction = null;
   function askInv(text, yesLabel, action) {
@@ -1721,14 +1864,14 @@ body.env-staging .envbar { display: block; }
   $("inv-confirm-yes").addEventListener("click", () => { $("inv-confirm").hidden = true; const a = invConfirmAction; invConfirmAction = null; if (a) a(); });
   $("btn-example").addEventListener("click", () => {
     if (!D) return;
-    askInv("Replace your inventory with the example account? Everything you've entered here will be overwritten (your saved copy stays until you tap Save).", "Yes, load the example", () => {
+    askInv("Replace your inventory with the example account? Everything you've entered here will be overwritten on this screen. The example isn't saved unless you change something in it.", "Yes, load the example", () => {
       inv = normalizeInv(EXAMPLE); refreshBuildsFromInventory(); syncInventoryUI();
       isExample = true; $("example-banner").hidden = false; markDirty();
     });
   });
   $("btn-clear").addEventListener("click", () => {
     if (!D) return;
-    askInv("Clear your whole inventory? Every character, gear piece, rune and mystling here will be removed (your saved copy stays until you tap Save).", "Yes, clear it", () => {
+    askInv("Clear your whole inventory? Every character, gear piece, rune and mystling here will be removed, and that's saved right away.", "Yes, clear it", () => {
       inv = emptyInv(); syncInventoryUI(); invChanged();
     });
   });
@@ -1759,7 +1902,7 @@ body.env-staging .envbar { display: block; }
     const out = emptyBuild(kind, String(b.label || (kind === "main" ? "Main build" : kind === "expedition" ? "Expedition preset" : "Custom build")).slice(0, 40));
     if (kind === "custom" && typeof b.id === "string") out.id = b.id.slice(0, 40);
     if (Array.isArray(b.chars)) out.chars = [0, 1, 2].map(i => { const c = b.chars[i]; return c && charByName(c.name) ? { name: c.name, star: Number.isInteger(c.star) ? c.star : null } : null; });
-    if (b.gear && typeof b.gear === "object") for (const { id } of D.gearSlots) { const g = b.gear[id]; if (g && SETS.includes(g.set)) out.gear[id] = { set: g.set, q: D.gearQualities.includes(g.q) ? g.q : "" }; }
+    if (b.gear && typeof b.gear === "object") for (const { id } of D.gearSlots) { const g = b.gear[id]; if (g && SETS.includes(g.set)) out.gear[id] = gearOut({ ...g, q: D.gearQualities.includes(g.q) ? g.q : "" }); }
     if (b.runes && typeof b.runes === "object") for (const t of RTYPES) if (Array.isArray(b.runes[t])) out.runes[t] = b.runes[t].slice(0, RSLOTS[t]).map(r => r && r.name ? { ...r, name: (D.runeRenames || {})[r.name] || r.name } : r).map(r => r && runeInfo(t, r.name) ? { name: r.name, q: D.runeQualities.includes(r.q) ? r.q : "" } : null);
     if (b.mystling) b = { ...b, mystling: renameMyst(b.mystling) };
     if (b.mystling && D.mystlings.some(m => m.name === b.mystling.name)) out.mystling = { name: b.mystling.name, stars: Number.isInteger(b.mystling.stars) ? b.mystling.stars : null };
@@ -1794,7 +1937,7 @@ body.env-staging .envbar { display: block; }
       inv = normalizeInv(o.inv); if (o.ign) ign = o.ign;
       refreshBuildsFromInventory(); syncInventoryUI();
       unsaved = true; await saveProfile(null, false);
-      const n = $("inv-shared-note"); n.textContent = `An officer updated your inventory on ${localDate(o.at)}. It's loaded here and saved as yours; change anything that's off and press Save.`; n.hidden = false;
+      const n = $("inv-shared-note"); n.textContent = `An officer updated your inventory on ${localDate(o.at)}. It's loaded here and saved as yours; change anything that's off and it saves automatically.`; n.hidden = false;
     } catch { /* try again next visit */ }
   }
   // First visit after inventories became shared: publish my saved inventory once and say so.
@@ -1833,7 +1976,7 @@ body.env-staging .envbar { display: block; }
     const b = $("inv-viewing"), v = invView, sec = $("view-inventory");
     sec.classList.toggle("readonly", !!v && !v.editable);
     for (const id of ["btn-example", "btn-clear"]) $(id).hidden = !!v;
-    $("btn-save-inv").hidden = !!v && !v.editable;
+    $("btn-save-inv").hidden = !v || !v.editable;   // your own inventory saves itself
     $("btn-save-inv").textContent = v ? `Save to ${v.ign}` : "Save";
     $("ign-label").textContent = v ? "In-game name" : "Your in-game name";
     for (const x of sec.querySelectorAll("select, input")) x.disabled = !!v && !v.editable;
@@ -2221,6 +2364,650 @@ body.env-staging .envbar { display: block; }
     document.body.append(a); a.click(); a.remove();
   });
 
+  // ================= reports (v12.0.0, per Daby) =================
+  // Seasons: 12 weeks each, Tuesday to Monday. Season 5 started Tue Oct 6 2026 (per Daby); weeks are numbered from that.
+  const SEASON0 = { n: 5, start: new Date("2026-10-06T12:00:00") };
+  function seasonOf(id) {
+    const k = Math.round((weekTuesday(id) - SEASON0.start) / 6048e5);
+    return { season: SEASON0.n + Math.floor(k / 12), week: ((k % 12) + 12) % 12 + 1 };
+  }
+  const seasonLabel = (id) => { const s = seasonOf(id); return `Season ${s.season} · week ${s.week}`; };
+  let repFilter = null;
+  let reportsDb = {}, repSub = "recap", repWeek = null, repEdit = false, repRebuildArmed = false;
+  const autoSaved = new Set();
+  const meanOf = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const pctTxt = (v) => v == null ? "—" : Math.round(v) + "%";
+
+  // ----- files: .xlsx built in the page (no library), saved through the downloads capability when the viewer has it -----
+  let dlCap; (async () => { try { dlCap = window.claude && await window.claude.use("downloads"); } catch { dlCap = null; } })();
+  async function saveFile(filename, blob, btn) {
+    const was = btn ? btn.textContent : "";
+    try {
+      if (dlCap) await dlCap.save({ filename, data: blob });
+      else { const a = el("a", { href: URL.createObjectURL(blob), download: filename }); document.body.append(a); a.click(); a.remove(); }
+      if (btn) { btn.textContent = "Saved ✓"; setTimeout(() => btn.textContent = was, 1800); }
+    } catch (e) { if (btn) { btn.textContent = e && e.code === "declined" ? was : "Couldn't save"; if (e && e.code !== "declined") setTimeout(() => btn.textContent = was, 2500); } }
+  }
+  const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function zipStore(files) {   // files: [[path, string]] → Uint8Array (stored, no compression: tiny files)
+    const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+    for (const [name, text] of files) {
+      const nb = enc.encode(name), data = enc.encode(text), crc = crc32(data), h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true);
+      h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true);
+      parts.push(new Uint8Array(h.buffer), nb, data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true);
+      c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+      central.push(new Uint8Array(c.buffer), nb); off += 30 + nb.length + data.length;
+    }
+    const cl = central.reduce((a, p) => a + p.length, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cl, true); e.setUint32(16, off, true);
+    const all = [...parts, ...central, new Uint8Array(e.buffer)], out = new Uint8Array(all.reduce((a, p) => a + p.length, 0)); let p = 0;
+    for (const x of all) { out.set(x, p); p += x.length; }
+    return out;
+  }
+  // sheets: [{ name, rows: [[cell]] }]; first row is bold; numbers stay numbers
+  function makeXlsx(sheets) {
+    const x = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+    const col = (i) => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+    const sheetXml = (rows) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => {
+      const ref = col(ci) + (ri + 1), st = ri === 0 ? ' s="1"' : "";
+      if (v == null || v === "") return "";
+      return typeof v === "number" && isFinite(v) ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+    }).join("")}</row>`).join("")}</sheetData></worksheet>`;
+    const names = sheets.map((s, i) => x(String(s.name || "Sheet" + (i + 1)).replace(/[\\/?*[\]:]/g, " ").slice(0, 31)));
+    return new Blob([zipStore([
+      ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+      ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+      ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n, i) => `<sheet name="${n}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`],
+      ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ["xl/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+      ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s.rows)])
+    ])], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  async function copyTo(btn, text) {
+    const was = btn.textContent;
+    try { await navigator.clipboard.writeText(text); btn.textContent = "Copied ✓"; } catch { btn.textContent = "Couldn't copy"; }
+    setTimeout(() => btn.textContent = was, 1800);
+  }
+
+  // ----- weekly recap: worked out from the week's saved rounds -----
+  function buildRecap(w) {
+    const s = weekResults(w), played = s.played, sv = (x) => x.survSec || x.surv;
+    const pr = [];   // one entry per player per round
+    for (const r of played) {
+      const laneDps = {};
+      for (const st of r.stats || []) if (st.dmg != null && sv(st)) (laneDps[st.lane] = laneDps[st.lane] || []).push(st.dmg / sv(st));
+      for (const st of r.stats || []) {
+        const dur = r.laneResults?.[st.lane]?.dur;
+        const pct = st.survPct != null ? st.survPct : (st.surv && dur ? Math.min(100, st.surv / dur * 100) : null);
+        const counts = st.dmg != null && !!sv(st) && !r.partialStats && !r.noDps && !(r.offSet || []).includes(st.ign);
+        const dps = counts ? st.dmg / sv(st) : null, med = median(laneDps[st.lane] || []);
+        pr.push({ ign: st.ign, lane: st.lane, round: r.n, opponent: r.opponent, dps, idx: dps != null && med ? dps / med : null, pct, end: pct != null ? pct >= 99.5 : null });
+      }
+    }
+    const dpsAvgOf = (wk) => { const v = []; for (const r of (wk.rounds || [])) if (r.result && !r.partialStats && !r.noDps) for (const st of r.stats || []) if (st.dmg != null && sv(st) && !(r.offSet || []).includes(st.ign)) v.push(st.dmg / sv(st)); return meanOf(v); };
+    const prevW = allWeeks().filter(x => x.id < w.id).find(x => (x.rounds || []).some(r => r.result && (r.stats || []).length));
+    const pcts = pr.filter(x => x.pct != null);
+    const grp = (w.group || []).filter(g => g.power != null).sort((a, z) => z.power - a.power);
+    const others = grp.filter(g => g.guild !== "ArchAcademy").map(g => g.power);
+    const per = {}; for (const x of pr) if (x.dps != null) (per[x.ign] = per[x.ign] || []).push(x.dps);
+    const weekly = Object.entries(per).map(([ign, a]) => ({ ign, n: a.length, avg: meanOf(a) }));
+    const minN = weekly.filter(p => p.n >= 2).length >= 3 ? 2 : 1;
+    const top = weekly.filter(p => p.n >= minN).sort((a, z) => z.avg - a.avg).slice(0, 5);
+    // most improved: this week's average against their own last 6 counted rounds before this week (fair to every power level)
+    const improved = weekly.map(p => { const b = playerMatches(p.ign).filter(m => m.counts && m.week < w.id).slice(-6);
+      return b.length >= 2 ? { ...p, prior: meanOf(b.map(m => m.dps)), gain: p.avg / meanOf(b.map(m => m.dps)) - 1 } : null; })
+      .filter(x => x && x.gain >= 0.2).sort((a, z) => z.gain - a.gain).slice(0, 3);
+    const lanes = LANES.map(l => { const res = played.map(r => r.laneResults?.[l]?.result).filter(Boolean), p = pr.filter(x => x.lane === l && x.pct != null);
+      return { lane: l, won: res.filter(x => x === "won").length, n: res.length, surv: meanOf(p.map(x => x.pct)) }; });
+    const carry = pr.filter(x => x.idx != null && x.idx >= 1.8).sort((a, z) => z.idx - a.idx)[0] || null;
+    const place = s.standings ? s.standings.findIndex(g => g.guild === "ArchAcademy") + 1 : 0;
+    return {
+      week: w.id, label: w.label, season: seasonOf(w.id), final: s.final, wins: s.wins, losses: s.losses, played: played.length,
+      lanesWon: s.rounds.reduce((a, x) => a + x.won.length, 0), place, groupSize: (w.group || []).length,
+      avgDps: dpsAvgOf(w), prevAvg: prevW ? dpsAvgOf(prevW) : null, prevLabel: prevW ? prevW.label : null,
+      surv: { avg: meanOf(pcts.map(x => x.pct)), end: pcts.filter(x => x.end).length, n: pcts.length },
+      power: { rank: grp.findIndex(g => g.guild === "ArchAcademy") + 1, of: grp.length, ours: (grp.find(g => g.guild === "ArchAcademy") || {}).power ?? null, min: others.length ? Math.min(...others) : null, max: others.length ? Math.max(...others) : null },
+      top, improved, lanes, carry,
+      standings: (s.standings || []).map(g => ({ guild: g.guild, pts: g.pts ?? 0, flags: g.flags ?? 0, dmg: g.dmg ?? null })),
+      rounds: s.rounds.map(x => ({ n: x.r.n, opponent: x.r.opponent, result: x.r.result, score: x.r.score || "", lanes: LANES.map(l => x.r.laneResults?.[l]?.result || null), ourDmg: x.hasDmg ? x.ourDmg : null, theirDmg: x.hasDmg ? x.theirDmg : null }))
+    };
+  }
+  // prefilled takeaways (per Daby: detailed); officers can edit them before posting
+  function recapTakeaways(R) {
+    const out = [], L = (l) => LANE_LABEL[l], ord = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+    if (!R.played) return ["No round results for this week yet."];
+    out.push(`Went ${R.wins}–${R.losses} in rounds and won ${R.lanesWon} of ${R.played * 3} lanes${R.place ? `, ${R.final ? "finishing" : "currently"} ${ord(R.place)} of ${R.groupSize || 4} in the group` : ""}.`);
+    const ln = R.lanes.filter(x => x.n);
+    if (ln.length) {
+      const best = [...ln].sort((a, z) => z.won / z.n - a.won / a.n || (z.surv ?? 0) - (a.surv ?? 0))[0], worst = [...ln].sort((a, z) => a.won / a.n - z.won / z.n || (a.surv ?? 0) - (z.surv ?? 0))[0];
+      if (best && best.won) out.push(`${L(best.lane)} was our best lane (${best.won} of ${best.n} won${best.surv != null ? `, players alive for ${pctTxt(best.surv)} of the fight on average` : ""}).`);
+      if (worst && worst !== best) out.push(`${L(worst.lane)} ${worst.won === 0 ? `lost all ${worst.n === 1 ? "of its round" : worst.n + " rounds"}` : `won only ${worst.won} of ${worst.n}`}${worst.surv != null ? `; its players lasted ${pctTxt(worst.surv)} of the fight on average` : ""}.`);
+    }
+    const tough = R.rounds.filter(r => r.result === "L" && r.ourDmg && r.theirDmg).sort((a, z) => a.ourDmg / a.theirDmg - z.ourDmg / z.theirDmg)[0];
+    if (tough) out.push(`Hardest round: R${tough.n} vs ${tough.opponent} (${tough.score.replace("-", "–")}), our ${tough.ourDmg.toFixed(2)}M total damage vs their ${tough.theirDmg.toFixed(2)}M.`);
+    const won = R.rounds.filter(r => r.result === "W");
+    if (won.length) out.push(`Win${won.length > 1 ? "s" : ""}: ${won.map(r => `R${r.n} vs ${r.opponent} (${r.score.replace("-", "–")})`).join(", ")}.`);
+    if (R.carry) out.push(`Biggest carry: ${R.carry.ign} in ${L(R.carry.lane)} vs ${R.carry.opponent} (R${R.carry.round}), ${fmtRate(R.carry.dps)}, ${R.carry.idx.toFixed(1)}× the lane's median DPS.`);
+    if (R.top.length) out.push(`Top average DPS: ${R.top.slice(0, 3).map(t => `${t.ign} ${fmtRate(t.avg)}`).join(", ")}.`);
+    for (const p of R.improved.slice(0, 2)) out.push(`${p.ign} ${p.gain >= 1 ? "more than doubled" : `raised their DPS ${Math.round(p.gain * 100)}% over`} their usual (${fmtRate(p.avg)} vs ${fmtRate(p.prior)}).`);
+    if (R.avgDps != null && R.prevAvg) { const d = R.avgDps / R.prevAvg - 1; out.push(`Guild average DPS ${fmtRate(R.avgDps)}, ${Math.abs(d) < 0.03 ? "about the same as" : `${d > 0 ? "up" : "down"} ${Math.round(Math.abs(d) * 100)}% from`} ${R.prevLabel}.`); }
+    if (R.surv.n) out.push(`Survivability: players were alive for ${pctTxt(R.surv.avg)} of the fight on average, and ${R.surv.end} of ${R.surv.n} lane spots lasted to the end.`);
+    if (R.power.rank && R.power.of > 1) out.push(R.power.rank === 1 && R.losses > R.wins ? `We had the most power in the group (${R.power.ours}M) but still lost more than we won, so lineups and anchors matter more than raw power here.` : `Power rank in the group: ${ord(R.power.rank)} of ${R.power.of} (${R.power.ours}M).`);
+    const lost = ln.filter(x => x.won === 0 && x.n >= 2);
+    if (lost.length) out.push(`For next week: look at ${lost.map(x => L(x.lane)).join(" and ")} first (anchor HP and who fronts it).`);
+    return out;
+  }
+  const recapDoc = (id) => reportsDb["recap-" + id] || null;
+  async function saveRecap(w, takeaways, why) {
+    if (!db || !isEditor) return;
+    const data = buildRecap(w), tk = takeaways != null ? takeaways : recapTakeaways(data).map(t => "- " + t).join("\n");
+    await db.doc("reports/recap-" + w.id).set({ kind: "recap", week: w.id, data: JSON.parse(JSON.stringify(data)), takeaways: tk, edited: takeaways != null, builtAt: Date.now(), builtBy: myName || "an officer", v: 1 });
+    logEvent("expedition", `${w.label} recap ${why}`);
+  }
+  // the first officer to open the dashboard after a week is complete saves its recap, so everyone sees the same snapshot
+  function maybeAutoRecap() {
+    if (!db || !isEditor) return;
+    for (const w of allWeeks()) if (weekIsFinal(w) && (w.rounds || []).some(r => r.result) && !recapDoc(w.id) && !autoSaved.has(w.id) && reportsLoaded) {
+      autoSaved.add(w.id); saveRecap(w, null, "saved (week complete)").catch(() => autoSaved.delete(w.id));
+      break;   // one at a time; the next snapshot update brings the next
+    }
+  }
+  let reportsLoaded = false;
+  function recapWeeks() { return allWeeks(); }   // every week; one without results says so (per Daby)
+  const hasResults = (w) => (w.rounds || []).some(r => r.result);
+
+  function renderReports() {
+    if (!D) return;
+    for (const b of $("rep-sub").querySelectorAll("button")) {
+      if (b.dataset.rep === "presets" || b.dataset.rep === "signups") b.hidden = !isEditor;
+      b.setAttribute("aria-pressed", String(b.dataset.rep === repSub));
+    }
+    if ((repSub === "presets" || repSub === "signups") && !isEditor) repSub = "recap";
+    const box = $("rep-body"); box.replaceChildren();
+    try { ({ presets: renderPresetsReport, card: renderPlayerCard, trends: renderTrends, signups: renderSignups }[repSub] || renderRecap)(box); }
+    catch (e) { box.replaceChildren(el("p", { class: "small err", text: "Couldn't show this report: " + (e && e.message || e) })); console.error(e); }
+  }
+  // short option text so every week fits on one line in the phone's picker: "Dec 15 · S5 week 11"
+  function recapOptLabel(x) { const sn = seasonOf(x.id); return `${x.label.replace(/^Week of /, "")} · ${sn.season ? `S${sn.season} week ${sn.week}` : seasonLabel(x.id)}`; }
+  function renderRecap(box) {
+    const weeks = recapWeeks();
+    if (!weeks.length) { box.append(el("h2", { text: "Weekly recap" }), el("p", { class: "small muted", text: "No weeks yet." })); return; }
+    if (!repWeek || !weeks.some(w => w.id === repWeek)) repWeek = (weeks.find(w => weekIsFinal(w) && hasResults(w)) || weeks.find(hasResults) || weeks[0]).id;
+    const w = weeks.find(x => x.id === repWeek);
+    const pick = el("select", { id: "rep-week", "aria-label": "Week" }, ...weeks.map(x => el("option", { value: x.id, text: recapOptLabel(x) })));
+    pick.value = w.id; pick.addEventListener("change", () => { repWeek = pick.value; repEdit = false; repRebuildArmed = false; renderReports(); });
+    if (!hasResults(w)) {
+      box.append(el("h2", { text: "Weekly recap" }), el("div", { class: "field", style: "max-width:420px" }, el("label", { for: "rep-week", text: "Week" }), pick),
+        el("p", { class: "small", id: "rep-noresults" }, el("b", { text: "No round results were posted for this week." }), weekIsFinal(w) ? ` It was marked complete${w.finalBy ? " by " + w.finalBy : ""} without them, so there's nothing to recap.` : ""));
+      if (!weekIsFinal(w)) box.lastChild.replaceChildren(el("b", { text: "This week is still in progress." }), " No round results are in yet. The recap fills in as each round's results are saved on the Expedition tab.");
+      return;
+    }
+    const snap = weekIsFinal(w) ? recapDoc(w.id) : null, R = snap ? clone(snap.data) : buildRecap(w);   // a copy: records from the database can't be changed in place
+    if (!R.standings) R.standings = buildRecap(w).standings;   // recaps saved before standings were added
+    const tk = snap ? snap.takeaways : recapTakeaways(R).map(t => "- " + t).join("\n");
+    const when = snap ? `Saved ${new Date(snap.builtAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} by ${snap.builtBy}${snap.edited ? " · takeaways edited" : ""}` : weekIsFinal(w) ? "Not saved yet: it's saved the next time an officer opens the dashboard." : "Week in progress: a live preview. It's saved once the week is complete.";
+    const ord = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+    const stat = (k, v, sub) => el("div", { class: "kpi" }, el("span", { class: "small muted", text: k }), el("b", { text: v }), el("span", { class: "small muted", text: sub || "" }));
+    const dDelta = R.avgDps != null && R.prevAvg ? R.avgDps / R.prevAvg - 1 : null;
+    const kpis = el("div", { class: "kpis", id: "rep-kpis" },
+      stat("Record", `${R.wins}–${R.losses} rounds`, `${R.lanesWon} of ${R.played * 3} lanes won${R.place ? ` · ${ord(R.place)} place` : ""}`),
+      stat("Guild Avg DPS", fmtRate(R.avgDps), dDelta == null ? "" : `${dDelta >= 0 ? "▲" : "▼"} ${Math.round(Math.abs(dDelta) * 100)}% vs ${R.prevLabel.replace("Week of ", "")}`),
+      stat("Survivability", R.surv.n ? `${pctTxt(R.surv.avg)} of fight` : "—", R.surv.n ? `avg time alive · ${R.surv.end} of ${R.surv.n} lasted to the end` : "no survival times saved"),
+      stat("Power rank in group", R.power.rank ? `#${R.power.rank} of ${R.power.of}` : "—", R.power.ours != null ? `${R.power.ours}M${R.power.min != null ? ` vs ${R.power.min === R.power.max ? R.power.min : R.power.min + " to " + R.power.max}M` : ""}` : ""));
+    const rows = (list) => el("div", { class: "replist" }, ...list);
+    const row = (a, b, cls) => el("div", { class: "reprow" + (cls ? " " + cls : "") }, el("span", {}, a), el("span", {}, b));
+    const resTxt = (r) => r.result === "W" ? el("span", { class: "good", text: `Won ${r.score.replace("-", "–")}` }) : r.result === "L" ? el("span", { class: "err", text: `Lost ${r.score.replace("-", "–")}` }) : "—";
+    const laneDots = (r) => el("span", { class: "small" }, ...LANES.map((l, i) => el("span", { class: r.lanes[i] === "won" ? "good" : r.lanes[i] === "lost" ? "err" : "muted", text: (i ? " " : "") + "●" + LANE_LABEL[l][0] })));
+    const PLACE = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
+    const standBox = R.standings.length ? el("div", { class: "standings", id: "rep-standings" }, ...R.standings.map((g, i) => el("div", { class: `stand p${i + 1}${g.guild === "ArchAcademy" ? " us" : ""}` },
+      el("div", { class: "splace", text: PLACE[i] || (i + 1) + "th" }),
+      el("div", { class: "sbody" }, el("div", { class: "sname", text: g.guild }),
+        el("div", { class: "sstats" }, el("span", {}, el("b", { text: String(g.pts) }), " points"), el("span", {}, el("b", { text: String(g.flags) }), " flags"), g.dmg != null ? el("span", {}, el("b", { text: g.dmg.toFixed(2) + "M" }), " total damage") : null))))) : null;
+    const anchors = topAnchors(allMembers());
+    const anc = (ign) => { const m = allMembers().find(x => x.ign === ign); return (m && anchors.includes(m.id) ? "⚓ " : "") + ign; };
+    // takeaways: shown as bullets; officers edit the text
+    const tkBox = el("div", { id: "rep-takeaways" });
+    if (repEdit && isEditor) {
+      const ta = el("textarea", { rows: 9, style: "width:100%", "aria-label": "Takeaways" }); ta.value = tk;
+      const save = el("button", { type: "button", class: "btn", text: "Save takeaways" }), cancel = el("button", { type: "button", class: "btn ghost", text: "Cancel" });
+      save.addEventListener("click", async () => { save.disabled = true; try { await saveRecap(w, ta.value.trim(), "takeaways edited"); repEdit = false; renderReports(); } catch { save.disabled = false; save.textContent = "Couldn't save"; } });
+      cancel.addEventListener("click", () => { repEdit = false; renderReports(); });
+      tkBox.append(ta, el("div", { class: "row", style: "gap:8px;margin-top:6px" }, save, cancel));
+    } else tkBox.append(el("ul", { class: "tips" }, ...tk.split("\n").map(t => t.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean).map(t => el("li", { class: "small", text: t }))));
+    // buttons
+    const spec = () => ({ title: `ArchAcademy · ${w.label} recap`, subtitle: `${seasonLabel(w.id)}${R.final ? " · final" : " · in progress"}`, sections: [
+      { table: { columns: [{ label: "Record" }, { label: "Guild Avg DPS" }, { label: "Survivability" }, { label: "Power rank" }], rows: [[`${R.wins}–${R.losses} · ${R.lanesWon}/${R.played * 3} lanes`, fmtRate(R.avgDps), R.surv.n ? `${pctTxt(R.surv.avg)} alive` : "—", R.power.rank ? `#${R.power.rank} of ${R.power.of}` : "—"]] } },
+      ...(R.standings.length ? [{ heading: R.final ? "Final ranking" : "Ranking so far", table: { columns: [{ label: "Place", w: 0.6 }, { label: "Guild", w: 2 }, { label: "Points", align: "right" }, { label: "Flags", align: "right" }, { label: "Total damage", align: "right" }], rows: R.standings.map((g, i) => [PLACE[i] || (i + 1) + "th", { text: g.guild, bold: g.guild === "ArchAcademy" }, String(g.pts), String(g.flags), g.dmg != null ? g.dmg.toFixed(2) + "M" : "—"]) } }] : []),
+      { heading: "Rounds", table: { columns: [{ label: "Round", w: 2 }, { label: "Lanes" }, { label: "Result", align: "right" }], rows: R.rounds.map(r => [`R${r.n} vs ${r.opponent}`, LANES.map((l, i) => (r.lanes[i] === "won" ? "✓" : r.lanes[i] === "lost" ? "✗" : "·") + LANE_LABEL[l][0]).join(" "), r.result === "W" ? { text: "Won " + r.score, color: "good" } : r.result === "L" ? { text: "Lost " + r.score, color: "bad" } : "—"]) } },
+      ...(R.top.length ? [{ heading: "Top performers (avg DPS this week)", table: { columns: [{ label: "Player", w: 2 }, { label: "Avg DPS", align: "right" }, { label: "Rounds", align: "right" }], rows: R.top.map(t => [anc(t.ign), fmtRate(t.avg), String(t.n)]) } }] : []),
+      ...(R.improved.length ? [{ heading: "Most improved (vs their own average)", table: { columns: [{ label: "Player", w: 2 }, { label: "This week", align: "right" }, { label: "Change", align: "right" }], rows: R.improved.map(p => [p.ign, fmtRate(p.avg), { text: "▲ " + Math.round(p.gain * 100) + "%", color: "good" }]) } }] : []),
+      { heading: "Takeaways", md: tk }] });
+    const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
+    xlsxBtn.addEventListener("click", () => saveFile(`archacademy-recap-${w.id}.xlsx`, makeXlsx([
+      { name: "Summary", rows: [["Item", "Value"], ["Week", w.label], ["Season", seasonLabel(w.id)], ["Status", R.final ? "final" : "in progress"], ["Rounds won", R.wins], ["Rounds lost", R.losses], ["Lanes won", R.lanesWon], ["Lanes played", R.played * 3], ["Place", R.place || ""], ["Guild Avg DPS", R.avgDps != null ? Math.round(R.avgDps) : ""], ["Previous week Avg DPS", R.prevAvg != null ? Math.round(R.prevAvg) : ""], ["Avg % of fight alive", R.surv.avg != null ? Math.round(R.surv.avg) : ""], ["Lasted to the end", R.surv.n ? `${R.surv.end} of ${R.surv.n}` : ""], ["Power rank in group", R.power.rank ? `${R.power.rank} of ${R.power.of}` : ""], ["Our power (M)", R.power.ours ?? ""]] },
+      { name: "Ranking", rows: [["Place", "Guild", "Points", "Flags", "Total damage (M)"], ...R.standings.map((g, i) => [i + 1, g.guild, g.pts, g.flags, g.dmg ?? ""])] },
+      { name: "Rounds", rows: [["Round", "Opponent", "Result", "Score", "Left", "Middle", "Right", "Our damage (M)", "Their damage (M)"], ...R.rounds.map(r => [r.n, r.opponent, r.result === "W" ? "Won" : r.result === "L" ? "Lost" : "", r.score, ...r.lanes.map(x => x || ""), r.ourDmg ?? "", r.theirDmg ?? ""])] },
+      { name: "Top performers", rows: [["Player", "Avg DPS this week", "Rounds"], ...R.top.map(t => [t.ign, Math.round(t.avg), t.n])] },
+      { name: "Most improved", rows: [["Player", "Avg DPS this week", "Their previous avg", "Change %"], ...R.improved.map(p => [p.ign, Math.round(p.avg), Math.round(p.prior), Math.round(p.gain * 100)])] },
+      { name: "Takeaways", rows: [["Takeaway"], ...tk.split("\n").map(t => [t.replace(/^\s*[-•]\s*/, "").trim()]).filter(r => r[0])] }]), xlsxBtn));
+    const printBtn = el("button", { type: "button", class: "btn ghost", text: "Print / PDF" });
+    printBtn.addEventListener("click", () => { document.documentElement.classList.add("print-report"); const off = () => { document.documentElement.classList.remove("print-report"); window.removeEventListener("afterprint", off); }; window.addEventListener("afterprint", off); try { window.print(); } catch { off(); } setTimeout(off, 60000); });
+    const btns = el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn, printBtn);
+    let edBtn = null;
+    if (isEditor) {
+      const ed = el("button", { type: "button", class: "btn ghost", text: repEdit ? "Editing takeaways…" : "Edit takeaways" }); ed.disabled = repEdit;
+      ed.addEventListener("click", () => { repEdit = true; renderReports(); });
+      const rb = el("button", { type: "button", class: "btn ghost", id: "rep-rebuild", text: repRebuildArmed ? "Tap again: replaces the edited takeaways" : snap ? "Rebuild" : "Save now" });
+      rb.addEventListener("click", async () => {
+        if (snap && snap.edited && !repRebuildArmed) { repRebuildArmed = true; renderReports(); return; }
+        rb.disabled = true; try { await saveRecap(w, null, snap ? "rebuilt" : "saved"); repRebuildArmed = false; } catch { rb.textContent = "Couldn't save"; }
+      });
+      btns.append(rb); edBtn = ed;
+    }
+    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Weekly recap" }), el("span", { class: "small muted", text: when })),
+      el("div", { class: "field noprint", style: "max-width:420px" }, el("label", { for: "rep-week", text: "Week" }), pick),
+      el("div", { class: "printonly small muted", text: `${w.label} · ${seasonLabel(w.id)}` }),
+      ...(weekIsFinal(w) ? [] : [el("p", { class: "small partial", id: "rep-partial" }, el("b", { text: `Partial results: ${R.played} of 3 rounds in.` }), " This week is still in progress, so the numbers below change as the rest come in.")]),
+      btns,
+      ...(standBox ? [el("h3", { text: R.final ? "Final ranking" : "Ranking so far" }), standBox] : []),
+      kpis,
+      el("h3", { text: "Rounds" }), rows(R.rounds.map(r => row(`R${r.n} · ${r.opponent}`, el("span", {}, laneDots(r), "  ", resTxt(r))))),
+      ...(R.top.length ? [el("h3", { text: "Top performers (avg DPS this week)" }), rows(R.top.map(t => row(anc(t.ign), `${fmtRate(t.avg)} · ${t.n} round${t.n === 1 ? "" : "s"}`)))] : []),
+      ...(R.improved.length ? [el("h3", { text: "Most improved (vs their own average)" }), rows(R.improved.map(p => row(p.ign, el("span", { class: "good", text: `▲ ${Math.round(p.gain * 100)}% · ${fmtRate(p.avg)} vs ${fmtRate(p.prior)}` }))))] : []),
+      edBtn ? el("div", { class: "row", style: "justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap" }, el("h3", { text: "Takeaways" }), el("span", { class: "noprint" }, edBtn)) : el("h3", { text: "Takeaways" }), tkBox);
+  }
+
+  // ----- incomplete presets (officers only) -----
+  // 3rd etched rune slot: an officer's call wins (etched3Locked true/false); otherwise a profile with exactly 2 etched runes
+  // is taken to mean the slot isn't unlocked yet (per Daby). 0 or 1 means the profile wasn't fully read, not a locked slot.
+  function etched3(m) {
+    if (m.etched3Locked === true) return { locked: true, inferred: false };
+    if (m.etched3Locked === false) return { locked: false, inferred: false };
+    const n = ((m.mainBuild?.runes || {}).etched || []).filter(r => r && r.name).length;
+    return { locked: n === 2, inferred: n === 2 };
+  }
+  function presetCheck(m) {
+    const p = m.preset || {}, locked = etched3(m).locked, miss = [];
+    const chars = p.chars || [];
+    if (!chars[0]?.name) miss.push("character");
+    [1, 2].forEach(i => { if (!chars[i]?.name) miss.push(`resonance ${i}`); });
+    const g = p.gear || {}, gearMiss = (D ? D.gearSlots : []).filter(s => !(g[s.id] && g[s.id].set));
+    for (const s of gearMiss) miss.push(s.label.toLowerCase());
+    let runes = 0, cap = 0;
+    for (const t of RTYPES) {
+      const n = RSLOTS[t] - (t === "etched" && locked ? 1 : 0), have = ((p.runes || {})[t] || []).filter(r => r && r.name).length;
+      runes += Math.min(have, n); cap += n;
+      if (have < n) miss.push(n - have === 1 ? `${t} rune ${have + 1}` : `${n - have} ${t} runes`);
+    }
+    if (!p.mystling?.name) miss.push("mystling");
+    const beh = !!(p.behavior && (p.behavior.movement || p.behavior.range));
+    if (!beh) miss.push("behavior");
+    return { m, chars: chars.filter(c => c && c.name).length, gear: 6 - gearMiss.length, runes, cap, myst: !!p.mystling?.name, beh, locked, miss, none: !chars.some(c => c && c.name) && gearMiss.length === 6 && !runes && !p.mystling?.name };
+  }
+  function renderPresetsReport(box) {
+    const act = allMembers().filter(m => (m.status || "active") === "active");
+    const all = act.map(presetCheck).sort((a, z) => (z.m.power?.m ?? 0) - (a.m.power?.m ?? 0));
+    const incAll = all.filter(x => x.miss.length), lockedAll = all.filter(x => !x.miss.length && x.locked);
+    // the tags at the top filter the list (per Daby); tap again to show everyone
+    const FILTERS = [["none", "no preset", x => x.none], ["myst", "no mystling", x => !x.myst], ["chars", "missing characters", x => x.chars < 3], ["gear", "missing gear", x => x.gear < 6], ["runes", "missing runes", x => x.runes < x.cap], ["locked", "3rd etched slot locked", x => x.locked]];
+    const fx = FILTERS.find(f => f[0] === repFilter);
+    const inc = fx ? incAll.filter(fx[2]) : incAll, lockedOnly = fx ? lockedAll.filter(fx[2]) : lockedAll;
+    const missTxt = (x) => x.none ? "no preset saved" : x.miss.join(", ");
+    const pw = (m) => m.power?.m != null ? ` (${m.power.m.toFixed(2)}M)` : "";
+    const today = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const copyNames = el("button", { type: "button", class: "btn ghost", text: "Copy names" });
+    copyNames.addEventListener("click", () => copyTo(copyNames, inc.map(x => x.m.ign).join(", ")));
+    const copyTable = el("button", { type: "button", class: "btn ghost", text: "Copy table" });
+    copyTable.addEventListener("click", () => copyTo(copyTable, [`Incomplete Expedition presets (${today})${fx ? ", " + fx[1] : ""}: ${inc.length} of ${act.length} players`, ...inc.map(x => `- ${x.m.ign}${pw(x.m)}: ${missTxt(x)}${x.locked ? " (3rd etched slot not unlocked yet)" : ""}`),
+      ...(lockedOnly.length ? ["", `3rd etched slot not unlocked yet (nothing to fill in): ${lockedOnly.map(x => x.m.ign).join(", ")}`] : [])].join("\n")));
+    const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
+    xlsxBtn.addEventListener("click", () => saveFile(`archacademy-incomplete-presets-${localDate(Date.now())}.xlsx`, makeXlsx([{ name: "Incomplete presets", rows: [["Player", "Power (M)", "Characters (of 3)", "Gear (of 6)", "Runes", "Rune slots", "Mystling", "Behavior", "Missing", "3rd etched slot locked"],
+      ...[...inc, ...lockedOnly].map(x => [x.m.ign, x.m.power?.m ?? "", x.chars, x.gear, x.runes, x.cap, x.myst ? "yes" : "no", x.beh ? "yes" : "no", x.miss.length ? missTxt(x) : "", x.locked ? "yes" : ""])] }]), xlsxBtn));
+    const cell = (ok, txt, lock) => el("td", { class: lock ? "lk" : ok ? "good" : "err", text: txt });
+    const tb = el("tbody");
+    // each player opens their Expedition preset on the Roster tab, to see what's missing (per Daby)
+    const openPreset = (id) => { goTo("roster"); openMember(id); setTimeout(() => { const h = $("mp-preset"); if (h) h.scrollIntoView({ block: "start", behavior: "smooth" }); }, 120); };
+    const nameBtn = (x) => { const b = el("button", { type: "button", class: "linkbtn plink", title: "Open their Expedition preset", text: x.m.ign }); b.addEventListener("click", () => openPreset(x.m.id)); return b; };
+    for (const x of [...inc, ...lockedOnly]) {
+      tb.append(el("tr", {}, el("td", {}, el("b", {}, nameBtn(x)), el("div", { class: "small muted", text: x.m.power?.m != null ? x.m.power.m.toFixed(2) + "M" : "" })),
+        cell(x.chars === 3, `${x.chars}/3`), cell(x.gear === 6, `${x.gear}/6`), cell(x.runes === x.cap, `${x.runes}/${x.cap}${x.locked ? "🔒" : ""}`, x.locked && x.runes === x.cap),
+        cell(x.myst, x.myst ? "✓" : "✗"), cell(x.beh, x.beh ? "✓" : "✗")),
+        el("tr", { class: "detrow" }, el("td", { colspan: "6" }, x.miss.length ? el("span", {}, "Missing: " + missTxt(x)) : el("span", { class: "lk", text: "Only the 3rd etched slot, which the game hasn't unlocked yet. Nothing to fill in." }),
+          x.locked && x.miss.length ? el("span", { class: "lk", text: " · 3rd etched slot not unlocked yet" }) : null)));
+    }
+    const chip = ([k, label, f]) => { const n = [...incAll, ...lockedAll].filter(f).length, b = el("button", { type: "button", class: "chip fchip", "aria-pressed": String(repFilter === k), "data-f": k, text: `${n} ${label}` });
+      b.addEventListener("click", () => { repFilter = repFilter === k ? null : k; renderReports(); }); return b; };
+    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline" }, el("h2", { text: "Incomplete presets" }), el("span", { class: "small muted", text: "Officers only · live" })),
+      el("p", { class: "small", style: "margin:0", id: "rep-presets-summary" }, el("b", { text: `${incAll.length} of ${act.length} players have gaps in their Expedition preset.` }), fx ? ` Showing ${inc.length + lockedOnly.length} with ${fx[1]}.` : " Sorted by power."),
+      el("div", { class: "row", style: "gap:6px;flex-wrap:wrap", role: "group", "aria-label": "Filter" }, ...FILTERS.map(chip), fx ? (() => { const c = el("button", { type: "button", class: "linkbtn small", text: "Show everyone", id: "rep-filter-clear" }); c.addEventListener("click", () => { repFilter = null; renderReports(); }); return c; })() : null),
+      el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, copyNames, copyTable, xlsxBtn),
+      inc.length || lockedOnly.length ? el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-presets-table" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col"), el("col")), el("thead", {}, el("tr", {}, ...[["Player"], ["Chars"], ["Gear"], ["Runes"], ["Myst", "Mystling"], ["Behav", "Behavior"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)) : el("p", { class: "small good", text: fx ? "No one matches this filter." : "Every active player's preset is complete." }),
+      el("p", { class: "small muted", text: "Tap a name to open their Expedition preset. Red = something they can fill in now. 🔒 = the 3rd etched rune slot isn't unlocked in the game for them yet: tracked, never counted as missing (officers set it on the player's profile, under Runes)." }));
+  }
+  // ================= reports, round 2: player cards, guild trends, sign-ups (per Daby, 2026-12-17) =================
+  const svT = (x) => x.survSec || x.surv;   // seconds alive (the % gives a fraction of a second when the reader saved it)
+  const wkDate = (id) => weekLabelFor(id).replace(/^Week of /, "");   // "Dec 8"
+  const LANE_SHORT = { left: "L", middle: "M", right: "R" };
+  const fmtX = (v, d = 2) => v == null ? "—" : v.toFixed(d);
+  const fmtBig = (v) => v != null && v >= 999500 && v < 1e6 ? "1.00M" : fmtK(v);   // fmtK would print 999,600 as "1000K"
+  const seasonIds = () => [...new Set(allWeeks().map(w => seasonOf(w.id).season))].sort((a, z) => z - a);   // newest first
+  const weeksOfSeason = (n) => allWeeks().filter(w => seasonOf(w.id).season === n).reverse();   // oldest first
+  let repPlayer = null, repScope = "season", repSeason = null, repSignWeek = null;
+
+  // every round a player has stats for, oldest first, with what the cards need (survivability included)
+  function playerRounds(ign) {
+    const out = [];
+    for (const w of [...allWeeks()].reverse()) for (const r of [...(w.rounds || [])].sort((a, z) => a.n - z.n)) {
+      const s = (r.stats || []).find(x => x.ign === ign); if (!s) continue;
+      const t = svT(s), dur = r.laneResults?.[s.lane]?.dur;
+      const pct = s.survPct != null ? s.survPct : (s.surv && dur ? Math.min(100, s.surv / dur * 100) : null);
+      const dps = s.dmg != null && t ? s.dmg / t : null;
+      const med = median((r.stats || []).filter(x => x.lane === s.lane && x.dmg != null && svT(x)).map(x => x.dmg / svT(x)));
+      out.push({ week: w.id, date: wkDate(w.id), season: seasonOf(w.id).season, round: r.n, opponent: r.opponent, lane: s.lane, laneRes: r.laneResults?.[s.lane]?.result || null,
+        dmg: s.dmg ?? null, heal: s.heal ?? null, taken: s.taken ?? null, t: t || null, pct, end: pct != null ? pct >= 99.5 : null, dps,
+        counts: dps != null && !r.partialStats && !r.noDps && !(r.offSet || []).includes(ign), idx: dps != null && med ? dps / med : null,
+        anchor: r.our?.[s.lane]?.anchor === ign });
+    }
+    return out;
+  }
+  // survivability (per Daby): time alive, lasted to the end, damage taken and healing per second, sustain = healing ÷ taken, trade = damage ÷ taken
+  function cardStats(rows) {
+    const c = rows.filter(x => x.counts), sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+    const pcts = rows.filter(x => x.pct != null), tk = rows.filter(x => x.taken && x.t), hl = rows.filter(x => x.heal != null && x.t);
+    const both = tk.filter(x => x.heal != null && x.dmg != null), tkSum = sum(both, x => x.taken);
+    const best = c.length ? c.reduce((a, x) => x.dps > a.dps ? x : a) : null;
+    return { n: rows.length, counted: c.length, avg: meanOf(c.map(x => x.dps)), best, idx: meanOf(c.map(x => x.idx).filter(v => v != null)),
+      alive: meanOf(pcts.map(x => x.pct)), end: pcts.filter(x => x.end).length, endN: pcts.length,
+      takenPs: meanOf(tk.map(x => x.taken / x.t)), healPs: meanOf(hl.map(x => x.heal / x.t)), tkN: tk.length,
+      sustain: tkSum ? sum(both, x => x.heal) / tkSum : null, trade: tkSum ? sum(both, x => x.dmg) / tkSum : null,
+      lanesWon: rows.filter(x => x.laneRes === "won").length, lanesN: rows.filter(x => x.laneRes).length, anchored: rows.filter(x => x.anchor).length };
+  }
+  // the guild's middle player on each stat, for the "guild median" under each number
+  function guildMedians(scopeFn) {
+    const st = allMembers().filter(m => (m.status || "active") === "active").map(m => cardStats(playerRounds(m.ign).filter(scopeFn))).filter(s => s.n);
+    const md = (k) => median(st.map(s => s[k]).filter(v => v != null));
+    return { avg: md("avg"), alive: md("alive"), takenPs: md("takenPs"), healPs: md("healPs"), sustain: md("sustain"), trade: md("trade") };
+  }
+
+  // ----- sign-ups: who registered each week, from the preset screens (lanes + subs); deployed players count as signed up -----
+  // memberByName rebuilds the whole member list on every call, which made Sign-ups take seconds; these caches
+  // resolve each name once per data change instead
+  let suCache = { db: null, ro: null, ps: null, map: new Map(), ids: new Map(), since: new Map() };
+  function suFresh() { if (suCache.db !== expDb || suCache.ro !== rosterDb || suCache.ps !== presetSubs) suCache = { db: expDb, ro: rosterDb, ps: presetSubs, map: new Map(), ids: new Map(), since: new Map() }; }
+  function idByName(n) { suFresh(); if (!suCache.ids.has(n)) suCache.ids.set(n, memberByName(n)?.id || null); return suCache.ids.get(n); }
+  function signupsOf(w) {
+    suFresh();
+    let hit = suCache.map.get(w.id); if (!hit) { hit = buildSignups(w); suCache.map.set(w.id, hit); }
+    return hit;
+  }
+  function buildSignups(w) {
+    const ids = new Set(), deployed = new Set(), unknown = new Set(); let full = false;
+    for (const r of w.rounds || []) {
+      const reg = r.registered ? [...LANES.flatMap(l => r.registered[l] || []), ...(r.registered.subs || [])] : [];
+      if (reg.length) full = true;
+      for (const p of reg) { const id = idByName(p.name); if (id) ids.add(id); else unknown.add(p.name); }
+      const dep = [...(r.stats || []).map(s => s.ign), ...LANES.flatMap(l => r.our?.[l]?.players || [])];
+      for (const ign of dep) { const id = idByName(ign); if (id) { ids.add(id); if ((r.stats || []).length || r.result) deployed.add(id); } }
+    }
+    // weeks without the lists that an officer filled in: everyone in the guild that week registered, except the listed players
+    let assumed = false;
+    if (!full && w.regAssumed) {
+      full = assumed = true; const ex = new Set(w.regAssumed.exceptions || []);
+      for (const m of allMembers()) if (!ex.has(m.id) && aroundFor(m, w)) ids.add(m.id);
+      for (const id of ex) ids.delete(id);
+    }
+    return { ids, deployed, unknown: [...unknown], full, assumed, known: full ? "full" : ids.size ? "deployed" : null };
+  }
+  // a member added after the start (not in the seed) only counts for weeks from when we first saw them
+  function memberSince(m) {
+    suFresh(); if (suCache.since.has(m.id)) return suCache.since.get(m.id);
+    const v = memberSince0(m); suCache.since.set(m.id, v); return v;
+  }
+  function memberSince0(m) {   // first sign of them: their profile date or the first round/list they're in (read straight from the rounds)
+    if (SEED.some(s => s.id === m.id)) return null;
+    const seen = allWeeks().filter(w => (w.rounds || []).some(r => [...(r.stats || []).map(x => x.ign), ...LANES.flatMap(l => r.our?.[l]?.players || []),
+      ...(r.registered ? [...LANES.flatMap(l => r.registered[l] || []), ...(r.registered.subs || [])].map(x => x.name) : [])].some(n => idByName(n) === m.id))).map(w => w.id);
+    return [m.power?.date, ...seen].filter(Boolean).sort()[0] || null;
+  }
+  // in the guild that week: an officer's join/leave weeks win (joinedWeek = first week, leftAfter = last week); otherwise the first sign of them
+  const wkT = (id) => weekTuesday(id).getTime();
+  const aroundFor = (m, w) => {
+    const t = wkT(w.id);
+    if (m.joinedWeek) { if (t < wkT(m.joinedWeek)) return false; }
+    else { const s = memberSince(m); if (s && t + 7 * 864e5 <= new Date(s + "T12:00:00").getTime()) return false; }
+    return !(m.leftAfter && t > wkT(m.leftAfter));
+  };
+
+  // a simple line chart (SVG, scales to the box): points [{label, v, hollow, tip}]
+  function lineChart(pts, { fmt = fmtK, h = 150, id } = {}) {
+    const NS = "http://www.w3.org/2000/svg", W = 380, H = h, pl = 40, pr = 10, pt = 10, pb = 22;
+    const vals = pts.map(p => p.v).filter(v => v != null);
+    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "linechart"); if (id) svg.id = id;
+    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", pts.map(p => `${p.label}: ${p.v == null ? "no data" : fmt(p.v)}`).join(", "));
+    if (!vals.length) return svg;
+    const mx = Math.max(...vals) * 1.08, mn = Math.min(0, Math.min(...vals));
+    const x = (i) => pts.length === 1 ? (pl + W - pr) / 2 : pl + i * (W - pl - pr) / (pts.length - 1), y = (v) => H - pb - (v - mn) / (mx - mn || 1) * (H - pt - pb);
+    const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); svg.append(e); return e; };
+    const top = Math.max(...vals);
+    for (const v of [mn, (mn + top) / 2, top]) { mk("line", { x1: pl, x2: W - pr, y1: y(v), y2: y(v), stroke: "var(--line)", "stroke-width": 1 });
+      mk("text", { x: pl - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 10, fill: "var(--muted)" }).textContent = fmt(v); }
+    const segs = []; let cur = [];
+    pts.forEach((p, i) => { if (p.v == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push(`${x(i).toFixed(1)},${y(p.v).toFixed(1)}`); }); if (cur.length) segs.push(cur);
+    for (const s of segs) if (s.length > 1) mk("polyline", { points: s.join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": 2 });
+    const step = Math.max(1, Math.ceil(pts.length / 8));
+    pts.forEach((p, i) => {
+      if (p.v != null) { const c = mk("circle", { cx: x(i), cy: y(p.v), r: 4, fill: p.hollow ? "var(--surface)" : "var(--accent)", stroke: "var(--accent)", "stroke-width": 1.5 });
+        const t = document.createElementNS(NS, "title"); t.textContent = p.tip || `${p.label}: ${fmt(p.v)}`; c.append(t); }
+      if (i % step === 0 || i === pts.length - 1) mk("text", { x: x(i), y: H - 8, "text-anchor": "middle", "font-size": 10, fill: "var(--muted)" }).textContent = p.label;
+    });
+    return svg;
+  }
+  const stat2 = (k, v, sub, id) => el("div", { class: "kpi", ...(id ? { id } : {}) }, el("span", { class: "small muted", text: k }), el("b", { text: v }), el("span", { class: "small muted", text: sub || "" }));
+  const pctOr = (v) => v == null ? "—" : Math.round(v) + "%";
+
+  // ----- player report card (everyone; a member starts on their own card) -----
+  function renderPlayerCard(box) {
+    const act = allMembers().filter(m => (m.status || "active") === "active").sort((a, z) => a.ign.localeCompare(z.ign, undefined, { sensitivity: "base" }));
+    if (!act.length) { box.append(el("h2", { text: "Player report card" }), el("p", { class: "small muted", text: "No players yet." })); return; }
+    if (!repPlayer || !act.some(m => m.id === repPlayer)) { const me = myMember(); repPlayer = (me && act.some(m => m.id === me.id) ? me : [...act].sort((a, z) => (z.power?.m ?? 0) - (a.power?.m ?? 0))[0]).id; }
+    const m = act.find(x => x.id === repPlayer), seasons = seasonIds(), sn = seasons[0];
+    const scopeFn = repScope === "season" ? (x) => x.season === sn : () => true, scopeTxt = repScope === "season" ? `Season ${sn}` : "All seasons";
+    const all = playerRounds(m.ign), rows = all.filter(scopeFn), S = cardStats(rows), G = guildMedians(scopeFn);
+    const pick = el("select", { id: "rep-player", "aria-label": "Player" }, ...act.map(x => el("option", { value: x.id, text: x.ign })));
+    pick.value = m.id; pick.addEventListener("change", () => { repPlayer = pick.value; renderReports(); });
+    const scope = el("select", { id: "rep-scope", "aria-label": "Rounds" }, el("option", { value: "season", text: `Season ${sn}` }), el("option", { value: "all", text: "All seasons" }));
+    scope.value = repScope; scope.addEventListener("change", () => { repScope = scope.value; renderReports(); });
+    const gm = (v, f) => v == null ? "" : `guild median ${f(v)}`;
+    const kpis = el("div", { class: "kpis", id: "rep-card-kpis" },
+      stat2("Avg DPS", fmtRate(S.avg), [S.idx != null ? `${S.idx.toFixed(1)}× their lane's median` : "", gm(G.avg, fmtRate)].filter(Boolean).join(" · ") || `${S.counted} rounds counted`),
+      stat2("Best round", S.best ? fmtRate(S.best.dps) : "—", S.best ? `${S.best.date} R${S.best.round} vs ${S.best.opponent}` : ""),
+      stat2("Lanes won", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—", S.anchored ? `anchored ${S.anchored}` : ""),
+      stat2("Time alive", pctOr(S.alive), S.endN ? `lasted to the end ${S.end} of ${S.endN}${G.alive != null ? ` · ${gm(G.alive, pctOr)}` : ""}` : ""),
+      stat2("Damage taken / s", S.takenPs != null ? fmtK(S.takenPs) : "—", gm(G.takenPs, fmtK)),
+      stat2("Healing / s", S.healPs != null ? fmtK(S.healPs) : "—", gm(G.healPs, fmtK)),
+      stat2("Sustain", fmtX(S.sustain), ["healing ÷ damage taken", gm(G.sustain, (v) => v.toFixed(2))].filter(Boolean).join(" · ")),
+      stat2("Trade ratio", S.trade != null ? S.trade.toFixed(1) + "×" : "—", ["damage dealt ÷ taken", gm(G.trade, (v) => v.toFixed(1) + "×")].filter(Boolean).join(" · ")));
+    const chartPts = rows.filter(x => x.dps != null).map(x => ({ label: `${x.date} R${x.round}`.replace(/^(\w+ \d+) R1$/, "$1"), v: x.dps, hollow: !x.counts, tip: `${x.date} · Round ${x.round} vs ${x.opponent}: ${fmtRate(x.dps)}${x.counts ? "" : " (not in the average)"}` }));
+    const rdCell = (x) => el("td", {}, el("b", { text: `${x.date} R${x.round}` }), el("div", { class: "small muted", text: "vs " + x.opponent }));
+    const laneCell = (x) => el("td", { class: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "err" : "", title: `${LANE_LABEL[x.lane]} lane${x.laneRes ? ", " + x.laneRes : ""}${x.anchor ? ", anchor" : ""}`, text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane] });
+    const tb = el("tbody"), tbS = el("tbody");
+    for (const x of [...rows].reverse()) {
+      tb.append(el("tr", {}, rdCell(x), laneCell(x), el("td", { text: x.dmg != null ? fmtK(x.dmg) : "—" }),
+        el("td", { text: x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—" }), el("td", { text: x.idx != null ? x.idx.toFixed(1) + "×" : "—" })));
+      tbS.append(el("tr", {}, rdCell(x), el("td", { text: x.t != null ? Math.round(x.t) + "s" : "—" }), el("td", { class: x.end ? "good" : "", text: pctOr(x.pct) }),
+        el("td", { text: x.taken && x.t ? fmtK(x.taken / x.t) : "—" }), el("td", { text: x.heal != null && x.t ? fmtK(x.heal / x.t) : "—" }), el("td", { text: x.taken && x.heal != null ? (x.heal / x.taken).toFixed(2) : "—" })));
+    }
+    const head = `${m.ign}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`;
+    const spec = () => ({ title: `${m.ign}: Expedition report card`, subtitle: `${scopeTxt} · ${S.n} round${S.n === 1 ? "" : "s"}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`, w: 760,
+      sections: [{ heading: "Damage", table: { columns: [{ label: "Avg DPS" }, { label: "Best round" }, { label: "vs lane median", align: "right" }, { label: "Lanes won", align: "right" }],
+          rows: [[fmtRate(S.avg), S.best ? `${fmtRate(S.best.dps)} (${S.best.date} R${S.best.round})` : "—", S.idx != null ? S.idx.toFixed(1) + "×" : "—", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—"]] } },
+        { heading: "Survivability", table: { columns: [{ label: "Time alive" }, { label: "Lasted to end" }, { label: "Taken / s", align: "right" }, { label: "Healing / s", align: "right" }, { label: "Sustain", align: "right" }, { label: "Trade", align: "right" }],
+          rows: [[pctOr(S.alive), S.endN ? `${S.end} of ${S.endN}` : "—", S.takenPs != null ? fmtK(S.takenPs) : "—", S.healPs != null ? fmtK(S.healPs) : "—", fmtX(S.sustain), S.trade != null ? S.trade.toFixed(1) + "×" : "—"],
+            [{ text: "guild median", color: "muted" }, "", G.takenPs != null ? fmtK(G.takenPs) : "", G.healPs != null ? fmtK(G.healPs) : "", G.sustain != null ? G.sustain.toFixed(2) : "", G.trade != null ? G.trade.toFixed(1) + "×" : ""]] } },
+        rows.length ? { heading: "Rounds (newest first)", table: { columns: [{ label: "Round", w: 1.4 }, { label: "Lane", w: 0.6 }, { label: "DPS", align: "right" }, { label: "vs lane", align: "right" }, { label: "Alive", align: "right" }],
+          rows: [...rows].reverse().slice(0, 12).map(x => [`${x.date} R${x.round} vs ${x.opponent}`, (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane] + (x.laneRes ? (x.laneRes === "won" ? " W" : " L") : ""), x.dps != null ? fmtK(x.dps) : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—", pctOr(x.pct)]) } } : null,
+        ].filter(Boolean) });
+    const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
+    xlsxBtn.addEventListener("click", () => saveFile(`archacademy-${m.ign.replace(/[^\w-]+/g, "_")}-report-card.xlsx`, makeXlsx([
+      { name: "Summary", rows: [["Stat", m.ign, "Guild median"], ["Rounds", S.n, ""], ["Counted rounds", S.counted, ""], ["Avg DPS", S.avg != null ? Math.round(S.avg) : "", G.avg != null ? Math.round(G.avg) : ""],
+        ["Best round DPS", S.best ? Math.round(S.best.dps) : "", ""], ["Avg × lane median", S.idx != null ? +S.idx.toFixed(2) : "", ""], ["Lanes won", S.lanesWon, ""], ["Lanes played", S.lanesN, ""],
+        ["Time alive %", S.alive != null ? Math.round(S.alive) : "", G.alive != null ? Math.round(G.alive) : ""], ["Lasted to the end", S.end, ""], ["Damage taken / s", S.takenPs != null ? Math.round(S.takenPs) : "", G.takenPs != null ? Math.round(G.takenPs) : ""],
+        ["Healing / s", S.healPs != null ? Math.round(S.healPs) : "", G.healPs != null ? Math.round(G.healPs) : ""], ["Sustain (healing ÷ taken)", S.sustain != null ? +S.sustain.toFixed(3) : "", G.sustain != null ? +G.sustain.toFixed(3) : ""],
+        ["Trade ratio (damage ÷ taken)", S.trade != null ? +S.trade.toFixed(2) : "", G.trade != null ? +G.trade.toFixed(2) : ""]] },
+      { name: "Rounds", rows: [["Week", "Round", "Opponent", "Lane", "Anchor", "Lane result", "Damage", "Seconds alive", "Alive %", "DPS", "In average", "× lane median", "Damage taken", "Healing"],
+        ...rows.map(x => [x.date, x.round, x.opponent, LANE_LABEL[x.lane], x.anchor ? "yes" : "", x.laneRes || "", x.dmg ?? "", x.t ?? "", x.pct != null ? +x.pct.toFixed(1) : "", x.dps != null ? Math.round(x.dps) : "", x.counts ? "yes" : "no", x.idx != null ? +x.idx.toFixed(2) : "", x.taken ?? "", x.heal ?? ""])] }]), xlsxBtn));
+    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Player report card" }), el("span", { class: "small muted", text: scopeTxt })),
+      el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, el("div", { class: "field", style: "flex:2 1 160px;min-width:0" }, el("label", { for: "rep-player", text: "Player" }), pick),
+        el("div", { class: "field", style: "flex:1 1 120px;min-width:0" }, el("label", { for: "rep-scope", text: "Rounds" }), scope)),
+      el("p", { class: "small muted", style: "margin:0", text: head }),
+      el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn));
+    if (!rows.length) { box.append(el("p", { class: "small", id: "rep-card-empty" }, el("b", { text: `No rounds for ${m.ign} ${repScope === "season" ? "this season" : "yet"}.` }), repScope === "season" ? " Try All seasons." : " Rounds show up once results with their stats are saved.")); return; }
+    box.append(kpis,
+      el("h3", { text: "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart" }),
+      el("p", { class: "small muted", style: "margin:0", text: "Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out). Lane: L / M / R, green = lane won, red = lost, ⚓ = anchor." }),
+      el("h3", { text: "Damage by round" }),
+      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-card-table" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col")),
+        el("thead", {}, el("tr", {}, ...[["Round"], ["Lane", "L / M / R lane: green = lane won, red = lost, ⚓ = anchor"], ["Damage"], ["DPS"], ["×lane", "DPS ÷ their lane's median"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)),
+      el("h3", { text: "Survivability by round" }),
+      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-card-surv" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col"), el("col")),
+        el("thead", {}, el("tr", {}, ...[["Round"], ["Alive", "Seconds alive"], ["% fight", "Time alive, % of the fight (green = lasted to the end)"], ["Taken", "Damage taken per second"], ["Heal", "Healing per second"], ["Sust.", "Sustain: healing ÷ damage taken"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tbS)),
+      el("p", { class: "small muted", text: "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it. Guild median = the middle active player on that stat." }));
+  }
+
+  // ----- guild trends, by season or all time -----
+  function renderTrends(box) {
+    const seasons = seasonIds();
+    if (!seasons.length) { box.append(el("h2", { text: "Guild trends" }), el("p", { class: "small muted", text: "No weeks yet." })); return; }
+    if (repSeason !== "all" && !seasons.includes(repSeason)) repSeason = seasons[0];
+    const allT = repSeason === "all", scopeTxt = allT ? "All time" : `Season ${repSeason}`;
+    const wks = allT ? [...allWeeks()].reverse() : weeksOfSeason(repSeason), act = allMembers().filter(m => (m.status || "active") === "active");
+    const pick = el("select", { id: "rep-season", "aria-label": "Season" }, ...seasons.map(n => el("option", { value: String(n), text: `Season ${n}` })), el("option", { value: "all", text: "All time" }));
+    pick.value = String(repSeason); pick.addEventListener("change", () => { repSeason = pick.value === "all" ? "all" : +pick.value; renderReports(); });
+    const inScope = (x) => allT || x.season === repSeason;
+    const W = wks.map(w => { const R = hasResults(w) ? buildRecap(w) : null, su = signupsOf(w), sw = seasonOf(w.id); return { w, R, su, sn: sw.week, season: sw.season }; });
+    const wkTag = (x) => allT ? `S${x.season} wk ${x.sn}` : `week ${x.sn}`;
+    const ord = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+    const played = W.filter(x => x.R), wins = played.reduce((a, x) => a + x.R.wins, 0), losses = played.reduce((a, x) => a + x.R.losses, 0);
+    const lw = played.reduce((a, x) => a + x.R.lanesWon, 0), ln = played.reduce((a, x) => a + x.R.played * 3, 0);
+    const places = played.filter(x => x.R.final && x.R.place).map(x => x.R.place);
+    const placeCount = [1, 2, 3, 4].map(n => [n, places.filter(p => p === n).length]).filter(([, c]) => c);
+    const noDpsWeeks = played.filter(x => x.R.avgDps == null);
+    // top 10 damage dealers: average DPS over counted rounds, at least 3 (per Daby)
+    const per = act.map(m => { const r = playerRounds(m.ign).filter(inScope), c = r.filter(x => x.counts), pc = r.filter(x => x.pct != null), tk = r.filter(x => x.taken && x.t);
+      return { m, n: c.length, avg: meanOf(c.map(x => x.dps)), alive: meanOf(pc.map(x => x.pct)), nt: tk.length, takenR: meanOf(tk.map(x => x.taken)), takenPs: meanOf(tk.map(x => x.taken / x.t)), aliveT: meanOf(tk.filter(x => x.pct != null).map(x => x.pct)) }; });
+    const top = per.filter(p => p.n >= 3).sort((a, z) => z.avg - a.avg).slice(0, 10);
+    // top 10 tanks: the most damage soaked per round (rounds with damage taken recorded, at least 3), with how long they stayed alive
+    const tanks = per.filter(p => p.nt >= 3).sort((a, z) => z.takenR - a.takenR).slice(0, 10);
+    const dpsFL = (() => { const v = played.filter(x => x.R.avgDps != null); return v.length >= 2 ? v[v.length - 1].R.avgDps / v[0].R.avgDps - 1 : null; })();
+    const kpis = el("div", { class: "kpis", id: "rep-trend-kpis" },
+      stat2("Record", played.length ? `${wins}–${losses} rounds` : "—", ln ? `${lw} of ${ln} lanes won · ${played.length} week${played.length === 1 ? "" : "s"}` : ""),
+      stat2(allT ? "Avg rank all time" : "Avg rank this season", places.length ? `${(meanOf(places)).toFixed(1)} of 4` : "—", places.length ? placeCount.map(([n, c]) => `${ord(n)} ×${c}`).join(" · ") : ""),
+      stat2("Guild Avg DPS", fmtRate(meanOf(played.map(x => x.R.avgDps).filter(v => v != null))), dpsFL != null ? `${dpsFL >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(dpsFL * 100))}% first to latest week` : ""),
+      stat2("Survivability", pctOr(meanOf(played.map(x => x.R.surv.avg).filter(v => v != null))), "avg time alive"));
+    const regTxt = (x) => x.su.full ? String(x.su.ids.size) + (x.su.assumed ? "*" : "") : "—";
+    const tb = el("tbody");
+    for (const x of [...W].reverse()) tb.append(el("tr", {},
+      el("td", {}, el("b", { text: wkDate(x.w.id) }), el("div", { class: "small muted", text: wkTag(x) })),
+      el("td", { text: x.R ? `${x.R.wins}–${x.R.losses}${x.R.final ? "" : "…"}` : "—" }), el("td", { text: x.R ? `${x.R.lanesWon}/${x.R.played * 3}` : "—" }),
+      el("td", { text: x.R && x.R.place ? ord(x.R.place) : "—" }), el("td", { text: x.R && x.R.avgDps != null ? fmtK(x.R.avgDps) : "—" }),
+      el("td", { text: x.R ? pctOr(x.R.surv.avg) : "—" }), el("td", { text: regTxt(x) })));
+    const spec = () => ({ title: `ArchAcademy · ${scopeTxt} trends`, subtitle: `${played.length} week${played.length === 1 ? "" : "s"} with results · ${wins}–${losses} rounds · ${lw} of ${ln} lanes`, w: 760,
+      sections: [{ heading: "Week by week", table: { columns: [{ label: "Week", w: 1.2 }, { label: "Record" }, { label: "Lanes" }, { label: "Rank" }, { label: "Avg DPS", align: "right" }, { label: "Alive", align: "right" }, { label: "Registered", align: "right" }],
+          rows: W.map(x => [`${wkDate(x.w.id)} (${wkTag(x)})`, x.R ? `${x.R.wins}–${x.R.losses}` : "—", x.R ? `${x.R.lanesWon}/${x.R.played * 3}` : "—", x.R && x.R.place ? ord(x.R.place) : "—", x.R && x.R.avgDps != null ? fmtK(x.R.avgDps) : "—", x.R ? pctOr(x.R.surv.avg) : "—", regTxt(x)]) } },
+        top.length ? { heading: "Top 10 damage dealers (avg DPS, 3+ rounds)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "Avg DPS", align: "right" }, { label: "Rounds", align: "right" }, { label: "Alive", align: "right" }],
+          rows: top.map((p, i) => [String(i + 1), p.m.ign, fmtRate(p.avg), String(p.n), pctOr(p.alive)]) } } : null,
+        tanks.length ? { heading: "Top 10 tanks (damage taken per round, 3+ rounds)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "Taken / round", align: "right" }, { label: "Taken / s", align: "right" }, { label: "Alive", align: "right" }],
+          rows: tanks.map((p, i) => [String(i + 1), p.m.ign, fmtBig(p.takenR), fmtK(p.takenPs), pctOr(p.aliveT)]) } } : null].filter(Boolean) });
+    const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
+    xlsxBtn.addEventListener("click", () => saveFile(`archacademy-${allT ? "all-time" : "season-" + repSeason}-trends.xlsx`, makeXlsx([
+      { name: "Weeks", rows: [["Week of", "Season", "Season week", "Wins", "Losses", "Lanes won", "Lanes played", "Rank in group", "Final", "Guild avg DPS", "Avg time alive %", "Lasted to the end", "Registered"],
+        ...W.map(x => [wkDate(x.w.id), x.season, x.sn, x.R ? x.R.wins : "", x.R ? x.R.losses : "", x.R ? x.R.lanesWon : "", x.R ? x.R.played * 3 : "", x.R && x.R.place ? x.R.place : "", x.R ? (x.R.final ? "yes" : "no") : "", x.R && x.R.avgDps != null ? Math.round(x.R.avgDps) : "", x.R && x.R.surv.avg != null ? Math.round(x.R.surv.avg) : "", x.R ? x.R.surv.end : "", x.su.full ? x.su.ids.size : ""])] },
+      { name: "Top 10 damage", rows: [["Rank", "Player", "Avg DPS", "Counted rounds", "Avg time alive %"], ...top.map((p, i) => [i + 1, p.m.ign, Math.round(p.avg), p.n, p.alive != null ? Math.round(p.alive) : ""])] },
+      { name: "Top 10 tanks", rows: [["Rank", "Player", "Damage taken per round", "Damage taken per second", "Rounds with damage taken", "Avg time alive %"], ...tanks.map((p, i) => [i + 1, p.m.ign, Math.round(p.takenR), Math.round(p.takenPs), p.nt, p.aliveT != null ? Math.round(p.aliveT) : ""])] }]), xlsxBtn));
+    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Guild trends" }), el("span", { class: "small muted", text: allT ? "Every week on record" : `Season ${repSeason} · 12 weeks, Tue to Mon` })),
+      el("div", { class: "field noprint", style: "max-width:220px" }, el("label", { for: "rep-season", text: "Season" }), pick),
+      el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn));
+    if (!played.length) { box.append(el("p", { class: "small", id: "rep-trend-empty" }, el("b", { text: `No round results in ${scopeTxt} yet.` }))); return; }
+    const rankList = (id, list, line) => list.length ? el("div", { class: "replist", id }, ...list.map((p, i) => el("div", { class: "reprow" }, el("span", {}, el("span", { class: "muted", text: `${i + 1}. ` }), el("b", { text: p.m.ign })), el("span", { text: line(p) })))) : null;
+    box.append(kpis,
+      el("h3", { text: "Guild Avg DPS by week" }), lineChart(W.map(x => ({ label: wkDate(x.w.id), v: x.R ? x.R.avgDps : null, hollow: x.R && !x.R.final, tip: `${wkDate(x.w.id)}: ${x.R && x.R.avgDps != null ? fmtRate(x.R.avgDps) : "no results"}${x.R && !x.R.final ? " (in progress)" : ""}` })), { fmt: fmtK, h: 140, id: "rep-trend-chart" }),
+      noDpsWeeks.length ? el("p", { class: "small muted", style: "margin:0", id: "rep-trend-nodps", text: `No DPS for ${noDpsWeeks.map(x => wkDate(x.w.id)).join(", ")}: every round that week was left out of DPS by an officer.` }) : null,
+      el("h3", { text: "Survivability by week (avg time alive)" }), lineChart(W.map(x => ({ label: wkDate(x.w.id), v: x.R ? x.R.surv.avg : null, hollow: x.R && !x.R.final })), { fmt: (v) => Math.round(v) + "%", h: 110, id: "rep-trend-surv" }),
+      el("h3", { text: "Week by week" }),
+      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-trend-table" }, el("colgroup", {}, ...["18%", "13%", "12%", "11%", "12%", "12%", "22%"].map((w, k) => el("col", { ...(k ? {} : { class: "pcol" }), style: `width:${w}` }))),
+        el("thead", {}, el("tr", {}, ...[["Week"], ["Record", "Round record (… = in progress)"], ["Lanes", "Lanes won"], ["Rank", "Rank in our group of 4"], ["DPS", "Guild Avg DPS"], ["Alive", "Avg time alive"], ["Registered", "Players registered (weeks with the preset screens' lists)"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)),
+      el("h3", { text: "Top 10 damage dealers (avg DPS, 3+ rounds)" }),
+      rankList("rep-trend-top", top, (p) => `${fmtRate(p.avg)} · ${p.n} rounds · alive ${pctOr(p.alive)}`) || el("p", { class: "small muted", text: "No one has 3 counted rounds yet." }),
+      el("h3", { text: "Top 10 tanks (damage taken per round, 3+ rounds)" }),
+      rankList("rep-trend-tanks", tanks, (p) => `${fmtBig(p.takenR)}/round · ${fmtK(p.takenPs)}/s · alive ${pctOr(p.aliveT)}`) || el("p", { class: "small muted", text: "No one has 3 rounds with damage taken recorded yet." }),
+      el("p", { class: "small muted", text: "Seasons are 12 weeks, Tuesday to Monday. Hollow dots = week still in progress. DPS uses the same counted rounds as the Roster's averages. Tanks = most damage soaked per round, from rounds with damage taken recorded. Registered * = assumed (everyone in the guild that week except the players an officer listed), for weeks without the preset screens' lists." }));
+  }
+
+  // ----- sign-ups (officers only): one row per player, one column per week (per Daby's mockup, 2026-12-18) -----
+  let repSignSeason = null;
+  function renderSignups(box) {
+    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Sign-ups" }), el("span", { class: "small muted", text: "Officers only · live" })));
+    const seasons = seasonIds();
+    if (!seasons.length) { box.append(el("p", { class: "small muted", text: "No weeks yet." })); return; }
+    if (repSignSeason !== "all" && !seasons.includes(repSignSeason)) repSignSeason = seasons[0];
+    const allT = repSignSeason === "all", scopeTxt = allT ? "All time" : `Season ${repSignSeason}`;
+    const pick = el("select", { id: "rep-signseason", "aria-label": "Season" }, ...seasons.map(n => el("option", { value: String(n), text: `Season ${n}` })), el("option", { value: "all", text: "All time" }));
+    pick.value = String(repSignSeason); pick.addEventListener("change", () => { repSignSeason = pick.value === "all" ? "all" : +pick.value; renderReports(); });
+    const act = allMembers().filter(m => (m.status || "active") === "active");
+    const nm = (a) => a.map(m => m.ign).sort((x, y) => x.localeCompare(y, undefined, { sensitivity: "base" }));
+    const cols = allWeeks().filter(w => (allT || seasonOf(w.id).season === repSignSeason) && signupsOf(w).known);   // newest first
+    // the latest week with real lists from the preset screens: who to chase
+    const latest = allWeeks().find(w => signupsOf(w).full && !signupsOf(w).assumed);
+    const lsu = latest && signupsOf(latest), lHere = latest ? act.filter(m => aroundFor(m, latest)) : [];
+    const lMiss = latest ? lHere.filter(m => !lsu.ids.has(m.id)) : [];
+    const roundsIn = (m, w) => (w.rounds || []).filter(r => r.result && (r.stats || []).some(st => idByName(st.ign) === m.id)).length;
+    const rows = act.map(m => {
+      const cells = cols.map(w => { const su = signupsOf(w); if (!aroundFor(m, w)) return { k: "out" };
+        if (su.full) return { k: su.ids.has(m.id) ? "yes" : "no", assumed: su.assumed && su.ids.has(m.id) };   /* an officer's "not registered" is known, not assumed */ const n = roundsIn(m, w); return { k: "lineup", n }; });
+      const listW = cells.filter(c => c.k === "yes" || c.k === "no"), miss = cols.filter((w, i) => cells[i].k === "no");
+      return { m, cells, of: listW.length, yes: listW.filter(c => c.k === "yes").length, miss, rounds: cols.reduce((a, w) => a + roundsIn(m, w), 0) };
+    }).sort((a, z) => (!a.of) - (!z.of) || z.miss.length - a.miss.length || a.rounds - z.rounds || a.m.ign.localeCompare(z.m.ign, undefined, { sensitivity: "base" }));
+    const missedAny = rows.filter(r => r.miss.length);
+    const cellTxt = (c) => c.k === "yes" ? "✓" : c.k === "no" ? "✗" : c.k === "lineup" ? (c.n ? String(c.n) : "") : "–";   // – = not in the guild that week
+    const copyNames = el("button", { type: "button", class: "btn ghost", text: "Copy names" });
+    copyNames.addEventListener("click", () => copyTo(copyNames, nm(lMiss).join(", ")));
+    const spec = () => ({ title: `Registration · ${scopeTxt}`, subtitle: latest ? `${lHere.length - lMiss.length} of ${lHere.length} registered for ${latest.label}` : "", w: Math.max(640, 300 + cols.length * 70),
+      sections: [latest ? { heading: `Not registered for ${wkDate(latest.id)} (${lMiss.length})`, text: nm(lMiss).join(", ") || "Everyone registered." } : null,
+        { heading: "Week by week", table: { columns: [{ label: "Player", w: 1.6 }, { label: "Weeks" }, { label: "Rounds" }, ...cols.map(w => ({ label: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") }))],
+          rows: rows.map(r => [r.m.ign, r.of ? `${r.yes}/${r.of}` : "—", String(r.rounds), ...r.cells.map(c => ({ text: cellTxt(c), color: c.k === "yes" ? "good" : c.k === "no" ? "bad" : "muted" }))]) } },
+        { text: "✓ registered · ✗ not registered · number = rounds played in a week with lineups only · – = not in the guild that week. Weeks marked * are assumed: everyone in the guild that week except the players an officer listed." }].filter(Boolean) });
+    const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
+    xlsxBtn.addEventListener("click", () => saveFile(`archacademy-registration-${allT ? "all-time" : "season-" + repSignSeason}.xlsx`, makeXlsx([
+      { name: "Registration", rows: [["Player", ...cols.map(w => wkDate(w.id) + (signupsOf(w).assumed ? " (assumed)" : signupsOf(w).full ? "" : " (lineups only)")), "Weeks registered", "Rounds deployed", "Weeks missed"],
+        ...rows.map(r => [r.m.ign, ...r.cells.map(c => c.k === "yes" ? "yes" : c.k === "no" ? "no" : c.k === "lineup" ? (c.n ? `${c.n} rounds` : "") : ""), r.of ? `${r.yes} of ${r.of}` : "", r.rounds, r.miss.map(w => wkDate(w.id)).join(", ")])] }]), xlsxBtn));
+    const tb = el("tbody");
+    for (const r of rows) tb.append(el("tr", {}, el("td", {}, el("b", { text: r.m.ign })),
+      el("td", { class: !r.of ? "" : r.miss.length ? "err" : "good", text: r.of ? `${r.yes}/${r.of}` : "—" }), el("td", { text: String(r.rounds) }),
+      ...r.cells.map((c, i) => el("td", { class: [c.k === "yes" ? "good" : c.k === "no" ? "err" : "muted", c.assumed ? "assumed" : "", signupsOf(cols[i]).full ? "" : "locol"].join(" ").trim(),
+        title: `${wkDate(cols[i].id)}: ${c.k === "yes" ? "registered" : c.k === "no" ? "not registered" : c.k === "lineup" ? (c.n ? `played ${c.n} round${c.n === 1 ? "" : "s"}` : "not deployed") : "not in the guild yet"}${c.assumed ? " (assumed)" : ""}`, text: cellTxt(c) }))));
+    box.append(el("div", { class: "field noprint", style: "max-width:220px" }, el("label", { for: "rep-signseason", text: "Season" }), pick),
+      el("div", { class: "kpis", id: "rep-sign-kpis" },
+        stat2(latest ? `Registered ${wkDate(latest.id)}` : "Registered", latest ? `${lHere.length - lMiss.length} of ${lHere.length}` : "—", latest ? "latest week with the lists" : "no lists uploaded yet"),
+        stat2("Missed a week", String(missedAny.length), allT ? "all time" : "this season")));
+    if (latest) box.append(el("h3", { text: `Not registered for ${wkDate(latest.id)} (${lMiss.length})` }),
+      lMiss.length ? el("div", { class: "row", id: "rep-sign-missing", style: "gap:6px;flex-wrap:wrap" }, ...nm(lMiss).map(n => el("span", { class: "chip err", text: n }))) : el("p", { class: "small good", text: "Everyone registered." }));
+    if (lsu && lsu.unknown.length) box.append(el("p", { class: "small muted", text: `Names on the registration list that don't match a player: ${lsu.unknown.join(", ")}.` }));
+    box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), lMiss.length ? copyNames : null, xlsxBtn),
+      el("h3", { text: "Week by week" }),
+      el("p", { class: "small muted", style: "margin:0", text: "✓ registered · ✗ not registered · faded ✓ = assumed (an officer filled in a week without the lists) · grey number = rounds played in a week with lineups only · – = not in the guild that week" }),
+      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${204 + cols.length * 30}px` },
+        el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:40px" }), el("col", { style: "width:46px" }), ...cols.map(() => el("col"))),
+        el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { text: "Weeks", title: "Weeks registered, of the weeks with lists" }), el("th", { text: "Rounds", title: "Rounds deployed" }), ...cols.map(w => el("th", { class: signupsOf(w).full ? "" : "locol", title: signupsOf(w).assumed ? "Assumed: everyone in the guild that week except the players an officer listed" : signupsOf(w).full ? "From the preset screens" : "Lineups only", text: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") })))), tb)),
+      el("p", { class: "small muted", text: "Registration comes from the preset screens (each lane's list plus the subs) uploaded on the Expedition tab; anyone deployed counts as registered. * = assumed week. Players only count from the week they joined until the week they left." }));
+    const gw = $("rep-sign-table").parentElement; gw.addEventListener("scroll", () => syncRosterHead(), { passive: true });
+    requestAnimationFrame(() => syncRosterHead());
+  }
+  for (const b of $("rep-sub").querySelectorAll("button")) b.addEventListener("click", () => { repSub = b.dataset.rep; repEdit = false; repRebuildArmed = false; renderReports(); });
+
   // ================= versions =================
   let RELEASE = "unknown";
   function renderReleases(log) {
@@ -2333,7 +3120,7 @@ body.env-staging .envbar { display: block; }
     return out;
   }
   const presetOf = (b) => ({ chars: clone(b.chars || [null, null, null]), gear: clone(b.gear || {}), runes: clone(b.runes || {}), mystling: b.mystling ? clone(b.mystling) : null, behavior: clone(b.behavior || { range: "", movement: "" }) });
-  const presetKey = (p) => JSON.stringify({ c: (p?.chars || []).map(c => c ? c.name : null), g: D.gearSlots.map(s => { const x = (p?.gear || {})[s.id] || {}; return [x.set || "", x.q || ""]; }),
+  const presetKey = (p) => JSON.stringify({ c: (p?.chars || []).map(c => c ? c.name : null), g: D.gearSlots.map(s => { const x = (p?.gear || {})[s.id] || {}; return [x.set || "", x.q || "", x.lv || 0]; }),
     r: RTYPES.map(t => (p?.runes?.[t] || []).filter(Boolean).map(r => r.name + "/" + (r.q || ""))), m: p?.mystling ? p.mystling.name : null, b: [p?.behavior?.range || "", p?.behavior?.movement || ""] });
   const presetTime = (m) => m.presetUpdatedAt || (m.presetDate ? Date.parse(m.presetDate + "T12:00:00") || 0 : 0);
   const expeditionBuild = () => builds.find(b => b.kind === "expedition");
@@ -2366,7 +3153,7 @@ body.env-staging .envbar { display: block; }
     const p = mm.preset;
     applyPresetToInventory(p);
     ex.chars = [0, 1, 2].map(i => { const c = (p.chars || [])[i]; return c && charByName(c.name) ? { name: c.name, star: owned(c.name) ? inv.chars[c.name] : (c.star ?? null) } : null; });
-    ex.gear = {}; for (const { id } of D.gearSlots) { const g = (p.gear || {})[id]; if (g && SETS.includes(g.set)) ex.gear[id] = { set: g.set, q: g.q || "" }; }
+    ex.gear = {}; for (const { id } of D.gearSlots) { const g = (p.gear || {})[id]; if (g && SETS.includes(g.set)) ex.gear[id] = gearOut(g); }
     ex.runes = {}; for (const t2 of RTYPES) ex.runes[t2] = (p.runes?.[t2] || []).filter(r => r && runeInfo(t2, r.name)).map(r => ({ name: r.name, q: r.q || "" }));
     ex.mystling = p.mystling && D.mystlings.some(x => x.name === p.mystling.name) ? { name: p.mystling.name, stars: ownsMyst(p.mystling.name) ? inv.mystlings[p.mystling.name] : (p.mystling.stars ?? null) } : null;
     ex.behavior = { range: p.behavior?.range || "", movement: p.behavior?.movement || "" };
@@ -2545,7 +3332,7 @@ body.env-staging .envbar { display: block; }
       if (!t.offsetParent) { if (t.tHead.classList.contains("floating") || (ths[0] && ths[0].style.transform)) set(0, 0); continue; }
       const r = t.getBoundingClientRect(), hh = t.tHead.offsetHeight;
       const shift = Math.max(0, Math.min(bar - r.top, r.height - hh * 2));
-      set(shift, 0);
+      set(shift, t.classList.contains("signgrid") && t.parentElement ? Math.max(0, t.parentElement.scrollLeft) : 0);   // its Player heading follows the side-scroll (not iPhone's rubber-band pull past the edge, which reads as a negative scroll)
     }
   }
   // Main roster: a separate floating copy of the heading row (fixed under the top bar) instead of moving the real one.
@@ -2811,12 +3598,201 @@ body.env-staging .envbar { display: block; }
   $("roster-missing").addEventListener("change", renderRoster);
 
   // ----- member profile -----
-  function openMember(id) {
-    openMemberId = id; editing = false;
-    renderRoster(); renderMemberPanel();
-    $("member-panel").scrollIntoView({ block: "start", behavior: "smooth" });
+  async function openMember(id) {
+    openMemberId = id; editing = false; cardKind = "exp"; cardEdit = null; cardShots = false; delete SHOT_MSG.mp;
+    renderRoster(); await renderMemberPanel();
+    scrollToPanel($("member-panel"));
+  }
+  // scrollIntoView put the panel under the pinned title bar, and a smooth scroll that started before the panel finished
+  // drawing stopped short or overshot. Scroll to the panel's final spot below the bar, then correct once if it moved.
+  function scrollToPanel(p) {
+    if (!p || p.hidden) return;
+    // page position from offsetTop (a rect + scrollY read mid smooth-scroll can be a frame apart and land ~20px off)
+    const target = () => { let y = 0; for (let n = p; n; n = n.offsetParent) y += n.offsetTop; return Math.max(0, Math.round(y - document.querySelector(".topbar").offsetHeight - 12)); };
+    requestAnimationFrame(() => { window.scrollTo({ top: target(), behavior: "smooth" });
+      setTimeout(() => { const t = target(); if (Math.abs(window.scrollY - t) > 4) window.scrollTo({ top: t }); }, 900); });
   }
   function kv(k, v, sub) { return el("div", { class: "stat" }, el("div", { class: "k", text: k }), el("div", { class: "v", style: "font-size:1.15rem", text: v }), sub ? el("div", { class: "small muted", text: sub }) : null); }
+  // ----- the build card: Expedition preset or Main build, laid out like the in-game Preset screen. Used in player details
+  // (officers: anyone's; players: their own) and on the Builds tab (your own builds). Tap a tile to change it right there;
+  // pickers list only what's in that player's inventory (everything, if they have no inventory on file). Every change saves at once.
+  let cardKind = "exp", cardEdit = null, cardFlash = null, cardShots = false;
+  const qClass = (q) => !q ? "" : /^Chaotic/.test(q) ? "q-chaotic" : /^Godforge/.test(q) ? "q-godforge" : /^Mythic|^Twinborn/.test(q) ? "q-mythic" : /^Legendary/.test(q) ? "q-legendary" : /^Epic/.test(q) ? "q-epic" : "q-low";
+  const GEAR_ICON = { weapon: "⚔️", amulet: "📿", ring: "💍", helmet: "⛑️", armor: "🛡️", boots: "👢" };
+  const GEAR_LV_MAX = 200;   // equipment level cap (game knowledge)
+  // rune icons, two sets: rune-icons.webp has every rune at every level Rare..Legendary+3 as it looks in the game's
+  // inventory (cut from Daby's screenshots, Dec 18); rune-icons-flat.jpg is the older one-per-rune set, used for Mythic,
+  // Twinborn and unknown quality until those are captured.
+  let RUNE_ICON = null, runeIconLoad = null;
+  function loadRuneIcons() {
+    if (runeIconLoad) return runeIconLoad;
+    const j = (u) => fetch(u, { cache: "force-cache" }).then(r => r.json());
+    runeIconLoad = Promise.all([j("rune-icons.json"), j("rune-icons-flat.json").catch(() => ({ names: [], cols: 10 }))]).then(([lv, flat]) => {
+      const map = {}; flat.names.forEach((n, i) => { map[n] = i; });
+      RUNE_ICON = { lv, flat: { map, cols: flat.cols } };
+      if (openMemberId && !editing && !$("member-panel").hidden) renderMemberPanel(); if (!$("view-builds").hidden) renderBuildsTab(); }).catch(() => { RUNE_ICON = { lv: { icons: {} }, flat: { map: {}, cols: 10 } }; });
+    return runeIconLoad;
+  }
+  function runeIcon(name, q, px) {   // px: width; level icons are a touch taller than wide (the +N badge hangs below)
+    if (!RUNE_ICON) { loadRuneIcons(); return null; }
+    const L = RUNE_ICON.lv, i = L.icons && L.icons[`${name}|${q}`];
+    if (i != null) { const s = px / L.w, c = i % L.cols, r = Math.floor(i / L.cols);
+      return el("span", { class: "ricon lv", "aria-hidden": "true", style: `width:${px}px;height:${Math.round(L.h * s)}px;background-size:${Math.round(L.cols * px)}px auto;background-position:-${Math.round(c * px)}px -${Math.round(r * L.h * s)}px` }); }
+    const F = RUNE_ICON.flat, k = F.map[name]; if (k == null) return null;
+    const c = k % F.cols, r = Math.floor(k / F.cols);
+    return el("span", { class: "ricon", "aria-hidden": "true", style: `width:${px}px;height:${px}px;background-size:${F.cols * px}px auto;background-position:-${c * px}px -${r * px}px` });
+  }
+  // whose inventory limits the pickers: mine when it's my card, else what they shared. null = nothing on file.
+  function invForMember(m) {
+    const mm = myMember();
+    if (mm && mm.id === m.id) { const mine = invView ? (invStash && invStash.inv) : inv; return invHas(mine) ? mine : null; }
+    const sh = sharedInv(m), iv = sh ? normalizeInv(sh.inv) : null; return invHas(iv) ? iv : null;
+  }
+  const invHas = (iv) => !!iv && (Object.keys(iv.chars || {}).length + Object.keys(iv.runes || {}).length + Object.keys(iv.mystlings || {}).length + Object.values(iv.gear || {}).reduce((a, g) => a + Object.keys(g || {}).length, 0)) > 0;
+  const gearOut = (g, keepQ = true) => { const o = { set: g.set, q: keepQ ? (g.q || "") : "" }; if (Number.isInteger(g.lv) && g.lv > 0) o.lv = Math.min(GEAR_LV_MAX, g.lv); return o; };
+  // o: { b, exp, canEdit, iv, ns, redraw, save(k, change, what), e3locked, charsNote }
+  function buildCardBody(o) {
+    const { b, exp, canEdit, iv, ns } = o, out = [];
+    const key = (f, i) => `${ns}:${f}:${i ?? ""}`, flashing = (k) => cardFlash && cardFlash.key === k && Date.now() - cardFlash.at < 1600;
+    const tile = (k, cls, kids, label) => {
+      const t = el(canEdit ? "button" : "div", { type: canEdit ? "button" : null, class: `btile ${cls}` + (flashing(k) ? " saved" : ""), "aria-label": label || null }, ...kids);
+      if (canEdit) t.addEventListener("click", () => { cardEdit = k; o.redraw(); });
+      return t;
+    };
+    const editorBox = (k, label, ...kids) => el("div", { class: "btile editing" + (flashing(k) ? " saved" : ""), "data-k": k }, label ? el("span", { class: "bk", text: label }) : null, ...kids.filter(Boolean),
+      el("button", { type: "button", class: "linkbtn small", text: "Done", onclick: () => { cardEdit = null; o.redraw(); } }));
+    const selOf = (label, opts, val, onChange) => { const s = el("select", { "aria-label": label }); for (const [v, t] of opts) s.append(el("option", { value: v, text: t })); s.value = val ?? ""; s.addEventListener("change", () => onChange(s.value)); return s; };
+    const notIn = " (not in inventory)";
+    // characters + mystling: labels sit at the top of each tile, on one line
+    const top = el("div", { class: "btop" });
+    ["Deployed", "Resonance 1", "Resonance 2"].forEach((r, i) => {
+      const c = (b.chars || [])[i], k = key("char", i), others = new Set((b.chars || []).filter((x, j) => x && j !== i).map(x => x.name));
+      if (cardEdit === k) {
+        const list = D.characters.filter(x => !others.has(x.name) && (!iv || hasOwn(iv.chars, x.name)));
+        const opts = list.map(x => [x.name, iv && Number.isInteger(iv.chars[x.name]) ? `${x.name} ★${iv.chars[x.name]}` : x.name]);
+        if (c && !list.some(x => x.name === c.name)) opts.unshift([c.name, c.name + (iv ? notIn : "")]);
+        top.append(editorBox(k, r, selOf(`${r} character`, [["", "— empty —"], ...opts], c && c.name, (v) =>
+          o.save(k, (nb) => { nb.chars = [0, 1, 2].map(j => j === i ? (v ? { name: v, star: iv && Number.isInteger(iv.chars[v]) ? iv.chars[v] : c && c.name === v ? c.star ?? null : null } : null) : ((nb.chars || [])[j] || null)); }, `${r} ${c ? c.name : "empty"} → ${v || "empty"}`)),
+          iv && !list.length ? el("span", { class: "small muted", text: "No characters in their inventory." }) : null));
+      } else top.append(tile(k, "bchar" + (i === 0 ? " deployed" : "") + (c ? "" : " empty"), [el("span", { class: "bk", text: r }), el("span", { class: "bv", text: c ? c.name : o.charsNote || "empty" }), c && Number.isInteger(c.star) ? el("span", { class: "bs", text: `★${c.star}` }) : null], `${r}: ${c ? c.name : "empty"}`));
+    });
+    { const my = b.mystling, k = key("myst");
+      if (cardEdit === k) {
+        const list = D.mystlings.filter(x => !iv || hasOwn(iv.mystlings, x.name)), opts = list.map(x => [x.name, iv && Number.isInteger(iv.mystlings[x.name]) ? `${x.name} ★${iv.mystlings[x.name]}` : x.name]);
+        if (my && !list.some(x => x.name === my.name)) opts.unshift([my.name, my.name + (iv ? notIn : "")]);
+        const invStars = (n) => iv && Number.isInteger(iv.mystlings[n]) ? iv.mystlings[n] : null;
+        top.append(editorBox(k, "Mystling",
+          selOf("Mystling", [["", "— none —"], ...opts], my && my.name, (v) => o.save(k, (nb) => { nb.mystling = v ? { name: v, stars: invStars(v) ?? (my && my.name === v ? my.stars ?? null : null) } : null; }, `mystling ${my ? my.name : "none"} → ${v || "none"}`)),
+          my && invStars(my.name) == null ? selOf("Mystling stars", [["", "★?"], ...Array.from({ length: D.mystlingMaxStars + 1 }, (_, n) => [String(n), `★${n}`])], Number.isInteger(my.stars) ? String(my.stars) : "", (v) => o.save(k, (nb) => { nb.mystling = { ...(nb.mystling || my), stars: v === "" ? null : Number(v) }; }, `${my.name} stars ${Number.isInteger(my.stars) ? "★" + my.stars : "?"} → ${v === "" ? "?" : "★" + v}`)) : null,
+          iv && !list.length ? el("span", { class: "small muted", text: "No mystlings in their inventory." }) : null));
+      } else top.append(tile(k, "bchar" + (my ? "" : " empty"), [el("span", { class: "bk", text: "Mystling" }), el("span", { class: "bv", text: my ? my.name : "none" }), my && Number.isInteger(my.stars) ? el("span", { class: "bs", text: `★${my.stars}` }) : null], `Mystling: ${my ? my.name : "none"}`)); }
+    out.push(top);
+    // gear: weapon, amulet, ring on the left; helmet, armor, boots on the right (as in the game). Level in the corner.
+    const gcol = (ids) => el("div", { class: "bgcol" }, ...ids.map(id => {
+      const g = (b.gear || {})[id] || {}, label = D.gearSlots.find(x => x.id === id).label, k = key("gear", id), assumed = (b.gearAssumed || []).includes(id);
+      const mine = iv ? (iv.gear[id] || {}) : null, unassume = (nb) => { if (nb.gearAssumed) nb.gearAssumed = nb.gearAssumed.filter(x => x !== id); };
+      if (cardEdit === k) {
+        const sets = SETS.filter(s => !mine || mine[s]), opts = sets.map(s => [s, mine && mine[s] ? `${s} · ${mine[s]}` : s]);
+        if (g.set && !sets.includes(g.set)) opts.unshift([g.set, g.set + (iv ? notIn : "")]);
+        const lvIn = el("input", { type: "number", inputmode: "numeric", min: "1", max: String(GEAR_LV_MAX), placeholder: "Lv", value: Number.isInteger(g.lv) ? String(g.lv) : "", "aria-label": `${label} level` });
+        lvIn.addEventListener("change", () => { const v = lvIn.value.trim(), n = v === "" ? null : Math.round(Number(v));
+          if (n != null && !(n >= 1 && n <= GEAR_LV_MAX)) { lvIn.value = Number.isInteger(g.lv) ? String(g.lv) : ""; return; }
+          o.save(k, (nb) => { nb.gear = { ...(nb.gear || {}) }; const x = { ...(nb.gear[id] || g) }; if (n == null) delete x.lv; else x.lv = n; nb.gear[id] = x; }, `${label} level ${g.lv ? "Lv" + g.lv : "?"} → ${n ? "Lv" + n : "?"}`); });
+        return editorBox(k, label,
+          selOf(`${label} set`, [["", "— set —"], ...opts], g.set, (v) => o.save(k, (nb) => { nb.gear = { ...(nb.gear || {}) }; unassume(nb);
+            if (v) nb.gear[id] = gearOut({ set: v, q: mine && mine[v] ? mine[v] : g.q || "", lv: g.lv }); else delete nb.gear[id]; }, `${label} ${[g.set, g.q].filter(Boolean).join(" ") || "unknown"} → ${v ? [v, mine && mine[v] ? mine[v] : g.q].filter(Boolean).join(" ") : "unknown"}`)),
+          !mine || !g.set || !mine[g.set] ? selOf(`${label} quality`, [["", "— quality —"], ...D.gearQualities.map(x => [x, x])], g.q, (v) => o.save(k, (nb) => { nb.gear = { ...(nb.gear || {}) }; unassume(nb); nb.gear[id] = { ...(nb.gear[id] || g), q: v }; }, `${label} quality ${g.q || "unknown"} → ${v || "unknown"}`)) : null,
+          el("label", { class: "blv" }, el("span", { class: "small muted", text: "Level" }), lvIn),
+          mine && !sets.length ? el("span", { class: "small muted", text: "No gear for this slot in their inventory." }) : null);
+      }
+      return tile(k, "bgear " + qClass(g.q) + (g.set ? "" : " empty"), [el("span", { class: "bi", "aria-hidden": "true", text: GEAR_ICON[id] }),
+        el("span", { class: "bgt" }, el("span", { class: "bk", text: label }), el("span", { class: "bv", text: g.set || "unknown" }), el("span", { class: "bs", text: (g.q || "") + (assumed ? " (assumed)" : "") })),
+        Number.isInteger(g.lv) || canEdit ? el("span", { class: "blvb" + (Number.isInteger(g.lv) ? "" : " none"), text: Number.isInteger(g.lv) ? `Lv${g.lv}` : "Lv?" }) : null], `${label}: ${[g.set, g.q, Number.isInteger(g.lv) && "level " + g.lv].filter(Boolean).join(" ") || "unknown"}`);
+    }));
+    out.push(el("div", { class: "bsec", text: "Gear" }), el("div", { class: "bgear2" }, gcol(["weapon", "amulet", "ring"]), gcol(["helmet", "armor", "boots"])));
+    // runes: Enhancement | Blessing over Etched | Ability, each running down its own column, with the game's icon
+    const rcol = (types) => el("div", { class: "brcol" }, ...types.flatMap(t => {
+      const list = ((b.runes || {})[t] || []).filter(x => x && x.name), n = RSLOTS[t], col = [el("span", { class: "bk bct", text: RLABEL[t] })];
+      for (let i = 0; i < n; i++) {
+        const r = list[i] || null, k = key("rune-" + t, i), shape = t === "etched" ? "di" : t === "ability" ? "hx" : "ci";
+        if (t === "etched" && i === 2 && !r && o.e3locked) { col.push(el("div", { class: `brune ${shape} locked`, title: "3rd etched slot not unlocked yet" }, el("span", { class: "bv", text: "🔒" }))); continue; }
+        if (cardEdit === k) {
+          const used = new Set(list.filter((x, j) => j !== i).map(x => x.name)), avail = D.runes[t].filter(x => !used.has(x.name) && (!iv || iv.runes[x.name]));
+          const opts = avail.map(x => [x.name, iv && iv.runes[x.name] ? `${x.name} · ${iv.runes[x.name]}` : x.name]);
+          if (r && !avail.some(x => x.name === r.name)) opts.unshift([r.name, r.name + (iv ? notIn : "")]);
+          col.push(editorBox(k, null,
+            selOf(`${RLABEL[t]} rune ${i + 1}`, [["", "— empty —"], ...opts], r && r.name, (v) => o.save(k, (nb) => { const L = ((nb.runes || {})[t] || []).filter(x => x && x.name);
+              const nr = v ? { name: v, q: iv && iv.runes[v] ? iv.runes[v] : r && r.q || "" } : null; if (i < L.length) L[i] = nr; else if (nr) L.push(nr); nb.runes = { ...(nb.runes || {}), [t]: L.filter(Boolean) }; }, `${RLABEL[t]} ${r ? r.name : "empty"} → ${v || "empty"}`)),
+            r && !(iv && iv.runes[r.name]) ? selOf(`${r.name} quality`, [["", "quality?"], ...D.runeQualities.map(x => [x, x])], r.q, (v) => o.save(k, (nb) => { const L = [...((nb.runes || {})[t] || [])]; const j = L.findIndex(x => x && x.name === r.name); if (j >= 0) L[j] = { ...L[j], q: v }; nb.runes = { ...(nb.runes || {}), [t]: L }; }, `${r.name} ${r.q || "?"} → ${v || "?"}`)) : null,
+            iv && !avail.length && !r ? el("span", { class: "small muted", text: "None left in their inventory." }) : null));
+          continue;
+        }
+        col.push(tile(k, `brune ${shape} ${r ? qClass(r.q) : "empty"}`, [r ? runeIcon(r.name, r.q, 46) : null, el("span", { class: "bv", text: r ? r.name : canEdit ? "+" : "—" })], r ? `${RLABEL[t]}: ${r.name} ${r.q || ""}` : `${RLABEL[t]}: empty`));
+      }
+      return col;
+    }));
+    out.push(el("div", { class: "bsec", text: "Runes" }), el("div", { class: "brunes" }, rcol(["enhancement"]), rcol(["blessing", "etched"]), rcol(["ability"])));
+    if (exp) { const bh = b.behavior || {}, k = key("beh");
+      if (cardEdit === k) out.push(el("div", { class: "row", style: "gap:6px;align-items:center" }, el("span", { class: "small muted", text: "Behavior" }),
+        selOf("Range", [["", "—"], ...D.behaviorOptions.range.map(x => [x, x])], bh.range, (v) => o.save(k, (nb) => { nb.behavior = { ...(nb.behavior || {}), range: v }; }, `behavior range ${bh.range || "—"} → ${v || "—"}`)),
+        selOf("Movement", [["", "—"], ...D.behaviorOptions.movement.map(x => [x, x])], bh.movement, (v) => o.save(k, (nb) => { nb.behavior = { ...(nb.behavior || {}), movement: v }; }, `behavior movement ${bh.movement || "—"} → ${v || "—"}`)),
+        el("button", { type: "button", class: "linkbtn small", text: "Done", onclick: () => { cardEdit = null; o.redraw(); } })));
+      else out.push(el("div", { class: "row", style: "gap:6px;align-items:center" }, el("span", { class: "small muted", text: "Behavior" }),
+        tile(k, "bpill", [el("span", { class: "bv", text: bh.range || "—" })], `Behavior range: ${bh.range || "not set"}`), tile(k, "bpill", [el("span", { class: "bv", text: bh.movement || "—" })], `Behavior movement: ${bh.movement || "not set"}`))); }
+    return out;
+  }
+  function renderBuildCard(m) {
+    const exp = cardKind === "exp", b = (exp ? m.preset : m.mainBuild) || {}, canEdit = canEditMember(m), iv = invForMember(m);
+    const wrap = el("div", { class: "bcard", id: "mp-buildcard" });
+    const pick = el("select", { id: "mp-build", "aria-label": "Which build" }, el("option", { value: "exp", text: "Expedition preset" }), el("option", { value: "main", text: "Main build" }));
+    pick.value = cardKind; pick.addEventListener("change", () => { cardKind = pick.value; cardEdit = null; delete SHOT_MSG.mp; renderMemberPanel(); });
+    const meta = exp ? [m.presetStatus, m.presetDate && `captured ${m.presetDate}`, m.resonanceDate && m.resonanceDate !== m.presetDate && `resonances as of ${m.resonanceDate}`].filter(Boolean).join(" · ")
+      : m.mainBuild ? [m.mainBuild.date && `from a ${m.mainBuild.src || "capture"} on ${m.mainBuild.date}`].filter(Boolean).join(" · ") : "not recorded yet";
+    wrap.append(el("div", { class: "row", style: "gap:8px;align-items:center;flex-wrap:wrap" }, el("h3", { text: "Builds", id: "mp-preset", style: "margin:0" }), pick, el("span", { class: "small muted", text: meta })));
+    if (!exp) wrap.append(el("p", { class: "small muted", style: "margin:0", text: "The main profile doesn't show characters or resonances, and rune quality is the lowest it can be (the +N isn't visible)." }));
+    if (canEdit) wrap.append(el("p", { class: "small muted", style: "margin:0", text: iv ? "Tap anything to change it; it saves right away. The lists show what's in their inventory." : "Tap anything to change it; it saves right away. No inventory on file, so every item is listed." }));
+    const e3 = etched3(m), e3filled = ((b.runes || {}).etched || []).filter(x => x && x.name).length >= 3;
+    wrap.append(...buildCardBody({ b, exp, canEdit, iv, ns: "mp-" + cardKind, redraw: renderMemberPanel, save: (k, change, what) => saveCard(m, k, change, what), e3locked: e3.locked && !e3filled, charsNote: exp ? "empty" : "not on profile" }));
+    // 3rd etched slot (Reports): officers can mark it, but only while the slot is empty; a filled slot is clearly unlocked
+    if (!e3filled && (isEditor || e3.locked)) { const on = e3.locked, t = el("span", { class: "small muted", text: on ? `3rd etched rune slot not unlocked yet${e3.inferred ? " (their profile shows 2 etched runes)" : ""}. ` : "" });
+      if (isEditor) { const lb = el("button", { type: "button", class: "linkbtn small", id: "mp-etched-lock", text: on ? "It's unlocked now" : "3rd etched slot not unlocked yet?" });
+        lb.addEventListener("click", async () => { lb.disabled = true; const nm = clone(m); nm.etched3Locked = !on;
+          try { await saveMember(nm, "roster", `${m.ign}: 3rd etched rune slot ${on ? "unlocked" : "not unlocked yet"}`); } catch { lb.disabled = false; lb.textContent = "Couldn't save"; } });
+        wrap.append(el("p", { class: "small", style: "margin:0" }, t, lb)); }
+      else wrap.append(el("p", { class: "small", style: "margin:0" }, t)); }
+    if (m.mystlingSeen && exp) wrap.append(el("p", { class: "small muted", style: "margin:0", text: `Mystling on the capture: ${m.mystlingSeen}` }));
+    // fill the shown build from screenshots (was in the old Edit form); saves straight away like any other change
+    if (canEdit) {
+      const tog = el("button", { type: "button", class: "linkbtn small", id: "mp-shots-toggle", text: cardShots ? "Hide screenshot fill" : (exp ? "Fill from preset screenshots" : "Fill from profile screenshots") });
+      tog.addEventListener("click", () => { cardShots = !cardShots; delete SHOT_MSG.mp; renderMemberPanel(); });
+      wrap.append(el("div", {}, tog));
+      if (cardShots) wrap.append(shotFillBox("mp", () => cardKind, (r) => {
+        const a = applyShotRead(editBuildOf(b, exp ? "Expedition preset" : "Main build"), r);
+        saveCard(m, "mp-" + cardKind + ":shots:", (nb) => { nb.chars = a.nb.chars; nb.gear = Object.fromEntries(Object.entries(a.nb.gear || {}).filter(([, x]) => x && (x.set || x.q)).map(([s, x]) => [s, gearOut({ ...x, lv: ((b.gear || {})[s] || {}).lv })]));
+          nb.gearAssumed = []; nb.runes = a.nb.runes; nb.mystling = a.nb.mystling; if (exp) nb.behavior = a.nb.behavior; }, `filled from screenshots (${a.from.length} field${a.from.length === 1 ? "" : "s"})`, true);
+        return { from: a.from.length, unsure: a.unsure.length };
+      }, true).el);
+    }
+    wrap.append(el("span", { class: "small", id: "mp-card-msg" }));
+    return wrap;
+  }
+  // Save one change from the player-details card. change(nb) edits a copy of the shown build; what = the Activity log wording.
+  async function saveCard(m, k, change, what, fromShot) {
+    const exp = cardKind === "exp", cur = memberById(m.id) || m, nb = clone((exp ? cur.preset : cur.mainBuild) || {});
+    change(nb);
+    const msg = $("mp-card-msg"); if (msg) { msg.className = "small muted"; msg.textContent = "Saving…"; }
+    try {
+      if (isEditor) {
+        const nm = clone(cur);
+        if (exp) { nm.preset = nb; nm.presetDate = localDate(Date.now()); if (fromShot) nm.presetSrc = "preset screenshot"; } else nm.mainBuild = { ...nb, updatedAt: Date.now(), ...(fromShot ? { src: "profile screenshots", date: localDate(Date.now()) } : {}) };
+        await saveMember(nm, "edited roster", `${m.ign}: ${exp ? "Expedition preset" : "main build"} ${what}`);
+      } else if (exp) await savePresetAsPlayer({ chars: nb.chars || [], gear: nb.gear || {}, runes: nb.runes || {}, mystling: nb.mystling || null, behavior: nb.behavior || {} }, fromShot ? "a preset screenshot" : "the player details card");
+      else await saveMainAsPlayer(editBuildOf(nb, "Main build"), fromShot ? "profile screenshots" : "the player details card");
+      cardFlash = { key: k, at: Date.now() };
+      if (msg) { msg.className = "small ok-msg"; msg.textContent = "Saved."; }
+      renderMemberPanel();
+    } catch { if (msg) { msg.className = "small err"; msg.textContent = "Couldn't save that change. Try again."; } }
+  }
   async function renderMemberPanel() {
     const box = $("member-panel");
     const m = memberById(openMemberId);
@@ -2826,8 +3802,7 @@ body.env-staging .envbar { display: block; }
     const head = el("div", { class: "row", style: "justify-content:space-between" },
       el("div", {}, el("h2", { text: m.ign }), el("div", { class: "small muted", text: [m.rank, MSTATUS[m.status || "active"], linkedTo(m) ? `linked to ${(linkNames[linkedTo(m)] || {}).name || "a Claude account"}` : "no account linked"].filter(Boolean).join(" · ") })),
       el("div", { class: "row" },
-        isEditor ? el("button", { type: "button", class: "btn", text: "Edit", onclick: () => { editing = true; renderMemberEdit(m); } })
-          : canEditMember(m) ? el("button", { type: "button", class: "btn", text: "Edit my builds", onclick: () => { editing = true; renderPresetEdit(m); } }) : null,
+        isEditor ? el("button", { type: "button", class: "btn", text: "Edit stats", onclick: () => { editing = true; renderMemberEdit(m); } }) : null,   // builds: edited in place on the card
 
         el("button", { type: "button", class: "btn ghost", text: "Close", onclick: () => { openMemberId = null; box.hidden = true; renderRoster(); } })));
     box.append(head);
@@ -2850,44 +3825,8 @@ body.env-staging .envbar { display: block; }
       kv("ATK bonus", atk != null ? atk.toFixed(2) + "%" : "—", "calculated"),
       kv("Lane HP if anchor", hp != null ? "+" + Math.round(hp) + "%" : "—", "calculated"),
       kv("Avg DPS", rosterDps(m) != null ? `${rosterDps(m)} K/s` : "—", (dpsAvg5(m.ign) || {}).n ? `${dpsAvg5(m.ign).n} matches · calculated` : "no tracked matches")));
-    // preset
-    const p = m.preset || {};
-    const chars = el("div", { class: "chars" });
-    ["Deployed", "Resonance 1", "Resonance 2"].forEach((r, i) => {
-      const c = (p.chars || [])[i];
-      chars.append(el("div", { class: "charcard" + (c ? "" : " locked") }, el("span", { class: "role", text: r }),
-        el("span", { class: "nm", text: c ? c.name + (Number.isInteger(c.star) ? ` ★${c.star}` : "") : "unknown / empty" })));
-    });
-    const gt = el("table", { class: "gear" }, el("thead", {}, el("tr", {}, el("th", { text: "Slot" }), el("th", { text: "Set" }), el("th", { text: "Quality" }))));
-    const tb = el("tbody");
-    for (const { id, label } of D.gearSlots) {
-      const g = (p.gear || {})[id] || {};
-      const isA = (p.gearAssumed || []).includes(id);
-      tb.append(el("tr", {}, el("td", { text: label }), el("td", {}, g.set ? el("span", { class: "set " + g.set, text: g.set }) : el("span", { class: "muted", text: "unknown" })),
-        el("td", {}, g.q || "—", isA ? el("span", { class: "small muted", text: " (assumed from weapon)" }) : null)));
-    }
-    gt.append(tb);
-    const rl = el("div", { class: "runes" });
-    for (const t of RTYPES) {
-      const list = (p.runes?.[t] || []).filter(Boolean);
-      rl.append(el("div", {}, el("h3", { text: RLABEL[t] }), list.length ? el("ul", {}, ...list.map(r => el("li", {}, r.name, r.q ? el("span", { class: "q", text: " " + r.q }) : null))) : el("div", { class: "small muted", text: "not recorded" })));
-    }
-    box.append(el("div", {}, el("h3", { text: "Expedition preset" }),
-      el("p", { class: "small muted", style: "margin:2px 0 6px", text: [m.presetStatus && `Status: ${m.presetStatus}`, m.presetDate && `captured ${m.presetDate}`, m.resonanceDate && m.resonanceDate !== m.presetDate && `resonances as of ${m.resonanceDate}`].filter(Boolean).join(" · ") }), chars));
-    box.append(el("div", { class: "grid2" }, el("div", {}, el("h3", { text: "Gear" }), gt), el("div", {}, el("h3", { text: "Runes" }), rl)));
-    if (m.mainBuild) {
-      const mb = m.mainBuild, gl = D.gearSlots.map(({ id, label }) => mb.gear?.[id]?.set ? `${label}: ${mb.gear[id].set}${mb.gear[id].q ? " " + mb.gear[id].q : ""}` : null).filter(Boolean);
-      const rl2 = RTYPES.map(t => { const l = (mb.runes?.[t] || []).filter(Boolean); return l.length ? `${RLABEL[t]}: ${l.map(r => r.name + (r.q ? ` (${r.q}+)` : "")).join(", ")}` : null; }).filter(Boolean);
-      box.append(el("div", { class: "stack", style: "gap:4px" }, el("h3", { text: "Main build" }),
-        el("p", { class: "small muted", style: "margin:0", text: `From a ${mb.src || "capture"}${mb.date ? " on " + mb.date : ""}. Incomplete: the profile doesn't show characters or resonances. Rune quality is the lowest it can be (the +N isn't visible).` }),
-        el("div", { class: "small" }, el("b", { text: "Gear: " }), gl.length ? gl.join(" · ") : "not recorded"),
-        el("div", { class: "small" }, el("b", { text: "Runes: " }), rl2.length ? rl2.join(" · ") : "not recorded"),
-        el("div", { class: "small" }, el("b", { text: "Mystling: " }), mb.mystling ? `${mb.mystling.name}${Number.isInteger(mb.mystling.stars) ? " ★" + mb.mystling.stars : ""}` : "not recorded")));
-    }
-    box.append(el("div", { class: "small" }, el("b", { text: "Mystling: " }),
-      p.mystling ? `${p.mystling.name}${Number.isInteger(p.mystling.stars) ? " ★" + p.mystling.stars : ""}` : "not recorded",
-      m.mystlingSeen ? el("span", { class: "muted", text: ` · on the capture: ${m.mystlingSeen}` }) : null,
-      (p.behavior?.range || p.behavior?.movement) ? el("span", { class: "muted", text: ` · behavior ${[p.behavior.range, p.behavior.movement].filter(Boolean).join(" / ")}` }) : null));
+    // builds: one card in the in-game Preset screen's layout, with a picker for which build (per Daby, Dec 18)
+    box.append(renderBuildCard(m));
     const pm = playerMatches(m.ign);
     if (pm.length) box.append(el("div", { class: "row small" }, `${pm.length} logged Expedition round${pm.length > 1 ? "s" : ""}. `,
       el("button", { type: "button", class: "linkbtn", text: "See round-by-round history", onclick: () => { openPlayer(m.ign, { tab: "roster" }); goTo("expedition"); } })));
@@ -2922,7 +3861,7 @@ body.env-staging .envbar { display: block; }
     if (ex && !ex.chars.some(Boolean)) {
       ex.chars = [0, 1, 2].map(i => { const c = (p.chars || [])[i]; return c && charByName(c.name) ? { name: c.name, star: inv.chars[c.name] ?? null } : null; });
       ex.gear = {};
-      for (const { id } of D.gearSlots) { const g = (p.gear || {})[id]; if (g && SETS.includes(g.set)) ex.gear[id] = { set: g.set, q: g.q || "" }; }
+      for (const { id } of D.gearSlots) { const g = (p.gear || {})[id]; if (g && SETS.includes(g.set)) ex.gear[id] = gearOut(g); }
       for (const t of RTYPES) ex.runes[t] = (p.runes?.[t] || []).filter(r => r && runeInfo(t, r.name)).map(r => ({ name: r.name, q: r.q || "" }));
       ex.mystling = p.mystling && D.mystlings.some(x => x.name === p.mystling.name) ? { name: p.mystling.name, stars: inv.mystlings[p.mystling.name] ?? null } : null;
       ex.behavior = { range: p.behavior?.range || "", movement: p.behavior?.movement || "" };
@@ -2990,7 +3929,7 @@ body.env-staging .envbar { display: block; }
     const ex = expeditionBuild(); if (!ex) throw new Error("no build");
     applyPresetToInventory(preset);
     ex.chars = [0, 1, 2].map(i => { const c = (preset.chars || [])[i]; return c && charByName(c.name) ? { name: c.name, star: owned(c.name) ? inv.chars[c.name] : (c.star ?? null) } : null; });
-    ex.gear = {}; for (const { id } of D.gearSlots) { const g = (preset.gear || {})[id]; if (g && SETS.includes(g.set)) ex.gear[id] = { set: g.set, q: g.q || "" }; }
+    ex.gear = {}; for (const { id } of D.gearSlots) { const g = (preset.gear || {})[id]; if (g && SETS.includes(g.set)) ex.gear[id] = gearOut(g); }
     ex.runes = {}; for (const t of RTYPES) ex.runes[t] = (preset.runes?.[t] || []).filter(r => r && runeInfo(t, r.name)).map(r => ({ name: r.name, q: r.q || "" }));
     ex.mystling = preset.mystling ? { ...preset.mystling } : null;
     ex.behavior = { range: preset.behavior?.range || "", movement: preset.behavior?.movement || "" };
@@ -2998,30 +3937,6 @@ body.env-staging .envbar { display: block; }
     refreshBuildsFromInventory(); syncInventoryUI();
     presetFrom = from; let ok; try { ok = await saveProfile(null, true); } finally { presetFrom = null; }
     if (!ok) throw new Error("save failed");
-  }
-  function renderPresetEdit(m) {
-    const box = $("member-panel"); box.replaceChildren();
-    box.append(el("h2", { text: "Edit my builds" }),
-      el("p", { class: "small muted", style: "margin:0", text: "The Expedition preset is the same build as \"Expedition preset\" on your Builds tab; saving it updates both. The main build is what your profile shows." }));
-    const pb = editBuildOf(m.preset, "Expedition preset"), drafts = { exp: pb, main: editBuildOf(m.mainBuild, "Main build") }, touched = { exp: false, main: false }, fromShot = { exp: false, main: false };
-    let kind = "exp", edited = pb;
-    const head = el("h3", { text: "Expedition preset" }), edBox = el("div");
-    const ed = makeEditor(edBox, false, "mp", (nb) => { edited = nb; drafts[kind] = nb; touched[kind] = true; });
-    const shots = shotFillBox("mp", () => kind, (r) => { const a = applyShotRead(ed.get(), r); ed.draw(a.nb); edited = drafts[kind] = a.nb; touched[kind] = fromShot[kind] = true; markShotFields("mp", a.from, a.unsure); return { from: a.from.length, unsure: a.unsure.length }; });
-    box.append(buildSwitch(kind, (k) => { drafts[kind] = ed.get(); kind = k; head.textContent = k === "exp" ? "Expedition preset" : "Main build"; shots.relabel(); ed.draw(drafts[k]); edited = drafts[k]; }), shots.el, head, edBox);
-    ed.draw(pb);
-    const msg = el("span", { class: "small" });
-    const save = el("button", { type: "button", class: "btn", text: "Save" });
-    save.addEventListener("click", async () => {
-      save.disabled = true; msg.className = "small"; msg.textContent = "Saving…";
-      drafts[kind] = ed.get();
-      try {
-        if (touched.exp || !touched.main) { const e = drafts.exp; await savePresetAsPlayer({ chars: e.chars, gear: e.gear, runes: e.runes, mystling: e.mystling, behavior: e.behavior }, fromShot.exp ? "a preset screenshot" : "Edit my preset"); }
-        if (touched.main) await saveMainAsPlayer(drafts.main, fromShot.main ? "profile screenshots" : "Edit my builds");
-        editing = false; renderMemberPanel(); }
-      catch { msg.className = "small err"; msg.textContent = "Couldn't save. Check your connection and try again."; save.disabled = false; }
-    });
-    box.append(el("div", { class: "row" }, save, el("button", { type: "button", class: "btn ghost", text: "Cancel", onclick: () => { editing = false; renderMemberPanel(); } }), msg));
   }
   // ----- officer edit -----
   function renderMemberEdit(m) {
@@ -3042,14 +3957,7 @@ body.env-staging .envbar { display: block; }
         inp("me-adate", "Artifacts date", w.artifacts?.date || "", { placeholder: "YYYY-MM-DD", style: "width:130px" }),
         sel("me-pstatus", "Preset status", [["", "—"], ...PSTATUS.map(s => [s, s])], w.presetStatus || ""),
         inp("me-prdate", "Preset date", w.presetDate || "", { placeholder: "YYYY-MM-DD", style: "width:130px" })));
-    // which build the fields below edit: each keeps its own edits while you switch
-    const pb = editBuildOf(w.preset, "Expedition preset"), drafts = { exp: pb, main: editBuildOf(w.mainBuild, "Main build") }, touched = { exp: false, main: false }, fromShot = { exp: false, main: false };
-    let kind = "exp", edited = pb;
-    const head = el("h3", { text: "Expedition preset" }), edBox = el("div");
-    const ed = makeEditor(edBox, false, "me", (nb) => { edited = nb; drafts[kind] = nb; touched[kind] = true; });
-    const shots = shotFillBox("me", () => kind, (r) => { const a = applyShotRead(ed.get(), r); ed.draw(a.nb); edited = drafts[kind] = a.nb; touched[kind] = fromShot[kind] = true; markShotFields("me", a.from, a.unsure); return { from: a.from.length, unsure: a.unsure.length }; });
-    box.append(buildSwitch(kind, (k) => { drafts[kind] = ed.get(); kind = k; head.textContent = k === "exp" ? "Expedition preset" : "Main build"; shots.relabel(); ed.draw(drafts[k]); edited = drafts[k]; }), shots.el, head, edBox);
-    ed.draw(pb);
+    // builds aren't here: they're edited in place on the player's build card (per Daby, Dec 18)
     box.append(el("div", { class: "field" }, el("label", { for: "me-notes", text: "Notes" }), el("textarea", { id: "me-notes", maxlength: "600" }, w.notes || "")));
     const msg = el("span", { class: "small" });
     const save = el("button", { type: "button", class: "btn", text: "Save" });
@@ -3062,22 +3970,12 @@ body.env-staging .envbar { display: block; }
       if (pw !== m.power?.m || $("me-pdate").value.trim() !== (m.power?.date || "")) nm.power = { m: pw, date: $("me-pdate").value.trim(), src: pw === m.power?.m ? (m.power?.src || "") : "Edited by an officer" };
       nm.artifacts = { mythic: my, leg: lg, date: $("me-adate").value.trim() };
       nm.presetStatus = $("me-pstatus").value; nm.presetDate = $("me-prdate").value.trim();
-      // keep slots where an officer only knew the quality (set unknown) unless they changed that slot
-      drafts[kind] = ed.get(); edited = drafts.exp;
-      const g = {};
-      for (const { id } of D.gearSlots) { const ng = (edited.gear || {})[id]; const og = (m.preset?.gear || {})[id]; if (ng && (ng.set || ng.q)) g[id] = ng; else if (og && !og.set && og.q && !ng) g[id] = og; }
-      nm.preset = { chars: edited.chars, gear: g, gearAssumed: (m.preset?.gearAssumed || []).filter(s => JSON.stringify(g[s] || null) === JSON.stringify((m.preset?.gear || {})[s] || null)), runes: edited.runes, mystling: edited.mystling, behavior: edited.behavior };
       nm.notes = $("me-notes").value.trim();
-      if (fromShot.exp) { nm.presetSrc = "preset screenshot"; if (!nm.presetDate || nm.presetDate === (m.presetDate || "")) nm.presetDate = localDate(Date.now()); }
-      if (touched.main) { const mb = drafts.main, at = Date.now();
-        const next = { ...(m.mainBuild || {}), chars: mb.chars, gear: Object.fromEntries(Object.entries(mb.gear || {}).filter(([, x]) => x && (x.set || x.q))), runes: mb.runes, mystling: mb.mystling };
-        if (JSON.stringify(next) !== JSON.stringify({ ...(m.mainBuild || {}) })) { nm.mainBuild = { ...next, date: localDate(at), updatedAt: at, src: fromShot.main ? "profile screenshots" : "edited by an officer" }; delete nm.mainBuild.incomplete; } }
       const changed = [];
-      for (const k of ["rank", "status", "power", "artifacts", "presetStatus", "presetDate", "preset", "mainBuild", "notes"]) if (JSON.stringify(nm[k] ?? null) !== JSON.stringify(m[k] ?? null)) changed.push(k);
+      for (const k of ["rank", "status", "power", "artifacts", "presetStatus", "presetDate", "notes"]) if (JSON.stringify(nm[k] ?? null) !== JSON.stringify(m[k] ?? null)) changed.push(k);
       if (!changed.length) { editing = false; renderMemberPanel(); return; }
       save.disabled = true; msg.className = "small"; msg.textContent = "Saving…";
-      try { await saveMember(nm, "edited roster", `${m.ign}: ${changed.join(", ")}${fromShot.exp || fromShot.main ? " (from screenshots)" : ""}`);
-        if (fromShot.exp || fromShot.main) { try { await addToInventory(nm, { gear: { ...(fromShot.exp ? nm.preset.gear : {}), ...(fromShot.main && nm.mainBuild ? nm.mainBuild.gear : {}) }, runes: fromShot.main && nm.mainBuild ? nm.mainBuild.runes : nm.preset.runes, mystling: fromShot.exp ? nm.preset.mystling : null }); } catch { /* inventory is a convenience */ } }
+      try { await saveMember(nm, "edited roster", `${m.ign}: ${changed.join(", ")}`);
         editing = false; renderMemberPanel(); }
       catch { msg.className = "small err"; msg.textContent = "Couldn't save. Check your connection and try again."; save.disabled = false; }
     });
@@ -3156,7 +4054,7 @@ body.env-staging .envbar { display: block; }
       `gear qualities: ${D.gearQualities.join(", ")}\n` +
       "Gear frame colors: gold frame = Legendary (+N badge), red frame = Mythic (a diamond badge means Mythic, a number badge N means Mythic+N), dark red/purple frame = Chaotic.\n" +
       `mystlings: ${D.mystlings.map(m => m.name).join(", ")}\n` +
-      `mystling stars: five star icons; colors go ${D.mystlingStarColors.join(", ")}, five stars per color (so 3 red icons + 2 teal = ★13). Give the number only if the colors are clear.\n` +
+      `mystling stars: five star icons; colors go ${D.mystlingStarColors.join(", ")}, five stars per color (each icon counts its color's place in that list, so 3 red icons + 2 yellow = ★13). Give the number only if the colors are clear.\n` +
       `rune qualities: ${D.runeQualities.join(", ")}\n` +
       `runes by type: ${JSON.stringify(runeNames)}\n` +
       `behavior range: ${D.behaviorOptions.range.join(", ")}; movement: ${D.behaviorOptions.movement.join(", ")}\n\n` +
@@ -3233,9 +4131,9 @@ body.env-staging .envbar { display: block; }
     btn.disabled = false;
   });
   // ================= Rune icons: matched on this device, never guessed =================
-  // References: one clean icon per rune from in-game popups (rune-refs.jpg, a grid of cells, names in rune-refs.json).
+  // References: rune-glyphs.png (see glyphDesc below). rune-refs.jpg, the old popup cells, is only a source for those now.
   // A screen's 13 runes are found by color, placed on the known layout (profile Runes ring or preset grid), typed by
-  // their slot, then each icon's white glyph is compared with that type's references. A weak or close match stays blank.
+  // their slot, then each icon's white symbol is compared with that type's references. A weak or close match stays blank.
   // PAD: the profile ring's icon boxes hug the star/hexagon, while the reference cells keep a margin around it, so the
   // profile box is widened 8% a side before comparing (Dec 16: Star of Time 0.60 -> 0.92, Sprite Link now beats Multishot).
   // Preset grid boxes already match the references' framing, so they're left as they are.
@@ -3248,7 +4146,6 @@ body.env-staging .envbar { display: block; }
       ["blessing", 513, 1612], ["blessing", 641, 1612], ["etched", 452, 1736], ["etched", 577, 1736], ["etched", 703, 1736],
       ["ability", 877, 1611], ["ability", 1000, 1612], ["ability", 877, 1734], ["ability", 999, 1734]],
   };
-  let runeRefs = null;
   function runeMasks(d, n) {   // d: RGBA bytes; returns body (strong color) and white (glyph) masks
     const body = new Uint8Array(n), white = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
@@ -3294,37 +4191,86 @@ body.env-staging .envbar { display: block; }
     }
     return boxes;
   }
-  function runeDesc(img, box) {   // whiteness of the glyph area, averaged down to N x N
-    const { data: d, width: w } = img, N = RUNE.N;
-    const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, r = RUNE.GLYPH * Math.min(box[2] - box[0], box[3] - box[1]);
-    const x0 = Math.round(cx - r), y0 = Math.round(cy - r), side = Math.max(2, Math.round(2 * r));
-    const out = new Float32Array(N * N), cnt = new Float32Array(N * N);
-    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
-      const sx = x0 + x, sy = y0 + y; if (sx < 0 || sy < 0 || sx >= w || sy >= img.height) continue;
-      const i = (sy * w + sx) * 4, mn = Math.min(d[i], d[i + 1], d[i + 2]), mx = Math.max(d[i], d[i + 1], d[i + 2]);
-      const k = Math.min(N - 1, (y * N / side) | 0) * N + Math.min(N - 1, (x * N / side) | 0);
-      // glyphs are near-white; the pink inside of a Mythic frame and the yellow glow aren't (they keep some color)
-      out[k] += Math.max(0, Math.min(1, (mn - 120) / 120)); cnt[k]++;
-    }
-    for (let k = 0; k < out.length; k++) out[k] = cnt[k] ? out[k] / cnt[k] : 0;
+  // Dec 18 (v12): each rune is read by its symbol alone. The white symbol is cut out to its own outline (the separate
+  // little bits next to it, like Healing Sprite's heart or Multishot's x2, count as part of it), scaled to 32 x 32 and
+  // compared with every reference symbol of that rune type. References (rune-glyphs.png) were made the same way from
+  // the old popup cells and Daby's inventory and popup screenshots, several per rune. Lining up on the symbol rather than
+  // the frame makes small details big enough to tell lookalikes apart, so the old "one sprite = Healing Sprite" rule is
+  // gone. Measured on 93 screens (1,201 runes): 1,197 right first time, against 1,181 before; the 4 misses all score low.
+  const GLY = { C: 32, KEEP: 0.36, THR: 0.3, FLOOR: 0.6, SURE: 0.75, LEAD: 0.15, MARGIN: 0.02 };   // see the name picking in readRunes
+  if (window.__expose && window.__glyTune) Object.assign(GLY, window.__glyTune);
+  function whiteMap(img) {   // per pixel: how white it is (0..1), the same measure the references were made with
+    const { data: d } = img, n = img.width * img.height, W = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const mn = Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); W[i] = Math.max(0, Math.min(1, (mn - 120) / 120)); }
+    return W;
+  }
+  function areaResize(src, w, h, m) {   // square pixels, each output cell averages the source area it covers
+    const wts = (n) => { const A = []; for (let i = 0; i < m; i++) { const a = i * n / m, b = (i + 1) * n / m, row = []; let s = 0;
+      for (let j = Math.floor(a); j < Math.min(n, Math.ceil(b)); j++) { const v = Math.min(b, j + 1) - Math.max(a, j); row.push([j, v]); s += v; }
+      A.push(row.map(([j, v]) => [j, v / s])); } return A; };
+    const Ay = wts(h), Ax = wts(w), tmp = new Float64Array(m * w), out = new Float32Array(m * m);
+    for (let i = 0; i < m; i++) for (const [j, v] of Ay[i]) for (let x = 0; x < w; x++) tmp[i * w + x] += v * src[j * w + x];
+    for (let i = 0; i < m; i++) for (let k = 0; k < m; k++) { let s = 0; for (const [j, v] of Ax[k]) s += v * tmp[i * w + j]; out[i * m + k] = s; }
     return out;
   }
-  function ncc(p, q, dx = 0, dy = 0) {
-    const N = RUNE.N; let sp = 0, sq = 0, n = 0;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const yy = y - dy, xx = x - dx; if (yy < 0 || xx < 0 || yy >= N || xx >= N) continue; sp += p[yy * N + xx]; sq += q[y * N + x]; n++; }
-    const mp = sp / n, mq = sq / n; let num = 0, dp = 0, dq = 0;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const yy = y - dy, xx = x - dx; if (yy < 0 || xx < 0 || yy >= N || xx >= N) continue; const a = p[yy * N + xx] - mp, b = q[y * N + x] - mq; num += a * b; dp += a * a; dq += b * b; }
-    return dp && dq ? num / Math.sqrt(dp * dq) : 0;
+  function glyphDesc(W, iw, ih, box) {   // the white symbol around the box centre, cut to its outline, 32 x 32 (null if none)
+    const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2, side = Math.min(box[2] - box[0], box[3] - box[1]), r = GLY.KEEP * side;
+    const X0 = Math.trunc(Math.max(0, cx - r)), Y0 = Math.trunc(Math.max(0, cy - r)), X1 = Math.trunc(Math.min(iw, cx + r)), Y1 = Math.trunc(Math.min(ih, cy + r));
+    const w = X1 - X0, h = Y1 - Y0; if (w < 4 || h < 4) return null;
+    const sub = new Float32Array(w * h), lab = new Int32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) sub[y * w + x] = W[(Y0 + y) * iw + X0 + x];
+    const comps = [];   // 8-connected blobs of white
+    for (let s = 0; s < w * h; s++) {
+      if (sub[s] <= GLY.THR || lab[s]) continue;
+      const id = comps.length + 1, q = [s]; lab[s] = id; let area = 0, md = Infinity, peak = 0, sx = 0, sy = 0, bx0 = w, by0 = h, bx1 = 0, by1 = 0;
+      while (q.length) { const i = q.pop(), x = i % w, y = (i / w) | 0; area++; md = Math.min(md, Math.hypot(x + X0 - cx, y + Y0 - cy)); peak = Math.max(peak, sub[i]); sx += x; sy += y;
+        if (x < bx0) bx0 = x; if (y < by0) by0 = y; if (x + 1 > bx1) bx1 = x + 1; if (y + 1 > by1) by1 = y + 1;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue; const j = yy * w + xx; if (sub[j] > GLY.THR && !lab[j]) { lab[j] = id; q.push(j); } } }
+      comps.push({ area, md, peak, cx: sx / area, cy: sy / area, box: [bx0, by0, bx1, by1] });
+    }
+    if (!comps.length) return null;
+    // the main blob, plus big pieces and small bright ones right next to it (a heart, an x2); faint specks and the
+    // frame's shine further out are dropped
+    const main = comps.reduce((m, c) => c.area > m.area ? c : m), big = main.area, mb = main.box, Lb = Math.max(mb[2] - mb[0], mb[3] - mb[1]);
+    const gap = (c) => Math.max(0, Math.max(mb[0] - c.box[2], c.box[0] - mb[2]), Math.max(mb[1] - c.box[3], c.box[1] - mb[3]));
+    const keep = comps.map(c => c === main || (c.md < 0.9 * r && Math.hypot(c.cx + X0 - cx, c.cy + Y0 - cy) < 0.7 * r &&
+      (c.area >= 0.15 * big || (c.area >= Math.max(3, 0.01 * big) && c.peak >= 0.7 && gap(c) <= 0.35 * Lb))));
+    const mk = new Uint8Array(w * h); let a = w, b = h, c = 0, d = 0, cnt = 0;
+    for (let i = 0; i < w * h; i++) if (lab[i] && keep[lab[i] - 1]) { mk[i] = 1; cnt++; const x = i % w, y = (i / w) | 0; if (x < a) a = x; if (y < b) b = y; if (x + 1 > c) c = x + 1; if (y + 1 > d) d = y + 1; }
+    if (cnt < 5) return null;
+    const L = Math.max(c - a, d - b), pad = Math.trunc(L * 0.6) + 2, PW = w + 2 * pad, PH = h + 2 * pad, g = new Float32Array(PW * PH);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {   // the symbol (grown by a pixel), on black
+      let on = 0; for (let dy = -1; dy <= 1 && !on; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h && mk[yy * w + xx]) { on = 1; break; } }
+      if (on) g[(y + pad) * PW + x + pad] = sub[y * w + x];
+    }
+    const mx = (a + c) / 2 + pad, my = (b + d) / 2 + pad, hl = L / 2 * 1.08;
+    const r0 = Math.trunc(my - hl), r1 = Math.trunc(my + hl), c0 = Math.trunc(mx - hl), c1 = Math.trunc(mx + hl);
+    const cw = c1 - c0, ch = r1 - r0; if (cw < 1 || ch < 1) return null;
+    const crop = new Float32Array(cw * ch); for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) crop[y * cw + x] = g[(r0 + y) * PW + c0 + x];
+    return areaResize(crop, cw, ch, GLY.C);
   }
-  const bestNcc = (p, q) => { let b = -1; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) b = Math.max(b, ncc(p, q, dx, dy)); return b; };
+  function glyphNcc(p, q) {   // best match allowing a one-cell nudge either way
+    const C = GLY.C; let best = -1;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      let sa = 0, sb = 0, n = 0;
+      for (let y = Math.max(0, dy); y < C + Math.min(0, dy); y++) for (let x = Math.max(0, dx); x < C + Math.min(0, dx); x++) { sa += p[y * C + x]; sb += q[(y - dy) * C + x - dx]; n++; }
+      const ma = sa / n, mb = sb / n; let num = 0, da = 0, db = 0;
+      for (let y = Math.max(0, dy); y < C + Math.min(0, dy); y++) for (let x = Math.max(0, dx); x < C + Math.min(0, dx); x++) { const u = p[y * C + x] - ma, v = q[(y - dy) * C + x - dx] - mb; num += u * v; da += u * u; db += v * v; }
+      if (da && db) best = Math.max(best, num / Math.sqrt(da * db));
+    }
+    return best;
+  }
+  let runeGlyphs = null;
   async function loadRuneRefs() {
-    if (runeRefs) return runeRefs;
-    const meta = await (await fetch("rune-refs.json", { cache: "no-store" })).json();
-    const blob = await (await fetch("rune-refs.jpg", { cache: "no-store" })).blob(), bmp = await createImageBitmap(blob);
+    if (runeGlyphs) return runeGlyphs;
+    const meta = await (await fetch("rune-glyphs.json", { cache: "no-store" })).json();
+    const bmp = await createImageBitmap(await (await fetch("rune-glyphs.png", { cache: "no-store" })).blob());
     const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(bmp, 0, 0);
-    const img = x.getImageData(0, 0, c.width, c.height), C = meta.cell;
-    runeRefs = meta.refs.map((r, k) => { const bx = (k % meta.cols) * C, by = ((k / meta.cols) | 0) * C; return { ...r, d: runeDesc(img, [bx, by, bx + C, by + C]) }; });
-    return runeRefs;
+    const px = x.getImageData(0, 0, c.width, c.height).data, C = meta.cell;
+    runeGlyphs = meta.refs.map((r, k) => { const bx = (k % meta.cols) * C, by = ((k / meta.cols) | 0) * C, d = new Float32Array(C * C);
+      for (let y = 0; y < C; y++) for (let xx = 0; xx < C; xx++) d[y * C + xx] = px[((by + y) * c.width + bx + xx) * 4] / 255;
+      return { ...r, d }; });
+    return runeGlyphs;
   }
   // Read the 13 runes on one screen. Returns {layout, slots:[{type, name|null, q|null, score}]} or null if it doesn't look like a rune screen.
   async function readRunes(blob) {
@@ -3332,6 +4278,7 @@ body.env-staging .envbar { display: block; }
     const bmp = await createImageBitmap(blob), c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
     const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(bmp, 0, 0); const img = x.getImageData(0, 0, c.width, c.height), W = c.width;
     const boxes = runeBoxes(img, Math.round(0.07 * W), Math.round(0.12 * W));
+    const WM = whiteMap(img);
     if (boxes.length < 5) return null;
     const ctr = (b) => [(b[0] + b[2]) / 2 / W, (b[1] + b[3]) / 2 / W], tol = 0.035;
     let best = null;
@@ -3349,9 +4296,12 @@ body.env-staging .envbar { display: block; }
     const raw = best.T.map(([type, tx, ty], k) => {
       const b = best.hit[k] || [Math.round(tx * W - sz / 2), Math.round((ty + best.dy) * W - sz / 2), Math.round(tx * W + sz / 2), Math.round((ty + best.dy) * W + sz / 2)];
       if (!best.hit[k] && runeColorShare(img, b) < 0.15) return { type, b, empty: true, cand: [] };
-      const pd = (RUNE.PAD[best.name] || 0) * (b[2] - b[0]), dsc = runeDesc(img, [b[0] - pd, b[1] - pd, b[2] + pd, b[3] + pd]), byName = {};
-      for (const r of refs) if (r.type === type) { const v = bestNcc(dsc, r.d); if (!(byName[r.name] >= v)) byName[r.name] = v; }
-      return { type, b, cand: Object.entries(byName).map(([name, s]) => ({ name, s })).sort((x, z) => z.s - x.s).slice(0, 6) };
+      const pd = (RUNE.PAD[best.name] || 0) * (b[2] - b[0]), dsc = glyphDesc(WM, W, img.height, [b[0] - pd, b[1] - pd, b[2] + pd, b[3] + pd]), byName = {};
+      if (dsc) for (const r of refs) if (r.type === type) { const v = glyphNcc(dsc, r.d); if (!(byName[r.name] >= v)) byName[r.name] = v; }
+      const cand = Object.entries(byName).map(([name, s]) => ({ name, s })).sort((x, z) => z.s - x.s).slice(0, 6);
+      // a name can be picked if it matches well (SURE), or fairly well and clearly ahead of the next one (LEAD)
+      cand.forEach((c, i) => { const next = cand.find((o, j) => j !== i)?.s ?? 0; c.ok = c.s >= GLY.SURE || (c.s >= GLY.FLOOR && c.s - next >= GLY.LEAD); });
+      return { type, b, cand };
     });
     // A rune can only be equipped once, so pick names per type together: the set with the best total score wins
     // (or a blank), and a slot keeps its name only if swapping it for anything else costs a clear margin.
@@ -3362,25 +4312,18 @@ body.env-staging .envbar { display: block; }
       const walk = (j, used, picks, tot) => {
         if (j === idx.length) { all.push({ picks: picks.slice(), tot }); return; }
         picks.push(null); walk(j + 1, used, picks, tot); picks.pop();
-        for (const c of raw[idx[j]].cand) { if (used.has(c.name) || c.s < 0.6) continue; used.add(c.name); picks.push(c); walk(j + 1, used, picks, tot + c.s - 0.6); picks.pop(); used.delete(c.name); }
+        for (const c of raw[idx[j]].cand) { if (used.has(c.name) || !c.ok) continue; used.add(c.name); picks.push(c); walk(j + 1, used, picks, tot + c.s); picks.pop(); used.delete(c.name); }
       };
       walk(0, new Set(), [], 0);
       all.sort((x, z) => z.tot - x.tot); const top = all[0];
       idx.forEach((k, j) => {
         const pick = top.picks[j]; if (!pick) return;
-        const alt = all.find(o => (o.picks[j]?.name || null) !== pick.name);
-        if (alt && top.tot - alt.tot < 0.05) return;
+        const alt = all.find(o => o.picks[j] && o.picks[j].name !== pick.name);   // only another name can unseat it
+        if (alt && top.tot - alt.tot < GLY.MARGIN) return;
         slots[k] = { type, name: pick.name, q: runeTier(img, raw[k].b), score: Math.round(pick.s * 100) / 100, guess: pick.name, box: raw[k].b };
       });
     }
-    // Melee Sprite and Healing Sprite look almost the same at this size (per Daby): two sprite icons means both are
-    // equipped (the better-scoring way round), one sprite icon is taken to be Healing Sprite.
-    const PAIR = ["Melee Sprite", "Healing Sprite"];
-    const sc = (k, n) => (raw[k].cand.find(c => c.name === n) || { s: 0 }).s;
-    const sprites = raw.map((r, k) => k).filter(k => raw[k].type === "ability" && (PAIR.includes(slots[k].name) || (!slots[k].name && PAIR.includes(raw[k].cand[0]?.name) && raw[k].cand[0].s >= 0.6)));
-    const setS = (k, n) => { slots[k] = { type: "ability", name: n, q: runeTier(img, raw[k].b), score: Math.round(sc(k, n) * 100) / 100, guess: n, box: raw[k].b, sprite: true }; };
-    if (sprites.length === 1) setS(sprites[0], "Healing Sprite");
-    else if (sprites.length === 2) { const [a, b] = sprites; if (sc(a, PAIR[0]) + sc(b, PAIR[1]) >= sc(a, PAIR[1]) + sc(b, PAIR[0])) { setS(a, PAIR[0]); setS(b, PAIR[1]); } else { setS(a, PAIR[1]); setS(b, PAIR[0]); } }
+    if (window.__expose) slots.forEach((sl, k) => { sl.cand = raw[k].cand; });
     return { layout: best.name, slots };
   }
   function runeColorShare(img, b) {   // share of strongly colored pixels: an empty slot is pale
@@ -3404,6 +4347,7 @@ body.env-staging .envbar { display: block; }
   }
   if (window.__expose) { window.__presetGroup = (sc) => presetGroup(sc); window.__charCanon = (n) => charCanon(n); window.__memberByName = (n) => (memberByName(n) || {}).id || null; window.__memberIgn = (id) => (memberById(id) || {}).ign; window.__memberGet = (id) => clone(memberById(id) || null); window.__presetKind = (b) => presetKind(b); window.__presetDiffers = (a, b) => presetDiffers(a, b); window.__videoStills = (f, o) => videoStills(f, new AbortController().signal, () => {}, o); window.__readRunes = readRunes; window.__voteRunes = (r) => voteRunes(r); }   // tests only
   if (window.__expose) { window.__readPresetStill = (b) => readPresetStill(b); }
+  if (window.__expose) { window.__weeks = () => clone(allWeeks()); }
   if (window.__expose) { window.__readGear = readGear; window.__gearTile = async (blob, b, slot) => { const bmp = await createImageBitmap(blob); return gearSlotRead(gearDesc(bmp, b[0], b[1], b[2] - b[0], b[3] - b[1]), slot, await loadGearRefs()); }; }
   if (window.__expose) { window.__readMystling = readMystling; window.__matchMystTile = async (blob, b) => { const bmp = await createImageBitmap(blob); return matchMystTile(bmp, b); }; }
   // ================= Profile video import =================
@@ -3514,22 +4458,35 @@ body.env-staging .envbar { display: block; }
     mystRefs = meta.refs.map((r, k) => ({ ...r, d: mystDesc(bmp, (k % meta.cols) * C, ((k / meta.cols) | 0) * C, C, C) }));
     return mystRefs;
   }
-  function mystStars(img, W, b) {   // img: ImageData of the whole still
-    const [x0, y0, x1, y1] = b, w = x1 - x0, h = y1 - y0, out = [];
+  // Mystling stars (checked against 37 known presets, Dec 18): five icons, each worth its color's tier —
+  // teal 1, yellow 2, red 3, pink-to-blue fade 4, dark red 5 — so ★13 = 3 red + 2 yellow. Stars fill left to right:
+  // the first icon sets the top color, the rest are that color or the one below it (empty below teal).
+  // Each icon's slot is scored by how much of it is each star color, which keeps the mystling art showing through
+  // empty stars (red ribbons, purple robes, card suits) from counting as stars.
+  function starColor(R, G, B) {
+    const r = R / 255, g = G / 255, b = B / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), s = mx ? (mx - mn) / mx : 0, v = mx;
+    let h = mx === mn ? 0 : mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4; h = (h * 60 + 360) % 360;
+    if (v > 0.85 && h >= 130 && h <= 175 && s >= 0.25 && s <= 0.65) return 1;   // teal
+    if (v > 0.85 && h >= 41 && h <= 56 && s >= 0.55 && s <= 0.92) return 2;     // yellow (the tile's gold is darker and more orange)
+    if (v > 0.85 && (h < 16 || h > 350) && s >= 0.5 && s <= 0.88) return 3;     // red
+    if (v > 0.85 && h >= 265 && h <= 335 && s >= 0.3) return 4;                 // fade (its pink half)
+    if (v >= 0.25 && v <= 0.68 && (h < 16 || h > 345) && s > 0.6) return 5;     // dark red
+    return 0;
+  }
+  function mystStars(img, W, b) {   // img: ImageData of the whole still; returns each icon's tier (0 = empty)
+    const [x0, y0, x1, y1] = b, w = x1 - x0, h = y1 - y0, cover = [];
     for (let k = 0; k < 5; k++) {
-      const cx = x0 + (0.15 + 0.175 * k) * w, cy = y0 + 0.84 * h, r = Math.max(2, 0.04 * w), hs = [], vs = []; let n = 0;
-      for (let y = Math.round(cy - r); y < cy + r; y++) for (let x = Math.round(cx - r); x < cx + r; x++) {
-        if (x < 0 || y < 0 || x >= W || y >= img.height) continue; n++;
-        const i = (y * W + x) * 4, R = img.data[i] / 255, G = img.data[i + 1] / 255, B = img.data[i + 2] / 255;
-        const mx = Math.max(R, G, B), mn = Math.min(R, G, B), s = mx ? (mx - mn) / mx : 0;
-        if (s <= 0.22 || mx <= 0.35) continue;   // pale mint cyan stars have saturation around 0.3
-        let hh = mx === mn ? 0 : mx === R ? ((G - B) / (mx - mn)) % 6 : mx === G ? (B - R) / (mx - mn) + 2 : (R - G) / (mx - mn) + 4;
-        hh = (hh * 60 + 360) % 360; hs.push(hh); vs.push(mx);
+      const cx = x0 + (0.15 + 0.175 * k) * w, c = [0, 0, 0, 0, 0, 0]; let n = 0;
+      for (let y = Math.round(y0 + 0.74 * h); y < y0 + 0.95 * h; y++) for (let x = Math.round(cx - 0.08 * w); x < cx + 0.08 * w; x++) {
+        if (x < 0 || y < 0 || x >= W || y >= img.height) continue; const i = (y * W + x) * 4; c[starColor(img.data[i], img.data[i + 1], img.data[i + 2])]++; n++;
       }
-      if (!n || hs.length < n * 0.2) { out.push(0); continue; }
-      const med = (a) => a.slice().sort((p, q) => p - q)[a.length >> 1], hue = med(hs), val = med(vs);
-      out.push(hue >= 255 && hue <= 345 ? 4 : hue < 22 || hue > 345 ? (val > 0.72 ? 3 : 5) : hue >= 28 && hue <= 65 ? (val > 0.8 ? 2 : 0) : hue >= 140 && hue <= 210 ? 1 : null);
+      cover.push(c.map(v => v / (n || 1)));
     }
+    const c0 = cover[0], lit = c0[1] + c0[2] + c0[3] + c0[4] + c0[5];
+    if (lit < 0.08) return [0, 0, 0, 0, 0];
+    let T = 1; if (c0[4] >= 0.18) T = 4; else for (let i = 2; i <= 5; i++) if (c0[i] > c0[T]) T = i;
+    const out = [T]; let low = false;
+    for (const c of cover.slice(1)) { if (!low && c[T] >= (T > 1 ? c[T - 1] : 0.15)) out.push(T); else { low = true; out.push(T - 1); } }
     return out;
   }
   // Match the tile in box b of an image source; returns {name, look, score, second, box}.
@@ -4068,24 +5025,26 @@ body.env-staging .envbar { display: block; }
   }
   function markShotFields(prefix, from, unsure) { for (const k of from) $(`${prefix}-${k}`)?.classList.add("fromshot"); for (const k of unsure) $(`${prefix}-${k}`)?.classList.add("unsure"); }
   // the "Fill from screenshots" box: two slots; getKind() says which build, onRead(read) lays it over the editor
-  function shotFillBox(prefix, getKind, onRead) {
+  const SHOT_MSG = {};   // last result line per box, so it survives the card re-drawing after an instant save
+  function shotFillBox(prefix, getKind, onRead, instant) {   // instant: the read saves straight away (the build card)
     const box = el("div", { class: "hintbox stack", id: prefix + "-shots", style: "gap:8px" });
     const f1 = el("input", { type: "file", accept: "image/*", id: prefix + "-shot1" }), f2 = el("input", { type: "file", accept: "image/*", id: prefix + "-shot2" });
-    const l1 = el("span", { class: "small muted" }), l2 = el("span", { class: "small muted" }), st = el("span", { class: "small", id: prefix + "-shot-status" });
+    const l1 = el("span", { class: "small muted" }), l2 = el("span", { class: "small muted" }), st = el("span", { class: (SHOT_MSG[prefix] || {}).cls || "small", id: prefix + "-shot-status", text: (SHOT_MSG[prefix] || {}).text || "" });
+    const say = (cls, t) => { st.className = cls; st.textContent = t; if (instant) SHOT_MSG[prefix] = { cls, text: t }; };
     const go = el("button", { type: "button", class: "btn ghost", id: prefix + "-shot-read", text: "Read screenshots" });
     const labels = () => { const k = getKind(); l1.textContent = k === "exp" ? "Preset screen" : "Gear tab (profile)"; l2.textContent = k === "exp" ? "After swiping the gear row (optional)" : "Runes tab (profile)"; };
     labels();
     box.append(el("b", { text: "Fill from screenshots" }),
-      el("div", { class: "small muted", text: "Pick one or two screenshots, then read them: the fields below fill in for the build selected above, with anything unsure outlined in red. Nothing is saved until you press Save." }),
+      el("div", { class: "small muted", text: instant ? "Pick one or two screenshots, then read them: the build above fills in and saves. Check anything the reader wasn't sure of." : "Pick one or two screenshots, then read them: the fields below fill in for the build selected above, with anything unsure outlined in red. Nothing is saved until you press Save." }),
       el("div", { class: "stack", style: "gap:4px" }, l1, f1), el("div", { class: "stack", style: "gap:4px" }, l2, f2), el("div", { class: "row" }, go, st));
     go.addEventListener("click", async () => {
       const files = [f1.files[0], f2.files[0]].filter(Boolean);
-      if (!files.length) { st.className = "small err"; st.textContent = "Pick a screenshot first."; return; }
-      go.disabled = true; st.className = "small";
+      if (!files.length) { say("small err", "Pick a screenshot first."); return; }
+      go.disabled = true; st.className = "small"; delete SHOT_MSG[prefix];
       try { const r = await readShotsInto(getKind(), files, (t) => { st.textContent = t; });
-        if (r.error) { st.className = "small err"; st.textContent = r.error; }
-        else { const n = onRead(r); st.className = "small ok-msg"; st.textContent = `Filled ${n.from} field${n.from === 1 ? "" : "s"} from the screenshot${files.length > 1 ? "s" : ""}${n.unsure ? `; ${n.unsure} need${n.unsure === 1 ? "s" : ""} a look (red)` : ""}. Check them, then Save.${r.note ? " " + r.note : ""}`; } }
-      catch { st.className = "small err"; st.textContent = "Something went wrong reading that. Try again."; }
+        if (r.error) say("small err", r.error);
+        else { const n = onRead(r); say("small ok-msg", `Filled ${n.from} field${n.from === 1 ? "" : "s"} from the screenshot${files.length > 1 ? "s" : ""}${n.unsure ? `; ${n.unsure} need${n.unsure === 1 ? "s" : ""} a look${instant ? "" : " (red)"}` : ""}. ${instant ? "Saved." : "Check them, then Save."}${r.note ? " " + r.note : ""}`); } }
+      catch { say("small err", "Something went wrong reading that. Try again."); }
       go.disabled = false;
     });
     return { el: box, relabel: labels };
@@ -4810,7 +5769,7 @@ body.env-staging .envbar { display: block; }
     db.collection("roster").onSnapshot((snap) => {
       const next = {};
       for (const d of snap.docs) next[d.id] = d.data();
-      rosterDb = next; renderRoster();
+      rosterDb = next; renderRoster(); if (!$("view-reports").hidden && !repEdit) renderReports();
     }, () => { $("roster-summary").textContent = "Couldn't load officers' roster edits; showing the starting roster."; });
   }
 
@@ -5955,7 +6914,7 @@ body.env-staging .envbar { display: block; }
   // Expedition roster columns, in Daby's order (Dec 17); like the Roster tab, each builds its table cell and its image cell.
   // r = { m, avg5, avgN, best, last6, so }; anchors = the Roster tab's top 5
   const PCOLS = [
-    { key: "ign", label: "Player", val: r => r.m.ign.toLowerCase(), img: { w: 1.5 }, cell: (r, a) => nameCell(r.m, a), imgCell: (r, a) => imgName(r.m, a) },
+    { key: "ign", label: "Player", val: r => r.m.ign.toLowerCase(), img: { w: 1.5 }, cell: (r, a) => nameCell(r.m, a, (linkedTo(r.m) === myId || r.m.id === linkedMemberId) ? el("span", { class: "chip good", style: "margin-left:6px", text: "you" }) : null), imgCell: (r, a) => imgName(r.m, a) },
     { key: "power", label: "Power", num: true, val: r => r.m.power?.m ?? -1, img: { w: 0.8, align: "right" }, cell: r => el("td", { class: "num", text: powerTxt(r.m) }), imgCell: r => powerTxt(r.m) },
     // same cell as the Roster tab: character name, resonances underneath (per Daby)
     { key: "char", label: "Character", sub: "Resonance", val: r => (charOf(r.m)?.name || "~").toLowerCase(), img: { w: 2.3 }, cell: r => COLS.find(c => c.key === "char").cell(r.m), imgCell: r => charTxt(r.m) },
@@ -6254,7 +7213,7 @@ body.env-staging .envbar { display: block; }
       const opp = rows.map(r => ({ n: r.n, name: r.opp.value.trim(), power: num(r.pow.value), date: r.date.value.trim() }));
       const w = { id, label: weekLabelFor(id), group: [{ guild: "ArchAcademy", ...(num(iOurP.value) != null ? { power: num(iOurP.value) } : {}) },
           ...opp.filter(o => o.name).map(o => ({ guild: o.name, ...(o.power != null ? { power: o.power } : {}) }))],
-        standings: [], final: false, ...(pairings && Object.keys(pairings).length ? { otherMatches: pairings } : {}),
+        standings: [], final: false, ...seasonOf(id), ...(pairings && Object.keys(pairings).length ? { otherMatches: pairings } : {}),
         rounds: opp.map(o => ({ n: o.n, opponent: o.name, date: /^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o.date : null, status: "planned", result: null, our: { left: { players: [] }, middle: { players: [] }, right: { players: [] } } })) };
       create.disabled = true; msg.className = "small"; msg.textContent = "Creating…";
       try {
@@ -6755,7 +7714,8 @@ body.env-staging .envbar { display: block; }
     // the tab that's showing; switching tabs draws the new tab anyway.
     let rerQueued = false;
     const rer = () => { if (rerQueued) return; rerQueued = true; setTimeout(() => { rerQueued = false;
-      if (!expEditing && !$("view-expedition").hidden) renderExpedition(); if (!$("view-roster").hidden) renderRoster(); }, 60); };
+      if (!expEditing && !$("view-expedition").hidden) renderExpedition(); if (!$("view-roster").hidden) renderRoster();
+      if (!$("view-reports").hidden && !repEdit) renderReports(); maybeAutoRecap(); }, 60); };
     db.collection("expedition").onSnapshot((snap) => {
       const n = {}; for (const d of snap.docs) n[d.id] = d.data(); expHead = n;
       for (const id of Object.keys(n)) if (!roundSubs[id] && !Array.isArray(n[id].rounds))
@@ -6767,6 +7727,11 @@ body.env-staging .envbar { display: block; }
       for (const id of Object.keys(n)) if (!scanSubs[id] && !Array.isArray(n[id].scans))
         scanSubs[id] = db.collection(`opponents/${id}/scans`).onSnapshot((ss) => { const m = {}; for (const d of ss.docs) m[d.id] = d.data(); oppScans[id] = m; if (!expEditing) renderExpedition(); }, () => {});
       if (!expEditing) renderExpedition();
+    }, () => {});
+    db.collection("reports").onSnapshot((snap) => {
+      const n = {}; for (const d of snap.docs) n[d.id] = d.data(); reportsDb = n; reportsLoaded = true;
+      if (!$("view-reports").hidden && !repEdit) renderReports();
+      maybeAutoRecap();
     }, () => {});
     db.collection("observations").onSnapshot((snap) => {
       if (!snap.docs.length) return;   // nothing copied yet: keep the seed's list

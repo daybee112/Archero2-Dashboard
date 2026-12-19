@@ -35,6 +35,13 @@ async def main():
             else: check(f"{f}: empty slot isn't passed off as a mystling", not ok, str(r))
         r = await pg.evaluate("async ([b64, box]) => { " + BLOB + " return await window.__matchMystTile(blob, box); }", [B64("flame-demon.jpg"), [155, 932, 411, 1194]])
         check("Flame Demon (DrFuko's) matched", r["name"] == "Flame Demon" and r["score"] >= 0.8, str(r))
+        # stars on preset screens (Dec 18 video, counts checked by eye): empty stars with the mystling art showing through
+        # (purple robes, red ribbons, card suits) used to be counted as stars; a dark red star used to be missed
+        STARS = {"stars-hago26.jpg": 21, "stars-warhammer001.jpg": 0, "stars-gaga94.jpg": 16, "stars-shoex.jpg": 10, "stars-tylerg.jpg": 0, "stars-slenderu.jpg": 2,
+                 "stars-muffinknight.jpg": 18, "stars-thesithlor.jpg": 18, "stars-prodegie.jpg": 13, "stars-drfuko.jpg": 6, "stars-tw3akz.jpg": 5, "stars-legitkit.jpg": 0, "stars-taz96.jpg": 2}
+        for f, n in STARS.items():
+            r = await pg.evaluate("async (b64) => { " + BLOB + " return await window.__readPresetStill(blob); }", B64(f))
+            check(f"{f}: ★{n}", r and r.get("myst") and r["myst"].get("stars") == n, str(r and r.get("myst")))
         # a screen with no In use label (an artifact page) gives "not found", not a guess
         r = await pg.evaluate("async (b64) => { " + BLOB + " return await window.__readMystling(blob); }", B64("preset-5.jpg"))
         check("no In use label: not found", r and r["found"] is False, str(r))

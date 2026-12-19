@@ -70,6 +70,7 @@ remove them from this list.
 - **v11.2.0:** same for `dashboard/releases/v11.2.0/` (`index.html`, `changelog.json`).
 - **v11.2.1:** same for `dashboard/releases/v11.2.1/` (`index.html`, `changelog.json`, `rune-refs.json`; `rune-refs.jpg` stays in GitHub).
 - **v11.3.0:** same for `dashboard/releases/v11.3.0/` (`index.html`, `changelog.json`).
+- **v12.0.0:** same for `dashboard/releases/v12.0.0/` (`index.html`, `changelog.json`, `build-data.json`, `rune-glyphs.json`, `rune-icons.json`, `rune-icons-flat.json`; images stay in GitHub).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -164,7 +165,40 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v11.3.0 — 2026-12-17 — live
+### v12.0.0 — 2026-12-18 — live
+- **Type:** major (new feature: Reports tab; also the build card, new rune reader and icons). Branches:
+  `feature/reports`, `fix/myst-stars`, `feature/inv-autosave`, `fix/exp-roster-divider`, `feature/build-card`,
+  `feature/build-card-2`, `feature/rune-reader`, `feature/rune-mythic` → `staging` → `release/v12.0.0` → `main`.
+  Tried on staging by Daby throughout.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v11.3.0 (platform version `1797492209-471d`); permission rules unchanged.
+- **Headless test before publish:** full suite on staging: all suites pass (`run` 66/67, the expected offline-only
+  "no JS errors" check) except `brief` and `lanes`, which still expected the old Roster landing. Both fixed for the
+  Expedition landing on `release/v12.0.0` and rerun: `brief` 9/9, `lanes` 14/14. Rune reader: 1,224 of 1,227 test runes
+  right, 1 "wrong" is Hago's Twinborn slot (either rune counts), 2 unsure.
+- **Changes:** Reports tab (seasons, weekly recap with snapshots, report cards, trends, Sign-ups grid, incomplete
+  presets, .xlsx downloads); build card in player details and the Builds tab (inline editing, inventory-only pickers,
+  gear level, level rune icons incl. Mythic for ability/enhancement); Edit stats only edits stats; new rune reader
+  (outline glyph match); mystling star fix; inventory autosave; Expedition default tab and "you" badge; roster dividers.
+- **Capability:** `downloads` declared first (platform version `1797648705-6e5e`).
+- **Platform version:** `1797649379-3ecf`
+- **Files** (23; 9 changed or added):
+  - `index.html` · 747144 bytes · `add5aef09fc33220000e0c056a9a1da41e866bec0abacb65e3eccfb814645f4f`
+  - `changelog.json` · 47097 bytes · `3564b663973d5c78231c2c64f390b33912372a68a8253a9bdfaf6b4057f130b5`
+  - `build-data.json` · 26580 bytes · `ea5f7d132ee2889b2f952682e3a2279681474e2beb68afb87df2967d92da59a9`
+  - `rune-glyphs.png` · 192510 bytes · `a42102e1f27b1fe6caa9cd0df16e8c7e96a0dd338e2680dd4f09c66679f9d000`
+  - `rune-glyphs.json` · 21760 bytes · `02485cc6e0f07ddcc158472e1451f340a785367119fb619dc10466b4a6dbe653`
+  - `rune-icons.webp` · 508632 bytes · `c2b3d74bde06297982895840bb21865311d30833264968b4e48f26a3821e0ba8`
+  - `rune-icons.json` · 11424 bytes · `ec40a76e45bac7126dfdd53d17a56095a5d1ce571b1e185353166d50ac95f390`
+  - `rune-icons-flat.jpg` · 45374 bytes · `63d8e89eb150672e3ed4e281213f1a4709a581134ab40a4e43588ac710c2655c`
+  - `rune-icons-flat.json` · 793 bytes · `5438fb60627f3ec21ec76b6892ae96a8b5a450d6d7cdab50ed30cad3ce6003d9`
+  - the other 14 unchanged from v11.3.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Data:** written on live right before publishing (Activity log): `regAssumed` on weeks 2026-11-02, 11-09, 11-16,
+  12-01, 12-08; `joinedWeek` for 6 players, `leftAfter` for 3.
+- **Archive:** GitHub `main`, release branch `release/v12.0.0`.
+
+### v11.3.0 — 2026-12-17
 - **Type:** minor (page improvements to the rosters and Expedition). Branches: `feature/roster-gear-dps`,
   `feature/exp-roster-columns`, `feature/roster-columns-order`, `feature/exp-subtab-tiles`, `feature/roster-notes` →
   `staging` → `release/v11.3.0` → `main`. Tried on staging by Daby throughout.

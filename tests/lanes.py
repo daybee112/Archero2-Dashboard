@@ -15,6 +15,7 @@ async def main():
             ctx = await b.new_context(viewport={"width": vw[0], "height": vw[1]}); await ctx.add_init_script(open(_os.path.join(HERE, "mock.js")).read() + ";Date.now = () => Date.parse('2026-11-22T06:45:00Z');")
             pg = await ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e)))
             await pg.goto("http://127.0.0.1:8775/index.html"); await pg.wait_for_timeout(1500)
+            await pg.click("#tab-roster"); await pg.wait_for_timeout(300)   # opens on Expedition since v12.0.0
             # single sort then remove
             await pg.click("#roster-table thead th:nth-child(7)"); await pg.wait_for_timeout(150)
             t = await pg.inner_text("#roster-sort")
