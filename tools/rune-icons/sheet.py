@@ -7,7 +7,7 @@ for s in S_:
     if s.get('grp')==23: s['name']='Swordstrike Aerie'
     if s.get('grp')==24: s['name']="Sprite's Awe"   # the reader's references showed this one is Sprite's Awe, not Potion Spring
 bd=json.load(open('/home/claude/archero2-dashboard/app/build-data.json'))
-Q=['Rare','Epic','Epic+1','Epic+2','Legendary','Legendary+1','Legendary+2','Legendary+3']
+Q=['Rare','Epic','Epic+1','Epic+2','Legendary','Legendary+1','Legendary+2','Legendary+3','Mythic']
 TYPES=['ability','enhancement','blessing','etched']
 FAM=['Sprite','Sword Strike','Meteor','Plant','Circle','Main Weapon','Elemental',None]
 def unlock(c):   # popup lock icon sits top-right: the tile is mirror-symmetric there, so copy the top-left corner over it
@@ -69,9 +69,9 @@ for t in TYPES:
     rows.append(('head',t))
     L=sorted(bd['runes'][t], key=lambda x:(FAM.index(x.get('family')), x['name']))
     for x in L: rows.append(('rune',t,x['name'],x.get('family')))
-H=sum(30 if r[0]=='head' else CS+10 for r in rows)+40; W=LW+CS*8+10
+H=sum(30 if r[0]=='head' else CS+10 for r in rows)+40; W=LW+CS*9+10
 img=Image.new('RGB',(W,H),(246,246,246)); dr=ImageDraw.Draw(img)
-for j,q in enumerate(['Rare','Epic','Epic+1','Epic+2','Leg','Leg+1','Leg+2','Leg+3']): dr.text((LW+j*CS+8,12),q,fill=(0,0,0),font=F)
+for j,q in enumerate(['Rare','Epic','Epic+1','Epic+2','Leg','Leg+1','Leg+2','Leg+3','Mythic']): dr.text((LW+j*CS+8,12),q,fill=(0,0,0),font=F)
 y=36; num=0; numbering={}
 guess={(s['type'],s['name']) for s in S_ if s.get('guess')}
 for r in rows:

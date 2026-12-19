@@ -18,7 +18,30 @@ POP=[('p1','enhancement','Epic','Vine Bind',1),('p2','enhancement','Epic+1','Vin
      ('q4','ability','Rare','Healing Sprite',1),('q5','ability','Rare','Melee Sprite',1),('q6','blessing','Legendary+3','Guardian',0),
      ('q7','etched','Legendary+1','Echo Scythe',0),('q8','etched','Epic','Echo Scythe',0),('q9','etched','Epic+2','Orbital Orb',0),
      ('q10','ability','Legendary+1','Sword of Time',1),('q11','ability','Legendary+1','Strike Potion',1),
-     ('q12','enhancement','Legendary+2','Sprite Link',1),('q13','enhancement','Legendary+3','Sprite Multishot',1),('q14','etched','Epic',"Sprite's Awe",1),('q15','etched','Legendary+1',"Sprite's Awe",1)]
+     ('q12','enhancement','Legendary+2','Sprite Link',1),('q13','enhancement','Legendary+3','Sprite Multishot',1),('q14','etched','Epic',"Sprite's Awe",1),('q15','etched','Legendary+1',"Sprite's Awe",1),
+     ('q16','enhancement','Mythic',"Sharp Arrow",0),
+     ('q17','ability','Mythic',"Arrow Rain",0),
+     ('q18','enhancement','Mythic',"Flamenox Seal",0),
+     ('q19','ability','Mythic',"Arrow Rain",0),
+     ('q20','enhancement','Mythic',"Frostshock Seal",0),
+     ('q21','ability','Mythic',"Flamenox Touch",0),
+     ('q22','ability','Mythic',"Frostshock Touch",0),
+     ('q23','enhancement','Mythic',"Dragonflight Sword",0),
+     ('q24','enhancement','Mythic',"Ricochet Strike",0),
+     ('q25','ability','Mythic',"Sword of Time",0),
+     ('q26','enhancement','Mythic',"Sprite Multishot",0),
+     ('q27','enhancement','Mythic',"Sprite Link",0),
+     ('q28','enhancement','Mythic',"Spin SPD Up",0),
+     ('q29','enhancement','Mythic',"Sawblade Circle",0),
+     ('q30','ability','Mythic',"Ring of Agony",0),
+     ('q31','ability','Mythic',"Circle",0),
+     ('q32','ability','Mythic',"Healing Sprite",0),
+     ('q33','ability','Mythic',"Melee Sprite",0),
+     ('q34','ability','Mythic',"Star of Time",0),
+     ('q35','ability','Mythic',"Star of Fury",0),
+     ('q36','enhancement','Mythic',"Potion Magnet",0),
+     ('q37','enhancement','Mythic',"Giant Meteor",0),
+     ('q38','etched','Legendary+1','Echo Scythe',0),('q39','etched','Legendary','Potion Spring',0),('q40','etched','Legendary','Potion Spring',0)]
 for f,t,q,n,lk in POP: S_.append(dict(src=f,type=t,q=q,name=n,crop=popup_canon(img(f)),lock=bool(lk),popup=True))
 def gvec(c):
     g=c[42:168,52:170].astype(float); mx=g.max(2); mn=g.min(2)
