@@ -115,7 +115,7 @@ table.signgrid td:first-child { position: sticky; left: 0; z-index: 2; backgroun
 table.signgrid thead th:first-child { z-index: 4; box-shadow: inset -1px 0 0 var(--line); padding-right: 6px; }
 table.signgrid th:nth-child(3), table.signgrid td:nth-child(3) { border-right: 1px solid var(--line); }
 table.signgrid th:nth-child(2), table.signgrid td:nth-child(2) { padding-left: 6px; }
-/* Week by week: one color scale for every week (per Daby, from Tavern's report): 20K and under red, ~60K amber, 120K+ green */
+/* DPS by week: one color scale for every week (per Daby, from Tavern's report): 20K and under red, ~60K amber, 120K+ green */
 table.heatgrid td.hc { text-align: center; font-variant-numeric: tabular-nums; font-size: .8rem; }
 table.heatgrid td.hc.nc { color: var(--muted); }
 table.heatgrid th:nth-child(3), table.heatgrid td:nth-child(3) { border-right: 1px solid var(--line); }
@@ -796,7 +796,7 @@ body.env-staging .envbar { display: block; }
       <button type="button" data-rep="recap" aria-pressed="true"><span class="ic" aria-hidden="true">📰</span><span>Weekly recap</span></button>
       <button type="button" data-rep="card" aria-pressed="false"><span class="ic" aria-hidden="true">🪪</span><span>Player cards</span></button>
       <button type="button" data-rep="trends" aria-pressed="false"><span class="ic" aria-hidden="true">📈</span><span>Trends</span></button>
-      <button type="button" data-rep="heat" aria-pressed="false"><span class="ic" aria-hidden="true">🟩</span><span>Week by week</span></button>
+      <button type="button" data-rep="heat" aria-pressed="false"><span class="ic" aria-hidden="true">🟩</span><span>DPS by week</span></button>
       <button type="button" data-rep="signups" aria-pressed="false" hidden><span class="ic" aria-hidden="true">📝</span><span>Sign-ups</span></button>
       <button type="button" data-rep="presets" aria-pressed="false" hidden><span class="ic" aria-hidden="true">🧩</span><span>Presets</span></button>
     </div>
@@ -2976,7 +2976,7 @@ body.env-staging .envbar { display: block; }
   }
 
   // ----- sign-ups (officers only): one row per player, one column per week (per Daby's mockup, 2026-12-18) -----
-  // ----- Week by week (v12.1, per Daby): each player's DPS for each week on one fixed color scale, so a number is the
+  // ----- DPS by week (v12.1, per Daby): each player's DPS for each week on one fixed color scale, so a number is the
   // same color every week and a player's trajectory shows at a glance. Same counting rules as the DPS averages.
   let repHeatSeason = null;
   const HEAT = { lo: 20000, mid: 60000, hi: 120000 };
@@ -3001,7 +3001,7 @@ body.env-staging .envbar { display: block; }
     }).filter(Boolean).sort((a, z) => z.avg - a.avg);
   }
   function renderHeatmap(box) {
-    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Week by week" }), el("span", { class: "small muted", text: "DPS per week · live" })));
+    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "DPS by week" }), el("span", { class: "small muted", text: "live" })));
     const seasons = seasonIds();
     if (!seasons.length) { box.append(el("p", { class: "small muted", text: "No weeks yet." })); return; }
     if (repHeatSeason !== "all" && !seasons.includes(repHeatSeason)) repHeatSeason = seasons[0];
@@ -3014,13 +3014,13 @@ body.env-staging .envbar { display: block; }
     const rows = heatRows(cols), k = (v) => fmtRate(v).replace("/s", "");
     const cellTitle = (r, w, c) => !c ? `${wkDate(w.id)}: not deployed` : c.v == null ? `${wkDate(w.id)}: played ${c.played} round${c.played === 1 ? "" : "s"}, no results recorded that count toward DPS (missing or partial stats, or left out)`
       : `${wkDate(w.id)}: ${fmtRate(c.v)} average over ${c.n} counted round${c.n === 1 ? "" : "s"}`;
-    const spec = () => ({ title: `Week by week · ${scopeTxt}`, subtitle: "Average DPS per week · same color scale every week", w: Math.max(640, 330 + cols.length * 64),
+    const spec = () => ({ title: `DPS by week · ${scopeTxt}`, subtitle: "Average DPS per week · same color scale every week", w: Math.max(640, 330 + cols.length * 64),
       sections: [{ table: { columns: [{ label: "Player", w: 1.6 }, { label: "Avg" }, { label: "Trend" }, ...cols.map(w => ({ label: wkDate(w.id) }))],
         rows: rows.map(r => [r.m.ign, k(r.avg), r.trend ? r.trend.sym : "", ...r.cells.map(c => !c ? "" : c.v == null ? { text: "–", color: "muted" } : { text: k(c.v), color: c.v >= HEAT.hi ? "good" : c.v <= HEAT.lo ? "bad" : null })]) } },
         { text: "DPS = damage ÷ seconds survived, averaged over the week's counted rounds. Blank = not deployed · – = played, no results recorded. Trend = last two weeks vs the weeks before (▲ up 10%+, ▼ down 10%+)." }] });
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
-    xlsxBtn.addEventListener("click", () => saveFile(`archacademy-week-by-week-${allT ? "all-time" : "season-" + repHeatSeason}.xlsx`, makeXlsx([
-      { name: "Week by week", rows: [["Player", "Average DPS", "Counted rounds", "Trend", ...cols.map(w => wkDate(w.id))],
+    xlsxBtn.addEventListener("click", () => saveFile(`archacademy-dps-by-week-${allT ? "all-time" : "season-" + repHeatSeason}.xlsx`, makeXlsx([
+      { name: "DPS by week", rows: [["Player", "Average DPS", "Counted rounds", "Trend", ...cols.map(w => wkDate(w.id))],
         ...rows.map(r => [r.m.ign, Math.round(r.avg), r.n, r.trend ? `${r.trend.ch >= 0 ? "+" : ""}${Math.round(r.trend.ch * 100)}%` : "", ...r.cells.map(c => !c ? "" : c.v == null ? "no results recorded" : Math.round(c.v))])] }]), xlsxBtn));
     const tb = el("tbody");
     for (const r of rows) tb.append(el("tr", {}, el("td", {}, el("b", { text: r.m.ign })),
