@@ -2533,11 +2533,15 @@ body.env-staging .envbar { display: block; }
   }
   // short option text so every week fits on one line in the phone's picker: "Dec 15 · S5 week 11"
   function recapOptLabel(x) { const sn = seasonOf(x.id); return `${x.label.replace(/^Week of /, "")} · ${sn.season ? `S${sn.season} week ${sn.week}` : seasonLabel(x.id)}`; }
-  function renderRecap(box) {
+  // emb: { w, md } when the recap is drawn on the Expedition tab's Results section (same layout, per Daby): no week
+  // picker, no takeaway editing or rebuild there (those stay in Reports), and the Discord text keeps a Copy text button
+  function renderRecap(box, emb) {
     const weeks = recapWeeks();
-    if (!weeks.length) { box.append(el("h2", { text: "Weekly recap" }), el("p", { class: "small muted", text: "No weeks yet." })); return; }
-    if (!repWeek || !weeks.some(w => w.id === repWeek)) repWeek = (weeks.find(w => weekIsFinal(w) && hasResults(w)) || weeks.find(hasResults) || weeks[0]).id;
-    const w = weeks.find(x => x.id === repWeek);
+    if (!emb && !weeks.length) { box.append(el("h2", { text: "Weekly recap" }), el("p", { class: "small muted", text: "No weeks yet." })); return; }
+    if (!emb && (!repWeek || !weeks.some(w => w.id === repWeek))) repWeek = (weeks.find(w => weekIsFinal(w) && hasResults(w)) || weeks.find(hasResults) || weeks[0]).id;
+    const w = emb ? emb.w : weeks.find(x => x.id === repWeek);
+    if (emb && !hasResults(w)) return false;
+    const ID = (k) => (emb ? "exp-" : "rep-") + k;
     const pick = el("select", { id: "rep-week", "aria-label": "Week" }, ...weeks.map(x => el("option", { value: x.id, text: recapOptLabel(x) })));
     pick.value = w.id; pick.addEventListener("change", () => { repWeek = pick.value; repEdit = false; repRebuildArmed = false; renderReports(); });
     if (!hasResults(w)) {
@@ -2553,7 +2557,7 @@ body.env-staging .envbar { display: block; }
     const ord = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
     const stat = (k, v, sub) => el("div", { class: "kpi" }, el("span", { class: "small muted", text: k }), el("b", { text: v }), el("span", { class: "small muted", text: sub || "" }));
     const dDelta = R.avgDps != null && R.prevAvg ? R.avgDps / R.prevAvg - 1 : null;
-    const kpis = el("div", { class: "kpis", id: "rep-kpis" },
+    const kpis = el("div", { class: "kpis", id: ID("kpis") },
       stat("Record", `${R.wins}–${R.losses} rounds`, `${R.lanesWon} of ${R.played * 3} lanes won${R.place ? ` · ${ord(R.place)} place` : ""}`),
       stat("Guild Avg DPS", fmtRate(R.avgDps), dDelta == null ? "" : `${dDelta >= 0 ? "▲" : "▼"} ${Math.round(Math.abs(dDelta) * 100)}% vs ${R.prevLabel.replace("Week of ", "")}`),
       stat("Survivability", R.surv.n ? `${pctTxt(R.surv.avg)} of fight` : "—", R.surv.n ? `avg time alive · ${R.surv.end} of ${R.surv.n} lasted to the end` : "no survival times saved"),
@@ -2563,15 +2567,15 @@ body.env-staging .envbar { display: block; }
     const resTxt = (r) => r.result === "W" ? el("span", { class: "good", text: `Won ${r.score.replace("-", "–")}` }) : r.result === "L" ? el("span", { class: "err", text: `Lost ${r.score.replace("-", "–")}` }) : "—";
     const laneDots = (r) => el("span", { class: "small" }, ...LANES.map((l, i) => el("span", { class: r.lanes[i] === "won" ? "good" : r.lanes[i] === "lost" ? "err" : "muted", text: (i ? " " : "") + "●" + LANE_LABEL[l][0] })));
     const PLACE = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
-    const standBox = R.standings.length ? el("div", { class: "standings", id: "rep-standings" }, ...R.standings.map((g, i) => el("div", { class: `stand p${i + 1}${g.guild === "ArchAcademy" ? " us" : ""}` },
+    const standBox = R.standings.length ? el("div", { class: "standings", id: ID("standings") }, ...R.standings.map((g, i) => el("div", { class: `stand p${i + 1}${g.guild === "ArchAcademy" ? " us" : ""}` },
       el("div", { class: "splace", text: PLACE[i] || (i + 1) + "th" }),
       el("div", { class: "sbody" }, el("div", { class: "sname", text: g.guild }),
         el("div", { class: "sstats" }, el("span", {}, el("b", { text: String(g.pts) }), " points"), el("span", {}, el("b", { text: String(g.flags) }), " flags"), g.dmg != null ? el("span", {}, el("b", { text: g.dmg.toFixed(2) + "M" }), " total damage") : null))))) : null;
     const anchors = topAnchors(allMembers());
     const anc = (ign) => { const m = allMembers().find(x => x.ign === ign); return (m && anchors.includes(m.id) ? "⚓ " : "") + ign; };
     // takeaways: shown as bullets; officers edit the text
-    const tkBox = el("div", { id: "rep-takeaways" });
-    if (repEdit && isEditor) {
+    const tkBox = el("div", { id: ID("takeaways") });
+    if (repEdit && isEditor && !emb) {
       const ta = el("textarea", { rows: 9, style: "width:100%", "aria-label": "Takeaways" }); ta.value = tk;
       const save = el("button", { type: "button", class: "btn", text: "Save takeaways" }), cancel = el("button", { type: "button", class: "btn ghost", text: "Cancel" });
       save.addEventListener("click", async () => { save.disabled = true; try { await saveRecap(w, ta.value.trim(), "takeaways edited"); repEdit = false; renderReports(); } catch { save.disabled = false; save.textContent = "Couldn't save"; } });
@@ -2598,7 +2602,13 @@ body.env-staging .envbar { display: block; }
     printBtn.addEventListener("click", () => { document.documentElement.classList.add("print-report"); const off = () => { document.documentElement.classList.remove("print-report"); window.removeEventListener("afterprint", off); }; window.addEventListener("afterprint", off); try { window.print(); } catch { off(); } setTimeout(off, 60000); });
     const btns = el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn, printBtn);
     let edBtn = null;
-    if (isEditor) {
+    if (emb) {
+      const copyBtn = el("button", { type: "button", class: "btn ghost", id: "exp-copytext", text: "Copy text", title: "Copies the week's results with Discord formatting" });
+      copyBtn.addEventListener("click", async () => { try { await navigator.clipboard.writeText(emb.md); copyBtn.textContent = "Copied ✓"; } catch { copyBtn.textContent = "Couldn't copy"; } setTimeout(() => { copyBtn.textContent = "Copy text"; }, 1800); });
+      btns.replaceChildren(imgBtn("Copy as image", spec), copyBtn, xlsxBtn);
+      if (isEditor) { edBtn = el("button", { type: "button", class: "btn ghost", id: "exp-edit-tk", text: "Edit in Reports" });
+        edBtn.addEventListener("click", () => { repSub = "recap"; repWeek = w.id; repEdit = true; goTo("reports"); }); }
+    } else if (isEditor) {
       const ed = el("button", { type: "button", class: "btn ghost", text: repEdit ? "Editing takeaways…" : "Edit takeaways" }); ed.disabled = repEdit;
       ed.addEventListener("click", () => { repEdit = true; renderReports(); });
       const rb = el("button", { type: "button", class: "btn ghost", id: "rep-rebuild", text: repRebuildArmed ? "Tap again: replaces the edited takeaways" : snap ? "Rebuild" : "Save now" });
@@ -2608,10 +2618,11 @@ body.env-staging .envbar { display: block; }
       });
       btns.append(rb); edBtn = ed;
     }
-    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Weekly recap" }), el("span", { class: "small muted", text: when })),
+    box.append(...(emb ? [el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h3", { style: "margin:0", text: R.final ? "Final results" : "Week so far" }), el("span", { class: "small muted", text: when }))]
+        : [el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Weekly recap" }), el("span", { class: "small muted", text: when })),
       el("div", { class: "field noprint", style: "max-width:420px" }, el("label", { for: "rep-week", text: "Week" }), pick),
-      el("div", { class: "printonly small muted", text: `${w.label} · ${seasonLabel(w.id)}` }),
-      ...(weekIsFinal(w) ? [] : [el("p", { class: "small partial", id: "rep-partial" }, el("b", { text: `Partial results: ${R.played} of 3 rounds in.` }), " This week is still in progress, so the numbers below change as the rest come in.")]),
+      el("div", { class: "printonly small muted", text: `${w.label} · ${seasonLabel(w.id)}` })]),
+      ...(weekIsFinal(w) ? [] : [el("p", { class: "small partial", id: ID("partial") }, el("b", { text: `Partial results: ${R.played} of 3 rounds in.` }), " This week is still in progress, so the numbers below change as the rest come in.")]),
       btns,
       ...(standBox ? [el("h3", { text: R.final ? "Final ranking" : "Ranking so far" }), standBox] : []),
       kpis,
@@ -5778,7 +5789,7 @@ body.env-staging .envbar { display: block; }
   // expedition-seed.json is the one-time copy source and the fallback. Older notes: expedition/<week id> replaces a seed week,
   // opponents/<id> replaces a seed opponent. Everyone can view; officers edit.
   let EXP = { weeks: [], opponents: {}, observations: [], findings: [], mechanics: {} };
-  let expDb = {}, oppDb = {}, expWeekId = null, expRoundN = null, expRoundPicked = false, expSub = "rounds", expEditing = null, expPlayer = null, expSuggest = null;
+  let expDb = {}, oppDb = {}, expWeekId = null, expWeekPicked = false, expRoundN = null, expRoundPicked = false, expSub = "rounds", expEditing = null, expPlayer = null, expSuggest = null;
   let expBack = null;   // where a player page was opened from: { sub } (an Expedition view) or { tab } (another tab), plus scroll position
   const openPlayer = (ign, from) => { expBack = { ...from, y: window.scrollY }; expSub = "players"; expPlayer = ign; };
   const LANES = ["left", "middle", "right"];
@@ -5918,7 +5929,9 @@ body.env-staging .envbar { display: block; }
   function renderExpedition() {
     if (!D || !EXP.weeks) return;
     const weeks = allWeeks();
-    if (!expWeekId || !weekById(expWeekId)) expWeekId = weeks[0] && weeks[0].id;
+    // until someone picks a week, keep showing the newest one: weeks arrive from the database a few at a time at load,
+    // so the first draw can see only older weeks (it stuck on Nov 24 once the dashboard opened on this tab)
+    if (!expWeekPicked || !expWeekId || !weekById(expWeekId)) expWeekId = weeks[0] && weeks[0].id;
     const sel = $("exp-week"); sel.replaceChildren(...weeks.map(w => el("option", { value: w.id, text: w.label + (weekIsFinal(w) ? "" : " (in progress)") }))); sel.value = expWeekId || "";
     $("exp-new-week").hidden = !isEditor;
     { const cw = weekById(expWeekId); $("exp-del-week").hidden = !(isEditor && cw && weekDeletable(cw)); if ($("exp-del-week").hidden) $("exp-del-week-box").hidden = true; }
@@ -6162,7 +6175,7 @@ body.env-staging .envbar { display: block; }
     box.append(el("div", { class: "small muted", text: "Round data is kept by Claude from the screenshots Daby shares. Spot something wrong? Tell Daby." }));
     return box;
   }
-  $("exp-week").addEventListener("change", (e) => { expWeekId = e.target.value; expRoundN = null; expRoundPicked = false; expEditing = null; expSuggest = null; renderExpedition(); });
+  $("exp-week").addEventListener("change", (e) => { expWeekId = e.target.value; expWeekPicked = true; expRoundN = null; expRoundPicked = false; expEditing = null; expSuggest = null; renderExpedition(); });
   for (const b of $("exp-sub").querySelectorAll("button")) b.addEventListener("click", () => { expSub = b.dataset.sub; expPlayer = null; renderExpedition(); });
 
   // ----- rounds -----
@@ -6297,15 +6310,11 @@ body.env-staging .envbar { display: block; }
       const wn = notesSection(w, { n: "week" }); if (wn) card.append(wn);
       return card;
     }
-    const md = weekResultsMd(w, s);
-    const copyBtn = el("button", { type: "button", class: "btn ghost imgbtn", text: "Copy text", title: "Copies the week's results with Discord formatting", onclick: async () => {
-      try { await navigator.clipboard.writeText(md); copyBtn.textContent = "Copied ✓"; } catch { copyBtn.textContent = "Couldn't copy"; }
-      setTimeout(() => { copyBtn.textContent = "Copy text"; }, 1800); } });
-    card.append(el("div", { class: "row", style: "justify-content:space-between" }, el("h3", { style: "margin:0", text: title }),
-      el("div", { class: "row" }, copyBtn, imgBtn("Copy as image", () => ({ title: `${w.label}: ${s.final ? "final results" : "week so far"}`, subtitle: `ArchAcademy · ${s.wins}–${s.losses}`, sections: [{ md }] })))));
-    const body = el("div", { class: "brief-body" }, mdToEl(md));
+    // same layout and styling as the weekly recap report (per Daby, v12.1); the Discord text is still one tap away
+    card.className = "stack";
     const note = weekCompleteNote(w); if (note) card.append(note);
-    card.append(body);
+    renderRecap(card, { w, md: weekResultsMd(w, s) });
+    if (s.lessons.length) card.append(el("h3", { text: "What we learned this week" }), el("ul", { class: "tips" }, ...s.lessons.map(l => el("li", { class: "small" }, ...l.split(/\*\*(.+?)\*\*/).map((x, i) => i % 2 ? el("b", { text: x }) : x)))));   // lessons lead with **bold**
     const cb = weekCompleteBox(w); if (cb) card.append(cb);
     const wn = notesSection(w, { n: "week" }); if (wn) card.append(wn);
     return card;
@@ -7224,7 +7233,7 @@ body.env-staging .envbar { display: block; }
           rec.weeks = [...new Set([...(rec.weeks || []), id])]; if (o.power != null) rec.power = o.power;
           await saveOpponent(rec, cur ? `${o.name}: added to ${w.label}` : `new guild ${o.name} (${w.label})`);
         }
-        expWeekId = id; expRoundN = null; expRoundPicked = false; b.hidden = true; b.replaceChildren(); renderExpedition();
+        expWeekId = id; expWeekPicked = true; expRoundN = null; expRoundPicked = false; b.hidden = true; b.replaceChildren(); renderExpedition();
       } catch { msg.className = "small err"; msg.textContent = "Couldn't create. Only officers can do this."; create.disabled = false; }
     });
     b.append(el("datalist", { id: "exp-opp-list2" }, ...known().map(n => el("option", { value: n }))),
@@ -7272,7 +7281,7 @@ body.env-staging .envbar { display: block; }
     }
     delete expHead[id]; delete expRounds[id]; rebuildExpDb();
     logEvent("expedition", `deleted ${w.label} (empty)` + (gone.length ? `; removed guilds added only for it: ${gone.join(", ")}` : ""), { changes: [`week ${id}: deleted`] });
-    expWeekId = allWeeks()[0]?.id || null; expRoundN = null; expRoundPicked = false; renderExpedition();
+    expWeekId = allWeeks()[0]?.id || null; expWeekPicked = false; expRoundN = null; expRoundPicked = false; renderExpedition();
   }
   // ----- Uploads: everything a week needs, with a status and the right reader for each -----
   // The profile-video reader is the same panel as on the Roster; opening it from here moves it into this tab and
