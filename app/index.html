@@ -6043,13 +6043,20 @@ body.env-staging .envbar { display: block; }
   }
   function oppPlayerInfo(oppName, name) {
     const o = allOpponents()[oppName], c = oppCanon(o, name), same = (x) => oppCanon(o, x) === c;   // merged names count as one player
-    const scan = o && (o.scans || []).length ? o.scans[o.scans.length - 1].players.find(p => same(p.name)) : null;
+    // their profile from EVERY upload, newest value per field (as the Opponents tab does), plus hand-entered notes.
+    // It used to read only the newest upload, so a roster uploaded in parts (繁華客棧: 4 uploads of 7) lost gear and
+    // artifacts for everyone but the last 7, and the lane cards said "gear unknown" (Daby 12/19)
+    let scan = null; const at = {};
+    const put = (src, t) => { for (const k of OPP_PROF) if (src[k] != null && src[k] !== "" && !(at[k] > t)) { (scan ||= { name: c })[k] = src[k]; at[k] = t; } };
+    if (o) { for (const sc of (o.scans || [])) { const t = Date.parse((sc.date || "") + "T12:00:00Z") || 0; for (const sp of (sc.players || [])) if (same(sp.name)) put(sp, t); }
+      for (const [nm, pr] of Object.entries(o.profiles || {})) if (same(nm)) put(pr, pr.at || 0); }
     const seen = [];   // matches left out of DPS averages don't count
     for (const w of allWeeks()) for (const r of (w.rounds || [])) if (r.opponent === oppName && !r.theirNoDps) for (const s of (r.theirStats || [])) if (same(s.name) && s.dps) seen.push(s.dps);
     for (const ob of EXP.observations) if (ob.guild === oppName && !ob.noDps) for (const s of (ob.stats || [])) if (same(s.name) && s.dps) seen.push(s.dps);
     return { scan, dps: seen.length ? seen.reduce((a, x) => a + x, 0) / seen.length : null, seen: seen.length };
   }
-  const gearOf = (scan) => { const g = (scan?.gear || "").split(" ")[0]; return ["Dragoon", "Oracle", "Griffin", "Mixed", "Other"].includes(g) ? g : null; };
+  // "Oracle, all Chaotic" -> Oracle (splitting on spaces kept the comma, so it never matched; Daby 12/19)
+  const gearOf = (scan) => { const g = (scan?.gear || "").split(/[\s,]+/)[0]; return ["Dragoon", "Oracle", "Griffin", "Mixed", "Other"].includes(g) ? g : null; };
   function theirLaneStats(oppName, names) {
     let anchor = null, power = 0, dps = 0, est = 0, sg = 0, gear = {};
     for (const n of names) {
@@ -7562,7 +7569,7 @@ body.env-staging .envbar { display: block; }
       };
       const ru = r.uploads && r.uploads.results, resK = (r.stats || []).length ? (r.partialStats ? "part" : "saved") : r.result ? "part" : "todo";
       sections.push(el("h3", { style: "margin:12px 0 0", text: `Round ${r.n}${name ? " · vs " + name : ""}${day ? " · " + day : ""}` }),
-        name ? item(`${name} roster and profiles`, `Profile video, saved as this week's ${name} scan` + (scans.length ? ` · ${scans[scans.length - 1].players.length} players on ${scans[scans.length - 1].date}` : ""), scans.length ? "saved" : "todo", null,
+        name ? item(`${name} roster and profiles`, `Profile video, saved as this week's ${name} scan` + (scans.length ? ` · ${new Set(scans.flatMap(sc => (sc.players || []).map(p => oppCanon(o, p.name)))).size} players` + (scans.length > 1 ? ` from ${scans.length} uploads` : ` on ${scans[0].date}`) : ""), scans.length ? "saved" : "todo", null,
                btn(scans.length ? "Upload again" : "Upload video", !!scans.length, () => { vidCtx = ctx; openVidFor(name); }))
              : item("Opponent roster and profiles", "Set this round's opponent first (New week or Rounds)", "todo"),
         ours("ours", "Our roster and profiles", "Profile video of our members: power, artifacts, gear, runes, mystling. Saved as each player's main build and inventory.", "__us"),
