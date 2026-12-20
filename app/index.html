@@ -2946,10 +2946,16 @@ body.env-staging .envbar { display: block; }
     const noDpsWeeks = played.filter(x => x.R.avgDps == null);
     // top 10 damage dealers: average DPS over counted rounds, at least 3 (per Daby)
     const per = act.map(m => { const r = playerRounds(m.ign).filter(inScope), c = r.filter(x => x.counts), pc = r.filter(x => x.pct != null), tk = r.filter(x => x.taken && x.t);
-      return { m, n: c.length, avg: meanOf(c.map(x => x.dps)), alive: meanOf(pc.map(x => x.pct)), nt: tk.length, takenR: meanOf(tk.map(x => x.taken)), takenPs: meanOf(tk.map(x => x.taken / x.t)), aliveT: meanOf(tk.filter(x => x.pct != null).map(x => x.pct)) }; });
+      return { m, n: c.length, avg: meanOf(c.map(x => x.dps)), alive: meanOf(pc.map(x => x.pct)), nt: tk.length, takenR: meanOf(tk.map(x => x.taken)), takenPs: meanOf(tk.map(x => x.taken / x.t)), aliveT: meanOf(tk.filter(x => x.pct != null).map(x => x.pct)),
+        healPs: meanOf(r.filter(x => x.heal != null && x.t).map(x => x.heal / x.t)),
+        // time alive vs lane-mates, same as the player card: their total ÷ lane-mates' total over the same battles
+        ...(() => { const q = r.filter(x => x.laneAlive), lane = q.reduce((a, x) => a + x.laneAlive, 0); return { longer: lane ? q.reduce((a, x) => a + x.pct, 0) / lane - 1 : null, nb: q.length }; })() }; });
     const top = per.filter(p => p.n >= 3).sort((a, z) => z.avg - a.avg).slice(0, 10);
-    // top 10 tanks: the most damage soaked per round (rounds with damage taken recorded, at least 3), with how long they stayed alive
-    const tanks = per.filter(p => p.nt >= 3).sort((a, z) => z.takenR - a.takenR).slice(0, 10);
+    // top 10 tanks (changed 12/19 per Daby, after the durability check): ranked by how much longer they stay alive than their
+    // lane-mates (3+ battles), the steadiest toughness number we have (0.60 vs 0.20 for damage taken per round, which mostly
+    // depends on the opponent). Damage taken and healing are shown for context only.
+    const tanks = per.filter(p => p.nb >= 3 && p.longer != null).sort((a, z) => z.longer - a.longer).slice(0, 10);
+    const lmTxt = (v) => { const k = Math.round(v * 100); return k > 0 ? `${k}% longer` : k < 0 ? `${-k}% shorter` : "same"; };
     const dpsFL = (() => { const v = played.filter(x => x.R.avgDps != null); return v.length >= 2 ? v[v.length - 1].R.avgDps / v[0].R.avgDps - 1 : null; })();
     const kpis = el("div", { class: "kpis", id: "rep-trend-kpis" },
       stat2("Record", played.length ? `${wins}–${losses} rounds` : "—", ln ? `${lw} of ${ln} lanes won · ${played.length} week${played.length === 1 ? "" : "s"}` : ""),
@@ -2968,14 +2974,14 @@ body.env-staging .envbar { display: block; }
           rows: W.map(x => [`${wkDate(x.w.id)} (${wkTag(x)})`, x.R ? `${x.R.wins}–${x.R.losses}` : "—", x.R ? `${x.R.lanesWon}/${x.R.played * 3}` : "—", x.R && x.R.place ? ord(x.R.place) : "—", x.R && x.R.avgDps != null ? fmtK(x.R.avgDps) : "—", x.R ? pctOr(x.R.surv.avg) : "—", regTxt(x)]) } },
         top.length ? { heading: "Top 10 damage dealers (avg DPS, 3+ rounds)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "Avg DPS", align: "right" }, { label: "Rounds", align: "right" }, { label: "Alive", align: "right" }],
           rows: top.map((p, i) => [String(i + 1), p.m.ign, fmtRate(p.avg), String(p.n), pctOr(p.alive)]) } } : null,
-        tanks.length ? { heading: "Top 10 tanks (damage taken per round, 3+ rounds)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "Taken / round", align: "right" }, { label: "Taken / s", align: "right" }, { label: "Alive", align: "right" }],
-          rows: tanks.map((p, i) => [String(i + 1), p.m.ign, fmtBig(p.takenR), fmtK(p.takenPs), pctOr(p.aliveT)]) } } : null].filter(Boolean) });
+        tanks.length ? { heading: "Top 10 tanks (time alive vs lane-mates, 3+ battles)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "vs lane-mates", align: "right" }, { label: "Battles", align: "right" }, { label: "Taken / round", align: "right" }, { label: "Heal / s", align: "right" }],
+          rows: tanks.map((p, i) => [String(i + 1), p.m.ign, lmTxt(p.longer), String(p.nb), p.takenR != null ? fmtBig(p.takenR) : "—", p.healPs != null ? fmtK(p.healPs) : "—"]) } } : null].filter(Boolean) });
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-${allT ? "all-time" : "season-" + repSeason}-trends.xlsx`, makeXlsx([
       { name: "Weeks", rows: [["Week of", "Season", "Season week", "Wins", "Losses", "Lanes won", "Lanes played", "Rank in group", "Final", "Guild avg DPS", "Avg time alive %", "Lasted to the end", "Registered"],
         ...W.map(x => [wkDate(x.w.id), x.season, x.sn, x.R ? x.R.wins : "", x.R ? x.R.losses : "", x.R ? x.R.lanesWon : "", x.R ? x.R.played * 3 : "", x.R && x.R.place ? x.R.place : "", x.R ? (x.R.final ? "yes" : "no") : "", x.R && x.R.avgDps != null ? Math.round(x.R.avgDps) : "", x.R && x.R.surv.avg != null ? Math.round(x.R.surv.avg) : "", x.R ? x.R.surv.end : "", x.su.full ? x.su.ids.size : ""])] },
       { name: "Top 10 damage", rows: [["Rank", "Player", "Avg DPS", "Counted rounds", "Avg time alive %"], ...top.map((p, i) => [i + 1, p.m.ign, Math.round(p.avg), p.n, p.alive != null ? Math.round(p.alive) : ""])] },
-      { name: "Top 10 tanks", rows: [["Rank", "Player", "Damage taken per round", "Damage taken per second", "Rounds with damage taken", "Avg time alive %"], ...tanks.map((p, i) => [i + 1, p.m.ign, Math.round(p.takenR), Math.round(p.takenPs), p.nt, p.aliveT != null ? Math.round(p.aliveT) : ""])] }]), xlsxBtn));
+      { name: "Top 10 tanks", rows: [["Rank", "Player", "Time alive vs lane-mates %", "Battles counted", "Damage taken per round", "Rounds with damage taken", "Healing per second"], ...tanks.map((p, i) => [i + 1, p.m.ign, Math.round(p.longer * 100), p.nb, p.takenR != null ? Math.round(p.takenR) : "", p.nt, p.healPs != null ? Math.round(p.healPs) : ""])] }]), xlsxBtn));
     box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Guild trends" }), el("span", { class: "small muted", text: allT ? "Every week on record" : `Season ${repSeason} · 12 weeks, Tue to Mon` })),
       el("div", { class: "field noprint", style: "max-width:220px" }, el("label", { for: "rep-season", text: "Season" }), pick),
       el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn));
@@ -2990,9 +2996,9 @@ body.env-staging .envbar { display: block; }
         el("thead", {}, el("tr", {}, ...[["Week"], ["Record", "Round record (… = in progress)"], ["Lanes", "Lanes won"], ["Rank", "Rank in our group of 4"], ["DPS", "Guild Avg DPS"], ["Alive", "Avg time alive"], ["Registered", "Players registered (weeks with the preset screens' lists)"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)),
       el("h3", { text: "Top 10 damage dealers (avg DPS, 3+ rounds)" }),
       rankList("rep-trend-top", top, (p) => `${fmtRate(p.avg)} · ${p.n} rounds · alive ${pctOr(p.alive)}`) || el("p", { class: "small muted", text: "No one has 3 counted rounds yet." }),
-      el("h3", { text: "Top 10 tanks (damage taken per round, 3+ rounds)" }),
-      rankList("rep-trend-tanks", tanks, (p) => `${fmtBig(p.takenR)}/round · ${fmtK(p.takenPs)}/s · alive ${pctOr(p.aliveT)}`) || el("p", { class: "small muted", text: "No one has 3 rounds with damage taken recorded yet." }),
-      el("p", { class: "small muted", text: "Seasons are 12 weeks, Tuesday to Monday. Hollow dots = week still in progress. DPS uses the same counted rounds as the Roster's averages. Tanks = most damage soaked per round, from rounds with damage taken recorded. Registered * = assumed (everyone in the guild that week except the players an officer listed), for weeks without the preset screens' lists." }));
+      el("h3", { text: "Top 10 tanks (time alive vs lane-mates, 3+ battles)" }),
+      rankList("rep-trend-tanks", tanks, (p) => [Math.round(p.longer * 100) ? `${lmTxt(p.longer)} than lane-mates` : "same as lane-mates", `${p.nb} battle${p.nb === 1 ? "" : "s"}`, p.takenR != null ? `${fmtBig(p.takenR)} taken/round` : "", p.healPs != null ? `${fmtK(p.healPs)} heal/s` : ""].filter(Boolean).join(" · ")) || el("p", { class: "small muted", text: "No one has 3 battles to compare yet." }),
+      el("p", { class: "small muted", text: "Seasons are 12 weeks, Tuesday to Monday. Hollow dots = week still in progress. DPS uses the same counted rounds as the Roster's averages. Tanks = who stays alive longest compared with the others in their lane (battles of 8+ seconds with 4+ players), the same number as on the player cards; a lost lane doesn't count against anyone. Damage taken and healing are shown for context: damage taken mostly depends on who you're fighting, so it isn't used to rank. Registered * = assumed (everyone in the guild that week except the players an officer listed), for weeks without the preset screens' lists." }));
   }
 
   // ----- sign-ups (officers only): one row per player, one column per week (per Daby's mockup, 2026-12-18) -----
