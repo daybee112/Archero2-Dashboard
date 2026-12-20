@@ -119,6 +119,7 @@ table.signgrid th:nth-child(2), table.signgrid td:nth-child(2) { padding-left: 6
 table.heatgrid td.hc { text-align: center; font-variant-numeric: tabular-nums; font-size: .8rem; }
 table.heatgrid td.hc.nc { color: var(--muted); }
 table.heatgrid th:nth-child(3), table.heatgrid td:nth-child(3) { border-right: 1px solid var(--line); }
+.kpi .prevs { color: var(--muted); display: block; margin-top: 2px; border-top: 1px dashed var(--line); padding-top: 2px; }
 table.heatgrid .prevs { display: block; white-space: nowrap; font-size: .66rem; color: var(--muted); line-height: 1.1; }
 .heatkeys { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin: 0; }
 .heatki { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }   /* each swatch stays with its label when the key wraps */
@@ -2853,7 +2854,9 @@ body.env-staging .envbar { display: block; }
     const gm = (v, f) => v == null ? "" : `guild median ${f(v)}`;
     const prevS = repScope === "season" ? seasonDps(m.ign, sn - 1) : null;   // last season's average, for reference
     const kpis = el("div", { class: "kpis", id: "rep-card-kpis" },
-      stat2("Avg DPS", fmtRate(S.avg), [S.idx != null ? `${S.idx.toFixed(1)}× their lane's median` : "", gm(G.avg, fmtRate), prevS && S.avg != null ? `Season ${sn - 1}: ${fmtRate(prevS.avg)} (${vsPrev(S.avg, prevS.avg)} now)` : ""].filter(Boolean).join(" · ") || `${S.counted} rounds counted`, "rep-card-avg"),
+      (() => { const t = stat2("Avg DPS", fmtRate(S.avg), [S.idx != null ? `${S.idx.toFixed(1)}× their lane's median` : "", gm(G.avg, fmtRate)].filter(Boolean).join(" · ") || `${S.counted} rounds counted`, "rep-card-avg");
+        if (prevS && S.avg != null) t.append(el("span", { class: "small prevs", title: `Season ${sn - 1}: ${prevS.n} counted round${prevS.n === 1 ? "" : "s"}`, text: `Season ${sn - 1}: ${fmtRate(prevS.avg)} (${vsPrev(S.avg, prevS.avg)} now)` }));   // last season, own line
+        return t; })(),
       stat2("Best round", S.best ? fmtRate(S.best.dps) : "—", S.best ? `${S.best.date} R${S.best.round} vs ${S.best.opponent}` : ""),
       stat2("Lanes won", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—", S.anchored ? `anchored ${S.anchored}` : ""),
       stat2("Time alive", pctOr(S.alive), S.endN ? `lasted to the end ${S.end} of ${S.endN}${G.alive != null ? ` · ${gm(G.alive, pctOr)}` : ""}` : ""),
