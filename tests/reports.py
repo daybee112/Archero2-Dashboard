@@ -206,6 +206,12 @@ async def main():
         tanks = await pc.eval_on_selector_all("#rep-trend-tanks .reprow", "r=>r.map(x=>x.innerText)")
         h3t = await pc.eval_on_selector_all("#rep-body h3", "h=>h.map(x=>x.textContent)")
         check("top 10 damage dealers and top 10 tanks", any(h.startswith("Top 10 damage dealers") for h in h3t) and any(h.startswith("Top 10 tanks") for h in h3t), str(h3t))
+        # tanks ranked by time alive vs lane-mates (12/19), 3+ battles, best first
+        import re as _re
+        def _lm(x):
+            m = _re.search(r"(\d+)% (longer|shorter) than lane-mates", x); return (int(m.group(1)) * (1 if m.group(2) == "longer" else -1)) if m else (0 if "same as lane-mates" in x else None)
+        lm = [_lm(x) for x in tanks]; nb = [int(_re.search(r"(\d+) battles?", x).group(1)) for x in tanks]
+        check("tanks: ranked by % longer than lane-mates, 3+ battles each", tanks and None not in lm and lm == sorted(lm, reverse=True) and min(nb) >= 3, str(tanks[:3]))
         wk = await pc.eval_on_selector_all("#rep-trend-table tbody tr td:first-child b", "b=>b.map(x=>x.innerText)")
         check("trends: weeks as 'Nov 17' dates, newest first", wk and all(not w.startswith("Week") for w in wk) and wk == sorted(wk, key=lambda x: (["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].index(x[:3]), int(x[4:])), reverse=True), str(wk))
         top = await pc.eval_on_selector_all("#rep-trend-top .reprow", "r=>r.map(x=>x.innerText)")
