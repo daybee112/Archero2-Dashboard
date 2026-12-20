@@ -134,6 +134,7 @@ table.heatgrid td.hc.nc { color: var(--muted); }
 table.heatgrid th:nth-child(3), table.heatgrid td:nth-child(3) { border-right: 1px solid var(--line); }
 .kpi .prevs { color: var(--muted); display: block; margin-top: 2px; border-top: 1px dashed var(--line); padding-top: 2px; }
 table.heatgrid .prevs { display: block; white-space: nowrap; font-size: .66rem; color: var(--muted); line-height: 1.1; }
+th.th2 span { display: block; white-space: nowrap; }
 .heatkeys { display: flex; flex-direction: column; gap: 3px; margin: 0; }
 .heatrow { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
 .heatki { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }   /* each swatch stays with its label when the key wraps */
@@ -3133,9 +3134,9 @@ body.env-staging .envbar { display: block; }
     copyNames.addEventListener("click", () => copyTo(copyNames, nm(lMiss).join(", ")));
     const spec = () => ({ title: `Registration · ${scopeTxt}`, subtitle: latest ? `${lHere.length - lMiss.length} of ${lHere.length} registered for ${latest.label}` : "", w: Math.max(640, 300 + cols.length * 70),
       sections: [latest ? { heading: `Not registered for ${wkDate(latest.id)} (${lMiss.length})`, text: nm(lMiss).join(", ") || "Everyone registered." } : null,
-        { heading: "Week by week", table: { columns: [{ label: "Player", w: 1.6 }, { label: "Weeks" }, { label: "Rounds" }, ...cols.map(w => ({ label: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") }))],
+        { heading: "Week by week", table: { columns: [{ label: "Player", w: 1.6 }, { label: "Weeks registered" }, { label: "Rounds deployed" }, ...cols.map(w => ({ label: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") }))],
           rows: rows.map(r => [r.m.ign, r.of ? `${r.yes}/${r.of}` : "—", String(r.rounds), ...r.cells.map(c => ({ text: cellTxt(c), color: c.k === "yes" ? "good" : c.k === "no" ? "bad" : "muted" }))]) } },
-        { text: "✓ registered · ✗ not registered · number = rounds played in a week with lineups only · – = not in the guild that week. Weeks marked * are assumed: everyone in the guild that week except the players an officer listed." }].filter(Boolean) });
+        { text: "✓ registered · ✗ not registered · – = not in the guild that week. Weeks marked * are assumed: everyone in the guild that week except the players an officer listed." }].filter(Boolean) });
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-registration-${allT ? "all-time" : "season-" + repSignSeason}.xlsx`, makeXlsx([
       { name: "Registration", rows: [["Player", ...cols.map(w => wkDate(w.id) + (signupsOf(w).assumed ? " (assumed)" : signupsOf(w).full ? "" : " (lineups only)")), "Weeks registered", "Rounds deployed", "Weeks missed"],
@@ -3154,10 +3155,12 @@ body.env-staging .envbar { display: block; }
     if (lsu && lsu.unknown.length) box.append(el("p", { class: "small muted", text: `Names on the registration list that don't match a player: ${lsu.unknown.join(", ")}.` }));
     box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), lMiss.length ? copyNames : null, xlsxBtn),
       el("h3", { text: "Week by week" }),
-      noteList(["✓ registered · ✗ not registered", "faded ✓ = assumed (an officer filled in a week without the lists)", "grey number = rounds played in a week with lineups only", "– = not in the guild that week"], { id: "rep-sign-legend" }),
-      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${204 + cols.length * 30}px` },
-        el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:40px" }), el("col", { style: "width:46px" }), ...cols.map(() => el("col"))),
-        el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { text: "Weeks", title: "Weeks registered, of the weeks with lists" }), el("th", { text: "Rounds", title: "Rounds deployed" }), ...cols.map(w => el("th", { class: signupsOf(w).full ? "" : "locol", title: signupsOf(w).assumed ? "Assumed: everyone in the guild that week except the players an officer listed" : signupsOf(w).full ? "From the preset screens" : "Lineups only", text: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") })))), tb)),
+      noteList(["✓ registered · ✗ not registered", "faded ✓ = assumed (an officer filled in a week without the lists)", "– = not in the guild that week"], { id: "rep-sign-legend" }),
+      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${258 + cols.length * 30}px` },
+        el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:76px" }), el("col", { style: "width:64px" }), ...cols.map(() => el("col"))),
+        // two set lines each (Daby 12/19): "Weeks / registered", "Rounds / deployed"
+        el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { class: "th2", title: "Weeks registered, of the weeks with lists" }, el("span", { text: "Weeks" }), el("span", { text: "registered" })),
+          el("th", { class: "th2", title: "Rounds deployed" }, el("span", { text: "Rounds" }), el("span", { text: "deployed" })), ...cols.map(w => el("th", { class: signupsOf(w).full ? "" : "locol", title: signupsOf(w).assumed ? "Assumed: everyone in the guild that week except the players an officer listed" : signupsOf(w).full ? "From the preset screens" : "Lineups only", text: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") })))), tb)),
       noteList(["* = assumed week.", "Registration comes from the preset screens (each lane's list plus the subs) uploaded on the Expedition tab. Anyone deployed counts as registered.",
         "Players only count from the week they joined until the week they left."], { id: "rep-sign-notes" }));
     const gw = $("rep-sign-table").parentElement; gw.addEventListener("scroll", () => syncRosterHead(), { passive: true });
