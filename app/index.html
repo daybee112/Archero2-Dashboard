@@ -5925,7 +5925,7 @@ body.env-staging .envbar { display: block; }
   // expedition-seed.json is the one-time copy source and the fallback. Older notes: expedition/<week id> replaces a seed week,
   // opponents/<id> replaces a seed opponent. Everyone can view; officers edit.
   let EXP = { weeks: [], opponents: {}, observations: [], findings: [], mechanics: {} };
-  let rtScroll = { key: null, left: 0 };   // round tab strip: where it was scrolled, so redraws don't make it jump
+  let rtScroll = { key: null, user: false, left: 0 };   // round tab strip: a viewer's swipe, kept through redraws
   let expDb = {}, oppDb = {}, expWeekId = null, expWeekPicked = false, expRoundN = null, expRoundPicked = false, expSub = "rounds", expEditing = null, expPlayer = null, expSuggest = null;
   let expBack = null;   // where a player page was opened from: { sub } (an Expedition view) or { tab } (another tab), plus scroll position
   const openPlayer = (ign, from) => { expBack = { ...from, y: window.scrollY }; expSub = "players"; expPlayer = ign; };
@@ -6490,14 +6490,19 @@ body.env-staging .envbar { display: block; }
         el("div", { class: "rcbottom" }, lanes, el("span", { class: "chip " + chip.c, text: chip.t }))));
     }
     box.append(el("div", { class: "panel stack stickybar" }, tabs));
-    // phones: keep the open round in view. The tab strip is rebuilt on every redraw (several times at load as data arrives),
-    // which reset it to the far left and then scrolled it back a frame later: the jitter Daby saw (12/19). Now the same
-    // week + round puts the strip straight back where it was, in the same draw; only a different round scrolls to it.
-    const rtKey = `${w.id}|${expRoundN}`, toSel = () => { const s = tabs.querySelector('[aria-pressed="true"]'); return s && tabs.scrollWidth > tabs.clientWidth ? s.offsetLeft - tabs.offsetLeft - 8 : 0; };
-    if (rtScroll.key === rtKey) tabs.scrollLeft = rtScroll.left;
-    else { tabs.scrollLeft = toSel(); requestAnimationFrame(() => { tabs.scrollLeft = toSel(); rtScroll = { key: rtKey, left: tabs.scrollLeft }; }); }
-    rtScroll = { key: rtKey, left: tabs.scrollLeft };
-    tabs.addEventListener("scroll", () => { rtScroll = { key: rtKey, left: tabs.scrollLeft }; }, { passive: true });
+    // phones: keep the open round in view. The strip is rebuilt on every redraw (several times at load as data arrives).
+    // Scrolling it a frame later made it jump (Daby 12/19); remembering an early position kept it on Rounds 1-2, because
+    // at load the strip can't be measured yet and that position was 0. So: every redraw lines up the open round in the
+    // same draw; if the strip can't be measured yet, it does it as soon as it can. A swipe by the viewer is kept instead.
+    const rtKey = `${w.id}|${expRoundN}`, measurable = () => tabs.clientWidth > 0 && tabs.scrollWidth > 0;
+    const toSel = () => { const s = tabs.querySelector('[aria-pressed="true"]'); return s && tabs.scrollWidth > tabs.clientWidth ? s.offsetLeft - tabs.offsetLeft - 8 : 0; };
+    const place = () => { tabs.scrollLeft = rtScroll.key === rtKey && rtScroll.user ? rtScroll.left : toSel(); };
+    if (rtScroll.key !== rtKey) rtScroll = { key: rtKey, user: false, left: 0 };
+    place();
+    if (!measurable() && window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!tabs.isConnected) return ro.disconnect(); if (measurable()) { place(); ro.disconnect(); } }); ro.observe(tabs); }
+    const swiped = () => { rtScroll = { key: rtKey, user: true, left: tabs.scrollLeft }; };
+    for (const ev of ["touchstart", "pointerdown", "wheel"]) tabs.addEventListener(ev, () => { tabs.dataset.touched = "1"; }, { passive: true });
+    tabs.addEventListener("scroll", () => { if (tabs.dataset.touched) swiped(); }, { passive: true });
     const r = rounds.find(x => x.n === expRoundN); if (!r) return;
     const panel = el("div", { class: "panel stack" }); box.append(panel);
     // header

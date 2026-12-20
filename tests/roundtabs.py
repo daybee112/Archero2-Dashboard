@@ -28,7 +28,15 @@ async def main():
         await pg.wait_for_timeout(1500)
         seq2 = await pg.evaluate("window.__rt")
         check("redraws: the strip doesn't move", len(set(seq2)) == 1 and seq2[0] == sel[1], str(sorted(set(seq2))))
+        # the real load case: first drawn while the strip can't be measured (0 wide), then it appears: must land on the open round
+        await pg.evaluate("document.getElementById('exp-rounds').style.display='none'; window.__renderExpedition(); window.__renderExpedition();"); await pg.wait_for_timeout(100)
+        await pg.evaluate("document.getElementById('exp-rounds').style.display=''"); await pg.wait_for_timeout(300)
+        late = await pg.evaluate("Math.round(document.querySelector('#exp-rounds .buildtabs').scrollLeft)")
+        check("drawn while hidden, then shown: lands on the open round", late == sel[1], str(late))
+        await pg.evaluate("window.__renderExpedition()"); await pg.wait_for_timeout(100)
+        check("…and stays there on the next redraw", await pg.evaluate("Math.round(document.querySelector('#exp-rounds .buildtabs').scrollLeft)") == sel[1])
         # a swipe is kept through a redraw
+        await pg.dispatch_event("#exp-rounds .buildtabs", "pointerdown")
         await pg.evaluate("document.querySelector('#exp-rounds .buildtabs').scrollLeft = 40"); await pg.wait_for_timeout(100)
         await pg.evaluate("window.__renderExpedition()"); await pg.wait_for_timeout(100)
         kept = await pg.evaluate("Math.round(document.querySelector('#exp-rounds .buildtabs').scrollLeft)")
