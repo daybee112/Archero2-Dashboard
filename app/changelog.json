@@ -6,6 +6,22 @@
  },
  "releases": [
     {
+      "id": "v12.1.0",
+      "date": "2026-12-19",
+      "by": "Daby",
+      "title": "DPS by week and toughness",
+      "changes": [
+        "Reports: new DPS by week, every player's DPS for each week on one color scale (the same number is the same color every week), newest week first, with a trend arrow, a season picker, Copy as image and .xlsx.",
+        "Once Season 6 starts, DPS by week and the player cards show each player's Season 5 average for reference.",
+        "Player cards: the Time alive tile shows how much longer (or shorter) the player stays alive than the others in their lane, e.g. 21% longer than lane-mates (12 battles). A lost lane doesn't count against anyone.",
+        "Trends: Top 10 tanks are now ranked by that same number instead of damage taken, which mostly depends on who you're fighting. Damage taken and healing are still shown. On phones, each row is at most 2 lines.",
+        "Trends: Top 10 damage dealers count battles, and both Top 10 headings put their note on its own line.",
+        "Notes and legends across the dashboard are split into short lines, and the Trends notes sit under the section they explain. Sign-ups: Weeks registered and Rounds deployed headers.",
+        "Charts no longer overlap their date labels.",
+        "Expedition on phones: the round buttons no longer jitter while the dashboard loads, and they open scrolled to the current round."
+      ]
+    },
+    {
       "id": "v12.0.1",
       "date": "2026-12-18",
       "by": "Daby",

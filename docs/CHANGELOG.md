@@ -72,6 +72,7 @@ remove them from this list.
 - **v11.3.0:** same for `dashboard/releases/v11.3.0/` (`index.html`, `changelog.json`).
 - **v12.0.0:** same for `dashboard/releases/v12.0.0/` (`index.html`, `changelog.json`, `build-data.json`, `rune-glyphs.json`, `rune-icons.json`, `rune-icons-flat.json`; images stay in GitHub).
 - **v12.0.1:** same for `dashboard/releases/v12.0.1/` (`index.html`, `changelog.json`).
+- **v12.1.0:** same for `dashboard/releases/v12.1.0/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -166,7 +167,50 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.0.1 — 2026-12-18 — live
+### v12.1.0 — 2026-12-19 — live
+- **Type:** minor (expands Reports; per the versioning rules). Branches: `feature/heatmap`, `feature/season-markers`,
+  `fix/season-marker-line`, `feature/toughness`, `feature/tanks-durability`, `fix/notes-and-tanks`,
+  `fix/signups-note-order`, `fix/round-tabs-jitter`, `fix/round-tabs-scroll`, `fix/legends-chart-labels`,
+  `fix/signups-headers`, `fix/signups-cols` → `staging` → `release/v12.1.0` → `main`. Tried on staging by Daby.
+- **Held out (per Daby, 2026-12-19):** `fix/result-name-snap` (results reader snaps one-letter misreads to the roster)
+  was on staging; `release/v12.1.0` reverts its merge (`48e6dfa`). Staging keeps it. Don't ship it until Daby says so.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.0.1 (platform version `1797652695-21cb`); `index.html` and
+  `changelog.json` fingerprints matched the v12.0.1 entry; permission rules unchanged.
+- **Headless test before publish:** full suite on `release/v12.1.0`: all suites pass (`run` 66/67, the expected
+  offline-only "no JS errors" check). `presets` missed 1 check once (preset 7's gear read from the video, which varies
+  with the frames the finder keeps; documented in the test) and passed 41/41 on rerun. New suites added to
+  `run_all.sh`: `heatmap` 27/27, `roundtabs` 8/8. `reports` 81/81.
+- **Changes:**
+  - Reports → DPS by week (`renderHeatmap`): per-week counted DPS on a fixed log color scale (20K red, 60K amber,
+    120K+ green; colored from the rounded value), newest week first, trend arrow (last two weeks vs before, ±10%),
+    season picker, Copy as image, .xlsx; 3-line legend.
+  - Previous-season markers (`seasonDps`, `vsPrev`): last season's average under each Avg cell in DPS by week (image +
+    .xlsx columns) and on the player card's Avg DPS tile; shows from Season 6. Test hook `window.__season0`.
+  - Player card Time alive tile: "N% longer/shorter than lane-mates (N battles)" = player's total time alive ÷ their
+    lane-mates' average over the same battles − 1 (battles 8s+, 4+ players, partial/noDps/offSet excluded; shown from
+    3 battles). Basis: `claude/archero2-durability-test-2026-12-19.md` (consistency 0.61 vs DPS 0.92; no weekly award).
+  - Trends: Top 10 tanks ranked by that number (was damage taken per round, consistency 0.20); damage taken and healing
+    shown for context; phone rows are a 2-line grid (rank + name | %; details below, no wrap). Top 10 damage dealers
+    count battles; both headings put their (note) on its own line.
+  - `noteList()`: long notes split into one idea per line in Trends (moved under their sections), DPS by week,
+    Sign-ups, Presets report, suggested lineups, Uploads, and the lanes-and-presets save notes. Sign-ups: "Weeks
+    registered" / "Rounds deployed" headers on two set lines (62px / 54px columns), legend trimmed.
+  - `lineChart`: x labels placed by estimated width (last label pinned right, then first, then evenly spaced, each only
+    where it fits).
+  - Expedition round tab strip (`rtScroll`): lines up the open round in the same draw on every redraw (and once the
+    strip is measurable, via ResizeObserver); keeps a viewer's swipe. Fixes the load-time jitter and the strip opening
+    on Rounds 1-2.
+- **Platform version:** `1797740373-2c26`
+- **Files** (23; 2 changed):
+  - `index.html` · 767942 bytes · `b23286a7e7232141c30d4b270bedde4ee370ead7d29b42a576dfaa5b984849c2`
+  - `changelog.json` · 49170 bytes · `4889bbe37d3d298ef8bbbcfb695cfc928cbfa7568551a434a164ab02b29b4b55`
+  - the other 21 unchanged from v12.0.1
+- **Permission rules:** unchanged from v7.0.0.
+- **Data after publishing:** none needed.
+- **Archive:** GitHub `main`, release branch `release/v12.1.0`.
+
+### v12.0.1 — 2026-12-18
 - **Type:** patch (per Daby). Branches: `feature/exp-results-recap`, `feature/exp-results-notes` → `staging` →
   `release/v12.0.1` → `main`. Tried on staging by Daby.
 - **Requested by:** Daby · **Published by:** Claude
