@@ -52,6 +52,12 @@ async def main():
         await pg.set_viewport_size({"width": 390, "height": 900}); await pg.wait_for_timeout(200)
         rz = await pg.evaluate("""(()=>[...document.querySelectorAll('#rep-players .rg-tanks .tankrow')].map(r=>{const lh=parseFloat(getComputedStyle(r.querySelector('.l1')).lineHeight)||20; const n=r.firstElementChild.getBoundingClientRect(), a=r.querySelector('.l1').getBoundingClientRect(), b=(r.querySelector('.l3')||r.querySelector('.l2')).getBoundingClientRect(), rr=r.getBoundingClientRect(); return Math.abs(n.top-a.top)<4 && n.height<lh*1.3 && a.height<lh*1.3 && b.height<lh*1.3 && b.top >= a.bottom - 1 && rr.height < lh*2.6+14}))()""")
         check("recap tanks on a phone: name beside rank and headline, battles + context on a 2nd line, at most 2 lines", rz and all(rz), str(rz))
+        for vw in (360, 320):
+            await pg.set_viewport_size({"width": vw, "height": 900}); await pg.wait_for_timeout(200)
+            sw = await pg.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+            check(f"recap fits a {vw}px phone: nothing pushes the page sideways", sw[0] <= sw[1], str(sw))
+        mvh = await pg.inner_text("#rep-players .rg-mvp h3")
+        check("lane MVPs count anchors (Daby 12/20)", "anchors not counted" not in mvh.lower(), mvh)
         await pg.set_viewport_size({"width": 1280, "height": 900}); await pg.wait_for_timeout(200)
         ob = await pg.evaluate("""(()=>{const o=document.getElementById('rep-officer'); return o ? {h:[...o.querySelectorAll('h3')].map(h=>h.firstChild.textContent), a:o.querySelectorAll('.reprow').length, t:o.innerText.slice(0,60)} : null})()""")
         check("officers see Anchor check and Watch list, marked officers only", ob and ob["h"] == ["Anchor check", "Watch list"] and "Officers only" in ob["t"], str(ob))
@@ -74,7 +80,7 @@ async def main():
         await pg.click("#rep-body .imgbtn"); await pg.wait_for_timeout(600)
         sp = await pg.evaluate("(()=>{const s=window.__lastImgSpec; return {t:s.title, sub:s.subtitle, heads:s.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).map(x=>x.heading||'').filter(Boolean), grids:s.sections.filter(x=>x.grid).map(x=>x.grid.filter(Boolean).map(g=>g.heading)), first:(s.sections[0].grid?s.sections[0].grid[0]:s.sections[0]).heading, lanes:(s.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).find(x=>x.heading==='Rounds')||{table:{rows:[[0,{}]]}}).table.rows[0][1]}})()")
         check("recap image: title, season, final ranking first", "recap" in sp["t"] and "Season 5" in sp["sub"] and "Takeaways" in sp["heads"] and sp["first"] in ("Final ranking", "Ranking so far"), str(sp)[:300])
-        check("recap image: ranking beside rounds, player tables two to a row", sp["grids"] == [["Final ranking", "Rounds"], ["Top 10 damage dealers", "Top 10 tanks"], ["Most improved DPS", "Most improved tanks"], ["Top healers", "Personal bests"]], str(sp["grids"]))
+        check("recap image: ranking beside rounds, player tables two to a row", sp["grids"] == [["Final ranking", "Rounds"], ["Top 10 damage dealers", "Top 10 tanks"], ["Most improved DPS", "Most improved tanks"], ["Personal bests", "Top healers"]], str(sp["grids"]))
         check("recap image: lane MVPs table, no officer-only sections", any(h.startswith("Lane MVPs") for h in sp["heads"]) and not any(h in ("Anchor check", "Watch list") for h in sp["heads"]), str(sp["heads"]))
         segs = (sp["lanes"] or {}).get("segs") or []
         check("recap image: rounds' lanes colored (green won, red lost)", len(segs) == 3 and all(x["color"] in ("good", "bad", "muted") for x in segs) and any(x["color"] != "muted" for x in segs), str(segs))
