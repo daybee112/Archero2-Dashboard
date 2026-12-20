@@ -87,6 +87,8 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 .replist { display: flex; flex-direction: column; }
 .reprow { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
 .reprow > span:last-child { text-align: right; }
+.tankline .l2::before { content: " · "; }
+@media (max-width: 640px) { .tankline .l1, .tankline .l2 { display: block; } .tankline .l2::before { content: none; } }
 .roundnotes { margin: 4px 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .good { color: var(--good); }
 .lk { color: var(--accent); }
@@ -2986,7 +2988,7 @@ body.env-staging .envbar { display: block; }
       el("div", { class: "field noprint", style: "max-width:220px" }, el("label", { for: "rep-season", text: "Season" }), pick),
       el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn));
     if (!played.length) { box.append(el("p", { class: "small", id: "rep-trend-empty" }, el("b", { text: `No round results in ${scopeTxt} yet.` }))); return; }
-    const rankList = (id, list, line) => list.length ? el("div", { class: "replist", id }, ...list.map((p, i) => el("div", { class: "reprow" }, el("span", {}, el("span", { class: "muted", text: `${i + 1}. ` }), el("b", { text: p.m.ign })), el("span", { text: line(p) })))) : null;
+    const rankList = (id, list, line) => list.length ? el("div", { class: "replist", id }, ...list.map((p, i) => el("div", { class: "reprow" }, el("span", {}, el("span", { class: "muted", text: `${i + 1}. ` }), el("b", { text: p.m.ign })), (() => { const v = line(p); return typeof v === "string" ? el("span", { text: v }) : v; })()))) : null;
     box.append(kpis,
       el("h3", { text: "Guild Avg DPS by week" }), lineChart(W.map(x => ({ label: wkDate(x.w.id), v: x.R ? x.R.avgDps : null, hollow: x.R && !x.R.final, tip: `${wkDate(x.w.id)}: ${x.R && x.R.avgDps != null ? fmtRate(x.R.avgDps) : "no results"}${x.R && !x.R.final ? " (in progress)" : ""}` })), { fmt: fmtK, h: 140, id: "rep-trend-chart" }),
       noDpsWeeks.length ? el("p", { class: "small muted", style: "margin:0", id: "rep-trend-nodps", text: `No DPS for ${noDpsWeeks.map(x => wkDate(x.w.id)).join(", ")}: every round that week was left out of DPS by an officer.` }) : null,
@@ -2997,7 +2999,9 @@ body.env-staging .envbar { display: block; }
       el("h3", { text: "Top 10 damage dealers (avg DPS, 3+ rounds)" }),
       rankList("rep-trend-top", top, (p) => `${fmtRate(p.avg)} · ${p.n} rounds · alive ${pctOr(p.alive)}`) || el("p", { class: "small muted", text: "No one has 3 counted rounds yet." }),
       el("h3", { text: "Top 10 tanks (time alive vs lane-mates, 3+ battles)" }),
-      rankList("rep-trend-tanks", tanks, (p) => [Math.round(p.longer * 100) ? `${lmTxt(p.longer)} than lane-mates` : "same as lane-mates", `${p.nb} battle${p.nb === 1 ? "" : "s"}`, p.takenR != null ? `${fmtBig(p.takenR)} taken/round` : "", p.healPs != null ? `${fmtK(p.healPs)} heal/s` : ""].filter(Boolean).join(" · ")) || el("p", { class: "small muted", text: "No one has 3 battles to compare yet." }),
+      // two parts so phones can break before the battle count (Daby 12/19): "% vs lane-mates" beside the rank, the rest beside the name
+      rankList("rep-trend-tanks", tanks, (p) => el("span", { class: "tankline" }, el("span", { class: "l1", text: Math.round(p.longer * 100) ? `${lmTxt(p.longer)} than lane-mates` : "same as lane-mates" }),
+        el("span", { class: "l2", text: [`${p.nb} battle${p.nb === 1 ? "" : "s"}`, p.takenR != null ? `${fmtBig(p.takenR)} taken/round` : "", p.healPs != null ? `${fmtK(p.healPs)} heal/s` : ""].filter(Boolean).join(" · ") }))) || el("p", { class: "small muted", text: "No one has 3 battles to compare yet." }),
       el("p", { class: "small muted", text: "Seasons are 12 weeks, Tuesday to Monday. Hollow dots = week still in progress. DPS uses the same counted rounds as the Roster's averages. Tanks = who stays alive longest compared with the others in their lane (battles of 8+ seconds with 4+ players), the same number as on the player cards; a lost lane doesn't count against anyone. Damage taken and healing are shown for context: damage taken mostly depends on who you're fighting, so it isn't used to rank. Registered * = assumed (everyone in the guild that week except the players an officer listed), for weeks without the preset screens' lists." }));
   }
 
