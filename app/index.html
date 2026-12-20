@@ -2737,7 +2737,14 @@ body.env-staging .envbar { display: block; }
       const pct = s.survPct != null ? s.survPct : (s.surv && dur ? Math.min(100, s.surv / dur * 100) : null);
       const dps = s.dmg != null && t ? s.dmg / t : null;
       const med = median((r.stats || []).filter(x => x.lane === s.lane && x.dmg != null && svT(x)).map(x => x.dmg / svT(x)));
-      out.push({ week: w.id, date: wkDate(w.id), season: seasonOf(w.id).season, round: r.n, opponent: r.opponent, lane: s.lane, laneRes: r.laneResults?.[s.lane]?.result || null,
+      // time alive vs lane-mates (v12.1, per Daby's durability check 12/19): percentage points above/below the lane's average,
+      // so a lost lane doesn't count against anyone; only lanes 8s+ with 4+ players, where it's a steady trait (split-half 0.6)
+      let pctRel = null;
+      if (pct != null && dur >= 8 && !r.partialStats && !r.noDps) {
+        const off = r.offSet || [], mates = (r.stats || []).filter(x => x.lane === s.lane && !off.includes(x.ign)).map(x => x.survPct != null ? x.survPct : (svT(x) ? Math.min(100, svT(x) / dur * 100) : null)).filter(v => v != null);
+        if (mates.length >= 4 && !off.includes(ign)) pctRel = pct - mates.reduce((a, v) => a + v, 0) / mates.length;
+      }
+      out.push({ week: w.id, pctRel, date: wkDate(w.id), season: seasonOf(w.id).season, round: r.n, opponent: r.opponent, lane: s.lane, laneRes: r.laneResults?.[s.lane]?.result || null,
         dmg: s.dmg ?? null, heal: s.heal ?? null, taken: s.taken ?? null, t: t || null, pct, end: pct != null ? pct >= 99.5 : null, dps,
         counts: dps != null && !r.partialStats && !r.noDps && !(r.offSet || []).includes(ign), idx: dps != null && med ? dps / med : null,
         anchor: r.our?.[s.lane]?.anchor === ign });
@@ -2752,6 +2759,7 @@ body.env-staging .envbar { display: block; }
     const best = c.length ? c.reduce((a, x) => x.dps > a.dps ? x : a) : null;
     return { n: rows.length, counted: c.length, avg: meanOf(c.map(x => x.dps)), best, idx: meanOf(c.map(x => x.idx).filter(v => v != null)),
       alive: meanOf(pcts.map(x => x.pct)), end: pcts.filter(x => x.end).length, endN: pcts.length,
+      aliveRel: meanOf(rows.filter(x => x.pctRel != null).map(x => x.pctRel)), aliveRelN: rows.filter(x => x.pctRel != null).length,
       takenPs: meanOf(tk.map(x => x.taken / x.t)), healPs: meanOf(hl.map(x => x.heal / x.t)), tkN: tk.length,
       sustain: tkSum ? sum(both, x => x.heal) / tkSum : null, trade: tkSum ? sum(both, x => x.dmg) / tkSum : null,
       lanesWon: rows.filter(x => x.laneRes === "won").length, lanesN: rows.filter(x => x.laneRes).length, anchored: rows.filter(x => x.anchor).length };
@@ -2859,7 +2867,11 @@ body.env-staging .envbar { display: block; }
         return t; })(),
       stat2("Best round", S.best ? fmtRate(S.best.dps) : "—", S.best ? `${S.best.date} R${S.best.round} vs ${S.best.opponent}` : ""),
       stat2("Lanes won", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—", S.anchored ? `anchored ${S.anchored}` : ""),
-      stat2("Time alive", pctOr(S.alive), S.endN ? `lasted to the end ${S.end} of ${S.endN}${G.alive != null ? ` · ${gm(G.alive, pctOr)}` : ""}` : ""),
+      (() => { const t = stat2("Time alive", pctOr(S.alive), S.endN ? `lasted to the end ${S.end} of ${S.endN}${G.alive != null ? ` · ${gm(G.alive, pctOr)}` : ""}` : "", "rep-card-alive");
+        if (S.aliveRelN >= 3) { const v = Math.round(S.aliveRel);   // needs 3+ lanes to mean anything
+          t.append(el("span", { class: "small prevs", title: `Average over ${S.aliveRelN} lanes of how much longer (or shorter) they stayed alive than the others in their lane, in % of the fight. Comparing within the lane means a lost lane doesn't count against anyone.`,
+            text: `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v)} pt${Math.abs(v) === 1 ? "" : "s"} vs lane-mates (${S.aliveRelN} lanes)` })); }
+        return t; })(),
       stat2("Damage taken / s", S.takenPs != null ? fmtK(S.takenPs) : "—", gm(G.takenPs, fmtK)),
       stat2("Healing / s", S.healPs != null ? fmtK(S.healPs) : "—", gm(G.healPs, fmtK)),
       stat2("Sustain", fmtX(S.sustain), ["healing ÷ damage taken", gm(G.sustain, (v) => v.toFixed(2))].filter(Boolean).join(" · ")),
