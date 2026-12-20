@@ -92,7 +92,10 @@ async def main():
             await pg.select_option("#rep-player", label=nm); await pg.wait_for_timeout(250)
             t = await pg.inner_text("#rep-card-alive"); m = re.search(r"([+−±])(\d+) pts vs lane-mates \((\d+) lanes\)", t)
             vals.append((nm, m.group(0) if m else t.replace("\n", " | ")))
-        check("Time alive tile shows pts vs lane-mates with a lane count", all("than lane-mates (" in v and "battle" in v for _, v in vals), str(vals))
+        # cross-check one player: total time alive ÷ lane-mates' over the same battles
+        exp = await pg.evaluate("""(()=>{const r=window.__playerRounds('Hago26').filter(x=>x.laneAlive); return [Math.round((r.reduce((a,x)=>a+x.pct,0)/r.reduce((a,x)=>a+x.laneAlive,0)-1)*100), r.length]})()""")
+        check("Hago26's % longer matches total ÷ lane-mates' total", f"Alive {exp[0]}% longer than lane-mates ({exp[1]} battles)" in vals[0][1], f"{exp} {vals[0][1]}")
+        check("Time alive tile shows % longer/shorter than lane-mates with a battle count", all(re.search(r"Alive (\d+% (longer|shorter) than|as long as) lane-mates \(\d+ battles?\)", v) for _, v in vals), str(vals))
         e3 = e3 + e4
         check("no JS errors", not (errs + e2 + e3), str((errs + e2 + e3)[:3]))
         await b.close()
