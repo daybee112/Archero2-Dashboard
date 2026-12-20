@@ -252,7 +252,9 @@ async def main():
         body = await pc.inner_text("#rep-body")
         check("sign-ups: who isn't registered for the latest week, and unmatched names", "not registered for" in body.lower() and "SomeoneUnknown" in body, body[:200])
         sth = await pc.eval_on_selector_all("#rep-sign-table thead th", "t=>t.map(x=>x.innerText)")
-        check("grid: Player, Weeks, Rounds, then one column per week", sth[:3] == ["Player", "Weeks", "Rounds"] and len(sth) >= 4, str(sth))
+        check("grid: Player, Weeks registered, Rounds deployed, then one column per week", [x.replace("\n", " ") for x in sth[:3]] == ["Player", "Weeks registered", "Rounds deployed"] and len(sth) >= 4, str(sth))
+        th2 = await pc.evaluate("""(()=>[...document.querySelectorAll('#rep-sign-table th.th2')].map(h=>{const sp=[...h.querySelectorAll('span')]; const lh=parseFloat(getComputedStyle(sp[0]).lineHeight)||16; return [sp.length, sp.every(x=>x.getBoundingClientRect().height < lh*1.4), sp.every(x=>x.scrollWidth <= h.clientWidth)]}))()""")
+        check("Weeks/Rounds headers: exactly 2 lines each, nothing cut off", th2 == [[2, True, True], [2, True, True]], str(th2))
         check("no week picker any more (season picker instead)", await pc.locator("#rep-signweek").count() == 0 and await pc.locator("#rep-signseason").count() == 1)
         # an officer's assumption for a week without the lists: everyone registered except the listed players; join/leave weeks respected
         asm = await pc.evaluate("""(async()=>{ const db = await window.claude.use("db"); const ws = window.__weeks();
@@ -275,7 +277,7 @@ async def main():
         check("player names stay on one line", not nw, str(nw[:3]))
         stick = await pc.evaluate("getComputedStyle(document.querySelector('#rep-sign-table tbody td')).position")
         check("player column stays put while the weeks scroll", stick == "sticky", stick)
-        sw = await pc.evaluate("(()=>[...document.querySelectorAll('#rep-sign-table th')].filter(h=>{const r=document.createRange(); r.selectNodeContents(h); const n=[...r.getClientRects()].length; return n > h.innerText.split(/\\s+/).length}).map(h=>h.innerText))()")
+        sw = await pc.evaluate("(()=>[...document.querySelectorAll('#rep-sign-table th:not(.th2)')].filter(h=>{const r=document.createRange(); r.selectNodeContents(h); const n=[...r.getClientRects()].length; return n > h.innerText.split(/\\s+/).length}).map(h=>h.innerText))()")
         check("sign-ups headers wrap only between words", not sw, str(sw))
         await pc.click("#rep-sub button[data-rep=trends]"); await pc.wait_for_timeout(400)
         await pc.select_option("#rep-season", "all"); await pc.wait_for_timeout(300)
