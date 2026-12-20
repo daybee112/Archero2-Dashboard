@@ -6,6 +6,16 @@
  },
  "releases": [
     {
+      "id": "v12.1.1",
+      "date": "2026-12-19",
+      "by": "Daby",
+      "title": "Opponent gear and anchors",
+      "changes": [
+        "Expedition rounds: the opponent lane cards read gear and artifacts from every profile upload, not just the newest one, so a roster uploaded in parts no longer shows \"gear unknown\" or +0% lane HP. The matchup estimates use the corrected anchors too.",
+        "Uploads: the opponent roster line counts players across all of the week's uploads."
+      ]
+    },
+    {
       "id": "v12.1.0",
       "date": "2026-12-19",
       "by": "Daby",

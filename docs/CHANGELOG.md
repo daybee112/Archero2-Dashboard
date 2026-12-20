@@ -73,6 +73,7 @@ remove them from this list.
 - **v12.0.0:** same for `dashboard/releases/v12.0.0/` (`index.html`, `changelog.json`, `build-data.json`, `rune-glyphs.json`, `rune-icons.json`, `rune-icons-flat.json`; images stay in GitHub).
 - **v12.0.1:** same for `dashboard/releases/v12.0.1/` (`index.html`, `changelog.json`).
 - **v12.1.0:** same for `dashboard/releases/v12.1.0/` (`index.html`, `changelog.json`).
+- **v12.1.1:** same for `dashboard/releases/v12.1.1/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -167,7 +168,30 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.1.0 — 2026-12-19 — live
+### v12.1.1 — 2026-12-19 — live
+- **Type:** patch (bug fix). Branch: `fix/opp-gear-all-scans` (its one commit cherry-picked onto `release/v12.1.1`,
+  cut from `main`, so the held `fix/result-name-snap` stays out) → `main`. Shipped before R3 locked (Dec 20, 6 AM CST).
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.1.0 (platform version `1797740373-2c26`); permission rules unchanged.
+- **Headless test before publish:** full suite skipped with Daby's OK (patch-only change). Targeted suites on
+  `release/v12.1.1`: `oppgear` 11/11 (new; real 繁華客棧 records, 4 uploads of 7), `uploads` 22/22, `exp` 29/29,
+  `opproster` 22/22, `lanes` 14/14, `next` 29/29. Script syntax-checked with Node.
+- **Changes:**
+  - `oppPlayerInfo`: an opponent's profile is merged from every scan (newest value per field, as `oppRoster` does) plus
+    hand-entered profiles. It read only the newest scan, so for 繁華客棧 21 of 28 players had no gear or artifacts and
+    every lane card showed "+0% · gear unknown"; lane HP (and the matchup estimate) used no anchor.
+  - `gearOf`: splits on spaces and commas ("Oracle, all Chaotic" kept its comma and matched no set).
+  - Uploads: the opponent roster line counts distinct players across the week's scans ("28 players from 4 uploads").
+- **Platform version:** `1797741579-9968`
+- **Files** (23; 2 changed):
+  - `index.html` · 768843 bytes · `7fbde65dcf8710ca12f52edc096802556285a75b3550569e0cac6cf1ded8d4b2`
+  - `changelog.json` · 49680 bytes · `d5f3c540218e032802fc236db7df58bd7cead5629423d5b973297639dfdc3036`
+  - the other 21 unchanged from v12.1.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Data after publishing:** none needed.
+- **Archive:** GitHub `main`, release branch `release/v12.1.1`.
+
+### v12.1.0 — 2026-12-19
 - **Type:** minor (expands Reports; per the versioning rules). Branches: `feature/heatmap`, `feature/season-markers`,
   `fix/season-marker-line`, `feature/toughness`, `feature/tanks-durability`, `fix/notes-and-tanks`,
   `fix/signups-note-order`, `fix/round-tabs-jitter`, `fix/round-tabs-scroll`, `fix/legends-chart-labels`,
