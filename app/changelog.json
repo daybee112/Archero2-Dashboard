@@ -6,6 +6,15 @@
  },
  "releases": [
     {
+      "id": "v12.1.2",
+      "date": "2026-12-19",
+      "by": "Daby",
+      "title": "Lineups by power",
+      "changes": [
+        "Expedition rounds: the lane cards list players by power, highest first, for our lanes and the opponent's. Editing a lineup keeps your own order."
+      ]
+    },
+    {
       "id": "v12.1.1",
       "date": "2026-12-19",
       "by": "Daby",
