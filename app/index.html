@@ -6776,6 +6776,37 @@ body.env-staging .envbar { display: block; }
     for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
     return Math.min(2, prev[b.length]);
   }
+  // Hangul syllables split into their letters, so a one-stroke misread (흘/홀, 앓/앉) counts as one letter off
+  function jamoSplit(t) {
+    let out = ""; for (const ch of String(t || "")) { const c = ch.codePointAt(0) - 0xAC00;
+      if (c >= 0 && c < 11172) out += String.fromCharCode(0x1100 + Math.floor(c / 588), 0x1161 + Math.floor((c % 588) / 28)) + (c % 28 ? String.fromCharCode(0x11A7 + c % 28) : "");
+      else out += ch; }
+    return out;
+  }
+  // a read name that isn't on the guild's roster but is one letter off exactly one known name (not already in this
+  // battle) is that player; names under 3 characters are left alone, since short names are too easy to confuse
+  function snapName(name, known, taken) {
+    if (!name || known.has(name) || [...name].length < 3) return null;
+    const lc = name.toLowerCase(), jn = jamoSplit(name), hits = [];
+    for (const k of known) { if (taken.has(k) || [...k].length < 3) continue;
+      if (k.toLowerCase() === lc || nameDist(name, k) <= 1 || nameDist(jn, jamoSplit(k)) <= 1) hits.push(k); }
+    return hits.length === 1 ? hits[0] : null;
+  }
+  // results reader (Dec 19, per Daby): opponents' names were often one letter off their roster names (R1 and R2 both
+  // left a "new player" to link by hand), so snap them to the roster before the review; the review shows what was read
+  function resSnapNames(res) {
+    const snaps = [];
+    for (const B of res.battles) for (const g of [B.left, B.right]) {
+      const known = new Set(g === "ArchAcademy" ? allMembers().flatMap(m => [m.ign, ...(Array.isArray(m.aliases) ? m.aliases : [])].filter(Boolean))
+        : oppRoster(g).flatMap(p => [p.name, ...p.aliases]));
+      if (!known.size) continue;
+      const rows = LANES.flatMap(l => B.sides[g][l] || []), taken = new Set(rows.map(r => r.name).filter(n => known.has(n)));
+      for (const r of rows) { const k = snapName(r.name, known, taken); if (k) { snaps.push(`${r.name} → ${k}`); r.readAs = r.name; r.name = k; taken.add(k); } }
+    }
+    if (snaps.length) res.notes.push(`Matched to the roster (one letter off): ${snaps.join(", ")}. Change the name back in the table if that's wrong.`);
+    return snaps;
+  }
+  if (window.__expose) { window.__snapName = (n, known, taken) => snapName(n, new Set(known), new Set(taken || [])); window.__resSnap = (res) => resSnapNames(res); }   // tests only
   function oppRoster(n) {
     const o = allOpponents()[n] || {}, P = new Map();
     const get = (name) => { const c = oppCanon(o, name); let p = P.get(c);
@@ -7683,6 +7714,7 @@ body.env-staging .envbar { display: block; }
     const errs = await vidReadInto(screens, nums, stills, sample, signal, maxImgs, say, resultsPrompt);
     if (errs.fatal) throw new Error(errs.fatal);
     const res = resultsAssemble(screens, dev);
+    resSnapNames(res);
     res.unread = screens.filter((s, k) => s.type === "unread" && dev[k].kind !== "other").map(s => s.i);
     res.skipped = dev.map((d, k) => d.kind === "other" ? k + 1 : null).filter(Boolean);
     res.count = stills.length; res.stills = stills;
@@ -7693,7 +7725,7 @@ body.env-staging .envbar { display: block; }
     const ours = resOurs(res), cell = (B, g, l, r, i, key) => {
       const mis = B.lanes[l].mis[g], bad = mis && mis[key] && mis[key].has(i);
       const val = key === "surv" ? (r.survPct != null ? r.survPct + "%" : r.surv != null ? r.surv + "s" : "") : key === "name" ? r.name : fmtAmt(r[key]);
-      const inp = el("input", { type: "text", value: val, class: bad || (key === "surv" && r.survFrom === "s" && r.survPct != null) ? "unsure" : "", style: "width:100%;min-width:0;font-size:11px;padding:2px 2px;letter-spacing:-0.2px",
+      const inp = el("input", { type: "text", value: val, class: bad || (key === "surv" && r.survFrom === "s" && r.survPct != null) || (key === "name" && r.readAs && r.readAs !== r.name) ? "unsure" : "", ...(key === "name" && r.readAs ? { title: `Read as ${r.readAs}; matched to the roster` } : {}), style: "width:100%;min-width:0;font-size:11px;padding:2px 2px;letter-spacing:-0.2px",
         "aria-label": `${g} ${LANE_LABEL[l]} row ${i + 1} ${key}` });
       inp.addEventListener("change", () => {
         const v = inp.value.trim();
