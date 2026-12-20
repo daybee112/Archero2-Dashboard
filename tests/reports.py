@@ -206,6 +206,13 @@ async def main():
         tanks = await pc.eval_on_selector_all("#rep-trend-tanks .reprow", "r=>r.map(x=>x.innerText)")
         h3t = await pc.eval_on_selector_all("#rep-body h3", "h=>h.map(x=>x.textContent)")
         check("top 10 damage dealers and top 10 tanks", any(h.startswith("Top 10 damage dealers") for h in h3t) and any(h.startswith("Top 10 tanks") for h in h3t), str(h3t))
+        # player card chart: x labels never overlap (Daby 12/19)
+        await pc.click("#rep-sub button[data-rep=card]"); await pc.wait_for_timeout(300)
+        for nm in ("Hago26", "SilverScope", "daybee"):
+            await pc.select_option("#rep-player", label=nm); await pc.wait_for_timeout(200)
+            ov = await pc.evaluate("""(()=>{const ls=[...document.querySelectorAll('#rep-card-chart text.xlbl')].map(t=>t.getBBox()).sort((a,b)=>a.x-b.x); let o=0; for(let i=1;i<ls.length;i++) if(ls[i].x < ls[i-1].x+ls[i-1].width+2) o++; const vb=document.querySelector('#rep-card-chart').viewBox.baseVal; return [ls.length, o, ls.length ? Math.round(ls[ls.length-1].x+ls[ls.length-1].width) <= vb.width : true]})()""")
+            check(f"player card chart ({nm}): x labels don't overlap and stay inside", ov[0] >= 2 and ov[1] == 0 and ov[2], str(ov))
+        await pc.click("#rep-sub button[data-rep=trends]"); await pc.wait_for_timeout(300)
         # tanks ranked by time alive vs lane-mates (12/19), 3+ battles, best first
         import re as _re
         def _lm(x):
