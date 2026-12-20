@@ -25,6 +25,8 @@ async def main():
         check("columns: Player, Avg, Trend, then weeks newest first", heads[:3] == ["Player", "Avg", "Trend"] and heads[3:] == ["Nov 17", "Nov 10", "Nov 3"], str(heads))
         key = await pg.eval_on_selector_all("#rep-heat-key .heatki", "k=>k.map(x=>x.innerText.trim())")
         check("key: dash means played, no results recorded", "played, no results recorded" in key[-1], str(key))
+        rows = await pg.eval_on_selector_all("#rep-heat-key .heatrow", "r=>r.map(x=>x.innerText.replace(/\\s+/g,' ').trim())")
+        check("key: 3 lines (colors, not deployed, dash), no 'same colors' label", len(rows) == 3 and "20K or less" in rows[0] and "120K+" in rows[0] and rows[1] == "not deployed" and "Same colors" not in " ".join(rows), str(rows))
         rows = await pg.eval_on_selector_all("#rep-heat-table tbody tr", "t=>t.map(r=>[...r.children].map(c=>c.textContent))")
         check("players listed, sorted by average", len(rows) >= 10, str(len(rows)))
         def num(t): m = re.match(r"([\d.]+)([KM]?)", t); return float(m.group(1)) * {"": 1, "K": 1e3, "M": 1e6}[m.group(2)] if m else None

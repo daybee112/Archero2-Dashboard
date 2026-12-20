@@ -134,7 +134,8 @@ table.heatgrid td.hc.nc { color: var(--muted); }
 table.heatgrid th:nth-child(3), table.heatgrid td:nth-child(3) { border-right: 1px solid var(--line); }
 .kpi .prevs { color: var(--muted); display: block; margin-top: 2px; border-top: 1px dashed var(--line); padding-top: 2px; }
 table.heatgrid .prevs { display: block; white-space: nowrap; font-size: .66rem; color: var(--muted); line-height: 1.1; }
-.heatkeys { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin: 0; }
+.heatkeys { display: flex; flex-direction: column; gap: 3px; margin: 0; }
+.heatrow { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
 .heatki { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }   /* each swatch stays with its label when the key wraps */
 .heatkey { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
 .heatkey.blank { box-shadow: inset 0 0 0 1px var(--line); }
@@ -2852,11 +2853,20 @@ body.env-staging .envbar { display: block; }
     const segs = []; let cur = [];
     pts.forEach((p, i) => { if (p.v == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push(`${x(i).toFixed(1)},${y(p.v).toFixed(1)}`); }); if (cur.length) segs.push(cur);
     for (const s of segs) if (s.length > 1) mk("polyline", { points: s.join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": 2 });
-    const step = Math.max(1, Math.ceil(pts.length / 8));
+    // x labels: always the last one (pinned to the right edge), then the first, then evenly spaced ones, each only where it
+    // fits without touching another (labels overlapped at the end, Daby 12/19). Width is estimated: ~5.8 units per character.
+    const last = pts.length - 1, lw = (i) => String(pts[i].label || "").length * 5.8;
+    const span = (i) => i === last && pts.length > 1 ? [W - pr - lw(i), W - pr] : [x(i) - lw(i) / 2, x(i) + lw(i) / 2];
+    const step = Math.max(1, Math.ceil(pts.length / 8)), shown = [];
+    for (const i of [last, 0, ...pts.map((_, k) => k).filter(k => k % step === 0 && k !== 0 && k !== last)]) {
+      const [a0, a1] = span(i);
+      if (i >= 0 && !shown.includes(i) && shown.every(j => { const [b0, b1] = span(j); return a1 + 4 <= b0 || b1 + 4 <= a0; })) shown.push(i);
+    }
+    const showLbl = (i) => shown.includes(i);
     pts.forEach((p, i) => {
       if (p.v != null) { const c = mk("circle", { cx: x(i), cy: y(p.v), r: 4, fill: p.hollow ? "var(--surface)" : "var(--accent)", stroke: "var(--accent)", "stroke-width": 1.5 });
         const t = document.createElementNS(NS, "title"); t.textContent = p.tip || `${p.label}: ${fmt(p.v)}`; c.append(t); }
-      if (i % step === 0 || i === pts.length - 1) mk("text", { x: x(i), y: H - 8, "text-anchor": "middle", "font-size": 10, fill: "var(--muted)" }).textContent = p.label;
+      if (showLbl(i)) mk("text", { x: i === last && pts.length > 1 ? W - pr : x(i), y: H - 8, "text-anchor": i === last && pts.length > 1 ? "end" : "middle", "font-size": 10, fill: "var(--muted)", class: "xlbl" }).textContent = p.label;
     });
     return svg;
   }
@@ -3080,9 +3090,11 @@ body.env-staging .envbar { display: block; }
       el("td", { class: "hc" + (r.trend ? (r.trend.sym === "▲" ? " good" : r.trend.sym === "▼" ? " err" : "") : ""), title: r.trend ? `Last two weeks vs before: ${r.trend.ch >= 0 ? "+" : ""}${Math.round(r.trend.ch * 100)}%` : "Needs 3 weeks", text: r.trend ? r.trend.sym : "" }),
       ...r.cells.map((c, i) => el("td", { class: "hc" + (c && c.v == null ? " nc" : ""), title: cellTitle(r, cols[i], c), style: c && c.v != null ? `background:${heatColor(Math.round(c.v / 1000) * 1000)}` : "", text: !c ? "" : c.v == null ? "–" : k(c.v) }))));
     const ki = (sw, t) => el("span", { class: "heatki" }, sw, t);
-    const key = el("div", { class: "heatkeys small muted", id: "rep-heat-key" }, el("span", { class: "heatki", text: "Same colors every week:" }),
-      ki(el("span", { class: "heatkey", style: `background:${heatColor(HEAT.lo)}` }), "20K or less"), ki(el("span", { class: "heatkey", style: `background:${heatColor(HEAT.mid)}` }), "60K"),
-      ki(el("span", { class: "heatkey", style: `background:${heatColor(HEAT.hi)}` }), "120K+"), ki(el("span", { class: "heatkey blank" }), "not deployed"), ki(el("b", { class: "heatdash", text: "–" }), "played, no results recorded"));
+    const key = el("div", { class: "heatkeys small muted", id: "rep-heat-key" },   // one line per kind of cell (Daby 12/19)
+      el("div", { class: "heatrow" }, ki(el("span", { class: "heatkey", style: `background:${heatColor(HEAT.lo)}` }), "20K or less"), ki(el("span", { class: "heatkey", style: `background:${heatColor(HEAT.mid)}` }), "60K"),
+        ki(el("span", { class: "heatkey", style: `background:${heatColor(HEAT.hi)}` }), "120K+")),
+      el("div", { class: "heatrow" }, ki(el("span", { class: "heatkey blank" }), "not deployed")),
+      el("div", { class: "heatrow" }, ki(el("b", { class: "heatdash", text: "–" }), "played, no results recorded")));
     box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn), key,
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid heatgrid", id: "rep-heat-table", style: `min-width:${200 + cols.length * 44}px` },
         el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: `width:${hasPrev ? 54 : 44}px` }), el("col", { style: "width:38px" }), ...cols.map(() => el("col"))),
@@ -3142,7 +3154,7 @@ body.env-staging .envbar { display: block; }
     if (lsu && lsu.unknown.length) box.append(el("p", { class: "small muted", text: `Names on the registration list that don't match a player: ${lsu.unknown.join(", ")}.` }));
     box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), lMiss.length ? copyNames : null, xlsxBtn),
       el("h3", { text: "Week by week" }),
-      el("p", { class: "small muted", style: "margin:0", text: "✓ registered · ✗ not registered · faded ✓ = assumed (an officer filled in a week without the lists) · grey number = rounds played in a week with lineups only · – = not in the guild that week" }),
+      noteList(["✓ registered · ✗ not registered", "faded ✓ = assumed (an officer filled in a week without the lists)", "grey number = rounds played in a week with lineups only", "– = not in the guild that week"], { id: "rep-sign-legend" }),
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${204 + cols.length * 30}px` },
         el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:40px" }), el("col", { style: "width:46px" }), ...cols.map(() => el("col"))),
         el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { text: "Weeks", title: "Weeks registered, of the weeks with lists" }), el("th", { text: "Rounds", title: "Rounds deployed" }), ...cols.map(w => el("th", { class: signupsOf(w).full ? "" : "locol", title: signupsOf(w).assumed ? "Assumed: everyone in the guild that week except the players an officer listed" : signupsOf(w).full ? "From the preset screens" : "Lineups only", text: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") })))), tb)),
