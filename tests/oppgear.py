@@ -41,6 +41,15 @@ async def main():
             best = max((GEAR[n] for n in their[ln]["players"] if n in GEAR and GEAR[n].get("mythic") is not None), key=lambda x: (x["mythic"], x.get("leg") or 0))
             hp = round(best["mythic"] * 18 + (best.get("leg") or 0) * 1.8)
             check(f"{ln}: lane HP from the strongest anchor in any upload (+{hp}%)", f"+{hp}%" in (cards[i] if i < len(cards) else ""), (cards[i] if i < len(cards) else "")[:120])
+        # lane cards list players by power, highest first (Daby 12/19)
+        for i, ln in enumerate(["left", "middle", "right"]):
+            shown = await pg.evaluate(f"[...document.querySelectorAll('#exp-rounds .lanecard.theirs')[{i}].querySelectorAll('.prow')].map(r=>r.innerText.replace(/^[A-Z?]\\s*/,'').replace(/\\s*⚓.*$/,'').split('\\n')[0].trim())")
+            pw = [GEAR.get(n, {}).get("power") for n in shown]
+            known = [x for x in pw if x is not None]
+            check(f"{ln} (theirs): listed by power, highest first", known == sorted(known, reverse=True) and pw[:len(known)] == known, str(list(zip(shown, pw))))
+        ours = await pg.evaluate("""[...document.querySelectorAll('#exp-rounds .lanecard:not(.theirs)')].map(c=>[...c.querySelectorAll('.prow')].map(r=>{const t=r.querySelector('.pchip, a, b'); const nm=(t?t.innerText:r.innerText).replace(/^[A-Z?]\\s*/,'').replace(/\\s*⚓.*$/,'').split('\\n')[0].trim(); const id=window.__memberByName(nm); const m=id&&window.__memberGet(id); const p=m&&m.power; return [nm, p&&typeof p==='object'?p.m:p]}))""")
+        okours = all([x[1] for x in L if x[1] is not None] == sorted([x[1] for x in L if x[1] is not None], reverse=True) for L in ours)
+        check("ours: each lane listed by power, highest first", okours and any(len(L) for L in ours), str([[(n, p) for n, p in L][:4] for L in ours]))
         # Uploads list: counts players across all of the week's uploads
         await pg.click('#exp-sub [data-sub="uploads"]'); await pg.wait_for_timeout(500)
         up = await pg.inner_text("body")

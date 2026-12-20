@@ -6056,6 +6056,8 @@ body.env-staging .envbar { display: block; }
     return { scan, dps: seen.length ? seen.reduce((a, x) => a + x, 0) / seen.length : null, seen: seen.length };
   }
   // "Oracle, all Chaotic" -> Oracle (splitting on spaces kept the comma, so it never matched; Daby 12/19)
+  // lane cards list players by power, highest first; unknown power goes last, in the saved order
+  const byPower = (names, pw) => names.map((n, i) => ({ n, i, p: Number(pw(n)) })).sort((a, z) => (isFinite(z.p) ? z.p : -1) - (isFinite(a.p) ? a.p : -1) || a.i - z.i).map(x => x.n);
   const gearOf = (scan) => { const g = (scan?.gear || "").split(/[\s,]+/)[0]; return ["Dragoon", "Oracle", "Griffin", "Mixed", "Other"].includes(g) ? g : null; };
   function theirLaneStats(oppName, names) {
     let anchor = null, power = 0, dps = 0, est = 0, sg = 0, gear = {};
@@ -6589,7 +6591,7 @@ body.env-staging .envbar { display: block; }
         }
       } else {
         const list = el("div", { class: "plist" });
-        for (const ign of igns) {
+        for (const ign of byPower(igns, (n) => { const m = memberByName(n); return m?.power?.m ?? m?.power ?? null; })) {   // highest power first (Daby 12/19)
           const st = (r.stats || []).find(x => x.ign === ign);
           list.append(el("div", { class: "prow" }, playerChip(ign, ign === ((r.result && recAnchor) || os.anchor) ? " ⚓" : ""),
             st && st.dmg != null ? el("span", { class: "small muted", text: `${fmtK(st.dmg)}${st.surv ? ` · ${st.surv}s · ${fmtRate(st.dmg / st.surv)}` : ""}` })
@@ -6606,7 +6608,7 @@ body.env-staging .envbar { display: block; }
         theirCard.append(el("div", { class: "small muted", text: `⚓ ${theirLanes[ln].anchor || ts.anchor || "—"} +${Math.round(ts.hp)}% · ${Object.entries(ts.gear).map(([g, c]) => `${c} ${g}`).join(", ") || "gear unknown"}${ts.power ? " · " + ts.power.toFixed(1) + "M" : ""}` }),
           el("div", { class: "small muted", text: `DPS est. ${fmtRate(ts.dps)}${ts.estimated ? ` (${ts.estimated} from gear)` : ""}` }));
         const list = el("div", { class: "plist" });
-        for (const n of tl) {
+        for (const n of byPower(tl, (x) => oppPlayerInfo(r.opponent, x).scan?.power ?? null)) {
           const info = oppPlayerInfo(r.opponent, n), g = gearOf(info.scan);
           const st = (r.theirStats || []).find(x => x.name === n);
           list.append(el("div", { class: "prow" }, el("span", { class: "pchip" + (g ? " g-" + g : ""), title: info.scan ? `${n} · ${info.scan.mythic ?? "?"} / ${info.scan.leg ?? "?"} artifacts · ${info.scan.gear || "gear ?"}` : n }, el("b", { text: g ? g[0] : "?" }), " ", guildLink(r.opponent, n), n === (theirLanes[ln].anchor || ts.anchor) ? " ⚓" : ""),
