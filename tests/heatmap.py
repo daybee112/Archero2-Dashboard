@@ -92,7 +92,7 @@ async def main():
             await pg.select_option("#rep-player", label=nm); await pg.wait_for_timeout(250)
             t = await pg.inner_text("#rep-card-alive"); m = re.search(r"([+−±])(\d+) pts vs lane-mates \((\d+) lanes\)", t)
             vals.append((nm, m.group(0) if m else t.replace("\n", " | ")))
-        check("Time alive tile shows pts vs lane-mates with a lane count", all("vs lane-mates" in v for _, v in vals), str(vals))
+        check("Time alive tile shows pts vs lane-mates with a lane count", all("than lane-mates (" in v and "battle" in v for _, v in vals), str(vals))
         e3 = e3 + e4
         check("no JS errors", not (errs + e2 + e3), str((errs + e2 + e3)[:3]))
         await b.close()

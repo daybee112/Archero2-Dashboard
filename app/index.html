@@ -2869,8 +2869,9 @@ body.env-staging .envbar { display: block; }
       stat2("Lanes won", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—", S.anchored ? `anchored ${S.anchored}` : ""),
       (() => { const t = stat2("Time alive", pctOr(S.alive), S.endN ? `lasted to the end ${S.end} of ${S.endN}${G.alive != null ? ` · ${gm(G.alive, pctOr)}` : ""}` : "", "rep-card-alive");
         if (S.aliveRelN >= 3) { const v = Math.round(S.aliveRel);   // needs 3+ lanes to mean anything
-          t.append(el("span", { class: "small prevs", title: `Average over ${S.aliveRelN} lanes of how much longer (or shorter) they stayed alive than the others in their lane, in % of the fight. Comparing within the lane means a lost lane doesn't count against anyone.`,
-            text: `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v)} pt${Math.abs(v) === 1 ? "" : "s"} vs lane-mates (${S.aliveRelN} lanes)` })); }
+          const nb = `${S.aliveRelN} battle${S.aliveRelN === 1 ? "" : "s"}`;   // wording per Daby 12/19 (% of the battle, not "% longer", which would overstate it)
+          t.append(el("span", { class: "small prevs", title: `Averaged over ${nb}: how much of each battle they stayed alive compared with the others in their lane. Example: the lane averaged 60% of the battle and they lasted 77%, that's 17% more. Comparing within the lane means a lost lane doesn't count against anyone. Only battles of 8+ seconds with 4+ players count.`,
+            text: v > 0 ? `Alive ${v}% more of the battle than lane-mates (${nb})` : v < 0 ? `Alive ${-v}% less of the battle than lane-mates (${nb})` : `Alive as long as lane-mates (${nb})` })); }
         return t; })(),
       stat2("Damage taken / s", S.takenPs != null ? fmtK(S.takenPs) : "—", gm(G.takenPs, fmtK)),
       stat2("Healing / s", S.healPs != null ? fmtK(S.healPs) : "—", gm(G.healPs, fmtK)),
