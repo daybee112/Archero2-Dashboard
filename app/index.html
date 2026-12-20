@@ -2873,7 +2873,7 @@ body.env-staging .envbar { display: block; }
         if (S.aliveRelN >= 3 && S.aliveRel != null) { const v = Math.round(S.aliveRel * 100);   // needs 3+ battles to mean anything
           const nb = `${S.aliveRelN} battle${S.aliveRelN === 1 ? "" : "s"}`;   // wording per Daby 12/19 (% of the battle, not "% longer", which would overstate it)
           t.append(el("span", { class: "small prevs", title: `Over ${nb}: how long they stayed alive compared with the others in their lane. Example: lane-mates lasted 60% of the battle on average and they lasted 77%, that's 28% longer. Comparing within the lane means a lost lane doesn't count against anyone. Only battles of 8+ seconds with 4+ players count.`,
-            text: v > 0 ? `Alive ${v}% longer than lane-mates (${nb})` : v < 0 ? `Alive ${-v}% shorter than lane-mates (${nb})` : `Alive as long as lane-mates (${nb})` })); }
+            text: v > 0 ? `${v}% longer than lane-mates (${nb})` : v < 0 ? `${-v}% shorter than lane-mates (${nb})` : `Same as lane-mates (${nb})` })); }   // no "Alive": the tile already says Time alive (Daby 12/19)
         return t; })(),
       stat2("Damage taken / s", S.takenPs != null ? fmtK(S.takenPs) : "—", gm(G.takenPs, fmtK)),
       stat2("Healing / s", S.healPs != null ? fmtK(S.healPs) : "—", gm(G.healPs, fmtK)),
