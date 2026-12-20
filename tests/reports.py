@@ -211,6 +211,13 @@ async def main():
         def _lm(x):
             m = _re.search(r"(\d+)% (longer|shorter) than lane-mates", x); return (int(m.group(1)) * (1 if m.group(2) == "longer" else -1)) if m else (0 if "same as lane-mates" in x else None)
         lm = [_lm(x) for x in tanks]; nb = [int(_re.search(r"(\d+) battles?", x).group(1)) for x in tanks]
+        # phones: the battle count starts a second line (Daby 12/19)
+        tl = await pc.evaluate("(()=>{const r=document.querySelector('#rep-trend-tanks .tankline'); const a=r.querySelector('.l1').getBoundingClientRect(), b=r.querySelector('.l2').getBoundingClientRect(); return [b.top >= a.bottom - 1, getComputedStyle(r.querySelector('.l2'),'::before').content]})()")
+        check("tanks (phone): battle count starts a second line, no stray ·", tl == [True, 'none'], str(tl))
+        await pc.set_viewport_size({"width": 1280, "height": 900}); await pc.wait_for_timeout(200)
+        tl = await pc.evaluate("(()=>{const r=document.querySelector('#rep-trend-tanks .tankline'); const a=r.querySelector('.l1').getBoundingClientRect(), b=r.querySelector('.l2').getBoundingClientRect(); return [b.top >= a.bottom - 1, getComputedStyle(r.querySelector('.l2'),'::before').content]})()")
+        check("tanks (desktop): one line with a · separator", tl == [False, '" · "'], str(tl))
+        await pc.set_viewport_size({"width": 390, "height": 900}); await pc.wait_for_timeout(200)
         check("tanks: ranked by % longer than lane-mates, 3+ battles each", tanks and None not in lm and lm == sorted(lm, reverse=True) and min(nb) >= 3, str(tanks[:3]))
         wk = await pc.eval_on_selector_all("#rep-trend-table tbody tr td:first-child b", "b=>b.map(x=>x.innerText)")
         check("trends: weeks as 'Nov 17' dates, newest first", wk and all(not w.startswith("Week") for w in wk) and wk == sorted(wk, key=lambda x: (["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].index(x[:3]), int(x[4:])), reverse=True), str(wk))
