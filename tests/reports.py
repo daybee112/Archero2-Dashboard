@@ -37,15 +37,26 @@ async def main():
         h3 = await pg.eval_on_selector_all("#rep-body h3", "h=>h.map(x=>x.textContent)")
         check("sections: rounds, top 10 damage dealers, top 10 tanks, most improved DPS and tanks, takeaways", "Rounds" in h3 and "Takeaways" in h3 and any(x.startswith("Top 10 damage dealers") for x in h3) and any(x.startswith("Top 10 tanks") for x in h3) and any(x.startswith("Most improved DPS") for x in h3) and any(x.startswith("Most improved tanks") for x in h3), str(h3))
         lists = await pg.evaluate("""(()=>{const g=document.getElementById('rep-players'); const L=[...g.children].map(d=>[d.querySelector('h3').firstChild.textContent, d.querySelectorAll('.reprow').length]); return L})()""")
-        check("recap lists: top 10s hold up to 10, most improved up to 5", all((n <= 10 if h.startswith("Top 10") else n <= 5) and n >= 1 for h, n in lists), str(lists))
-        tk = await pg.eval_on_selector_all("#rep-players > div:nth-child(2) .reprow", "r=>r.map(x=>x.innerText.replace(/\\s+/g,' '))")
+        cap = {"Top 10": 10, "Personal bests": 10, "Lane MVPs": 3, "Season": 3}
+        check("recap lists: top 10s hold up to 10, most improved and healers up to 5", all(1 <= n <= next((v for k, v in cap.items() if h.startswith(k)), 5) for h, n in lists), str(lists))
+        check("phone order: damage dealers, most improved DPS, tanks, most improved tanks, healers, personal bests", [h for h, n in lists][:6] == ["Top 10 damage dealers", "Most improved DPS", "Top 10 tanks", "Most improved tanks", "Top healers", "Personal bests"][:len(lists[:6])] or [h for h, n in lists][:4] == ["Top 10 damage dealers", "Most improved DPS", "Top 10 tanks", "Most improved tanks"], str([h for h, n in lists]))
+        pos = await pg.evaluate("""(()=>Object.fromEntries([...document.querySelectorAll('#rep-players > div')].map(d=>{const r=d.getBoundingClientRect(); return [d.className, [Math.round(r.left), Math.round(r.top)]]})))()""")
+        check("desktop: damage beside tanks, improved DPS beside improved tanks", pos.get("rg-top", [0, 0])[1] == pos.get("rg-tanks", [0, 1])[1] and pos["rg-tanks"][0] > pos["rg-top"][0] and (("rg-up" not in pos) or ("rg-tanksup" not in pos) or pos["rg-up"][1] == pos["rg-tanksup"][1]), str(pos))
+        tk = await pg.eval_on_selector_all("#rep-players .rg-tanks .reprow", "r=>r.map(x=>x.querySelector('.l1').innerText)")
         import re as _re
-        vals = [(-1 if "shorter" in x else 1) * int(_re.search(r"(\d+)%", x).group(1)) if _re.search(r"\d+%", x) else 0 for x in tk]
-        check("top tanks: best first, each with battles, only players who outlived lane-mates", tk and vals == sorted(vals, reverse=True) and all("battle" in x for x in tk) and all(v > 0 for v in vals), str(list(zip(tk, vals))))
+        al = [x for x in tk if x.startswith("Alive")]; ab = [x for x in tk if x.startswith("Absorbed")]
+        av = [int(_re.search(r"(\d+)%", x).group(1)) for x in al]; bv = [float(_re.search(r"([\d.]+)x", x).group(1)) for x in ab]
+        check("top tanks: 'Alive x% longer' first, best first, then 'Absorbed Nx damage' (everyone survived) by damage", tk and tk == al + ab and av == sorted(av, reverse=True) and all(v > 0 for v in av) and bv == sorted(bv, reverse=True) and all(v > 1 for v in bv), str(tk))
+        ctx = await pg.eval_on_selector_all("#rep-players .rg-tanks .reprow .l3", "r=>r.map(x=>x.innerText)")
+        check("…each tank row has damage taken / healing vs lane-mates as context", len(ctx) == len(tk) and all("vs lane-mates" in x for x in ctx), str(ctx[:3]))
         await pg.set_viewport_size({"width": 390, "height": 900}); await pg.wait_for_timeout(200)
-        rz = await pg.evaluate("""(()=>[...document.querySelectorAll('#rep-players .tankrow')].map(r=>{const lh=parseFloat(getComputedStyle(r.querySelector('.l1')).lineHeight)||20; const n=r.firstElementChild.getBoundingClientRect(), a=r.querySelector('.l1').getBoundingClientRect(), b=r.querySelector('.l2').getBoundingClientRect(); return Math.abs(n.top-a.top)<4 && n.height<lh*1.3 && b.height<lh*1.3 && b.top >= a.bottom - 1}))()""")
-        check("recap tanks on a phone: name beside rank and %, battles on a 2nd line, at most 2 lines", rz and all(rz), str(rz))
+        rz = await pg.evaluate("""(()=>[...document.querySelectorAll('#rep-players .rg-tanks .tankrow')].map(r=>{const lh=parseFloat(getComputedStyle(r.querySelector('.l1')).lineHeight)||20; const n=r.firstElementChild.getBoundingClientRect(), a=r.querySelector('.l1').getBoundingClientRect(), b=(r.querySelector('.l3')||r.querySelector('.l2')).getBoundingClientRect(), rr=r.getBoundingClientRect(); return Math.abs(n.top-a.top)<4 && n.height<lh*1.3 && a.height<lh*1.3 && b.height<lh*1.3 && b.top >= a.bottom - 1 && rr.height < lh*2.6+14}))()""")
+        check("recap tanks on a phone: name beside rank and headline, battles + context on a 2nd line, at most 2 lines", rz and all(rz), str(rz))
         await pg.set_viewport_size({"width": 1280, "height": 900}); await pg.wait_for_timeout(200)
+        ob = await pg.evaluate("""(()=>{const o=document.getElementById('rep-officer'); return o ? {h:[...o.querySelectorAll('h3')].map(h=>h.firstChild.textContent), a:o.querySelectorAll('.reprow').length, t:o.innerText.slice(0,60)} : null})()""")
+        check("officers see Anchor check and Watch list, marked officers only", ob and ob["h"] == ["Anchor check", "Watch list"] and "Officers only" in ob["t"], str(ob))
+        wl = await pg.evaluate("""(()=>{const W=window.__officerRecap; if(!W) return null; const r=[]; for (const w of window.__allWeeks()) { const o=W(w); for (const p of o.watch) r.push([p.ign, +(p.avg/p.usual).toFixed(2)]); } return r})()""")
+        check("watch list: only players 30%+ below their own average", wl is not None and all(v <= 0.7 for _, v in wl), str(wl)[:200])
         tk = await pg.eval_on_selector_all("#rep-takeaways li", "l=>l.map(x=>x.innerText)")
         check("takeaways are prefilled and detailed", len(tk) >= 5 and tk[0].startswith("Went "), str(tk)[:300])
         # edit takeaways, then rebuild needs a second tap
@@ -63,7 +74,8 @@ async def main():
         await pg.click("#rep-body .imgbtn"); await pg.wait_for_timeout(600)
         sp = await pg.evaluate("(()=>{const s=window.__lastImgSpec; return {t:s.title, sub:s.subtitle, heads:s.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).map(x=>x.heading||'').filter(Boolean), grids:s.sections.filter(x=>x.grid).map(x=>x.grid.filter(Boolean).map(g=>g.heading)), first:(s.sections[0].grid?s.sections[0].grid[0]:s.sections[0]).heading, lanes:(s.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).find(x=>x.heading==='Rounds')||{table:{rows:[[0,{}]]}}).table.rows[0][1]}})()")
         check("recap image: title, season, final ranking first", "recap" in sp["t"] and "Season 5" in sp["sub"] and "Takeaways" in sp["heads"] and sp["first"] in ("Final ranking", "Ranking so far"), str(sp)[:300])
-        check("recap image: ranking beside rounds, player tables two to a row", sp["grids"] == [["Final ranking", "Rounds"], ["Top 10 damage dealers", "Top 10 tanks"], ["Most improved DPS", "Most improved tanks"]], str(sp["grids"]))
+        check("recap image: ranking beside rounds, player tables two to a row", sp["grids"] == [["Final ranking", "Rounds"], ["Top 10 damage dealers", "Top 10 tanks"], ["Most improved DPS", "Most improved tanks"], ["Top healers", "Personal bests"]], str(sp["grids"]))
+        check("recap image: lane MVPs table, no officer-only sections", any(h.startswith("Lane MVPs") for h in sp["heads"]) and not any(h in ("Anchor check", "Watch list") for h in sp["heads"]), str(sp["heads"]))
         segs = (sp["lanes"] or {}).get("segs") or []
         check("recap image: rounds' lanes colored (green won, red lost)", len(segs) == 3 and all(x["color"] in ("good", "bad", "muted") for x in segs) and any(x["color"] != "muted" for x in segs), str(segs))
         # the drawn image: side-by-side tables make it shorter than stacking them would
@@ -76,7 +88,7 @@ async def main():
         path = await (await dl.value).path(); data = open(path, "rb").read()
         import openpyxl
         wb = openpyxl.load_workbook(io.BytesIO(data))
-        check("recap .xlsx opens with 8 sheets", wb.sheetnames == ["Summary", "Ranking", "Rounds", "Top damage dealers", "Top tanks", "Most improved tanks", "Most improved DPS", "Takeaways"], str(wb.sheetnames))
+        check("recap .xlsx opens with 11 sheets (no officer-only ones)", wb.sheetnames == ["Summary", "Ranking", "Rounds", "Top damage dealers", "Top tanks", "Top healers", "Personal bests", "Lane MVPs", "Most improved tanks", "Most improved DPS", "Takeaways"], str(wb.sheetnames))
         check("…with data and a bold header row", wb["Rounds"].max_row >= 2 and wb["Rounds"]["A1"].font.b, str(wb["Rounds"].max_row))
         # picker changes week
         if len(opts) > 1:
@@ -305,6 +317,7 @@ async def main():
         vis = await pm.eval_on_selector_all("#rep-sub button:not([hidden])", "b=>b.map(x=>x.dataset.rep)")
         check("members see the recap, player cards, trends and DPS by week, not sign-ups or presets", vis == ["recap", "card", "trends", "heat"], str(vis))
         check("members get no edit or rebuild buttons", await pm.locator("#rep-rebuild").count() == 0 and await pm.locator("text=Edit takeaways").count() == 0)
+        check("members don't see the officers-only Anchor check / Watch list", await pm.locator("#rep-officer").count() == 0 and await pm.locator("#rep-players").count() == 1)
         check("no page errors (member)", not errm, str(errm[:2]))
         await b.close()
     print(f"{sum(res)} / {len(res)}")
