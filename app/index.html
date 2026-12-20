@@ -3146,8 +3146,8 @@ body.env-staging .envbar { display: block; }
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${204 + cols.length * 30}px` },
         el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:40px" }), el("col", { style: "width:46px" }), ...cols.map(() => el("col"))),
         el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { text: "Weeks", title: "Weeks registered, of the weeks with lists" }), el("th", { text: "Rounds", title: "Rounds deployed" }), ...cols.map(w => el("th", { class: signupsOf(w).full ? "" : "locol", title: signupsOf(w).assumed ? "Assumed: everyone in the guild that week except the players an officer listed" : signupsOf(w).full ? "From the preset screens" : "Lineups only", text: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") })))), tb)),
-      noteList(["Registration comes from the preset screens (each lane's list plus the subs) uploaded on the Expedition tab. Anyone deployed counts as registered.",
-        "* = assumed week.", "Players only count from the week they joined until the week they left."], { id: "rep-sign-notes" }));
+      noteList(["* = assumed week.", "Registration comes from the preset screens (each lane's list plus the subs) uploaded on the Expedition tab. Anyone deployed counts as registered.",
+        "Players only count from the week they joined until the week they left."], { id: "rep-sign-notes" }));
     const gw = $("rep-sign-table").parentElement; gw.addEventListener("scroll", () => syncRosterHead(), { passive: true });
     requestAnimationFrame(() => syncRosterHead());
   }
