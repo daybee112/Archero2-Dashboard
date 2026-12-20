@@ -1,6 +1,12 @@
 # Mirror live's data into staging
 
 Per Daby (2026-12-16): "sync live to staging" means an **exact mirror, Activity log included**. Live is only read.
+
+**Rule (Daby, 2026-12-19): run this sync every time Claude begins working on staging, without being asked.**
+
+Diff-only (since 2026-12-18): after steps 2-3, write only records whose data differs from staging (plus new ones),
+not all ~260. 2026-12-19's run wrote 13. Live's count runs a few above what's listable (6 on 12/19): records under
+user IDs that don't appear in the guild data (guests' own settings), not guild data.
 First done 2026-12-16 (252 records). Takes about 70 tool calls, most of them listings.
 
 - Live: `a699eb5d-8093-41f9-a74f-b4e8d5d70341` · Staging: `217b4230-3b53-4b4a-b34e-a0814e650f39`

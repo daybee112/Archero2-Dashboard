@@ -22,7 +22,7 @@ async def main():
         tabs = await pg.eval_on_selector_all("nav.tabs a", "a=>a.map(x=>x.innerText)")
         check("Reports is a main tab right after Expedition", tabs.index("Reports") == tabs.index("Expedition") + 1, str(tabs))
         tiles = await pg.eval_on_selector_all("#rep-sub button:not([hidden])", "b=>b.map(x=>x.innerText.replace(/\\s+/g,' ').trim())")
-        check("officer sees all five report tiles", tiles == ["📰 Weekly recap", "🪪 Player cards", "📈 Trends", "📝 Sign-ups", "🧩 Presets"], str(tiles))
+        check("officer sees all six report tiles", tiles == ["📰 Weekly recap", "🪪 Player cards", "📈 Trends", "🟩 DPS by week", "📝 Sign-ups", "🧩 Presets"], str(tiles))
         # seasons
         opts = await pg.eval_on_selector_all("#rep-week option", "o=>o.map(x=>x.textContent)")
         check("week picker: short one-line labels like 'Dec 15 · S5 week 11', no status tags", len(opts) >= 1 and all(" · S5 week " in o and len(o) <= 20 and "(" not in o for o in opts), str(opts))
@@ -206,10 +206,37 @@ async def main():
         tanks = await pc.eval_on_selector_all("#rep-trend-tanks .reprow", "r=>r.map(x=>x.innerText)")
         h3t = await pc.eval_on_selector_all("#rep-body h3", "h=>h.map(x=>x.textContent)")
         check("top 10 damage dealers and top 10 tanks", any(h.startswith("Top 10 damage dealers") for h in h3t) and any(h.startswith("Top 10 tanks") for h in h3t), str(h3t))
+        # player card chart: x labels never overlap (Daby 12/19)
+        await pc.click("#rep-sub button[data-rep=card]"); await pc.wait_for_timeout(300)
+        for nm in ("Hago26", "SilverScope", "daybee"):
+            await pc.select_option("#rep-player", label=nm); await pc.wait_for_timeout(200)
+            ov = await pc.evaluate("""(()=>{const ls=[...document.querySelectorAll('#rep-card-chart text.xlbl')].map(t=>t.getBBox()).sort((a,b)=>a.x-b.x); let o=0; for(let i=1;i<ls.length;i++) if(ls[i].x < ls[i-1].x+ls[i-1].width+2) o++; const vb=document.querySelector('#rep-card-chart').viewBox.baseVal; return [ls.length, o, ls.length ? Math.round(ls[ls.length-1].x+ls[ls.length-1].width) <= vb.width : true]})()""")
+            check(f"player card chart ({nm}): x labels don't overlap and stay inside", ov[0] >= 2 and ov[1] == 0 and ov[2], str(ov))
+        await pc.click("#rep-sub button[data-rep=trends]"); await pc.wait_for_timeout(300)
+        # tanks ranked by time alive vs lane-mates (12/19), 3+ battles, best first
+        import re as _re
+        def _lm(x):
+            m = _re.search(r"(\d+)% (longer|shorter) than lane-mates", x); return (int(m.group(1)) * (1 if m.group(2) == "longer" else -1)) if m else (0 if "same as lane-mates" in x else None)
+        lm = [_lm(x) for x in tanks]; nb = [int(_re.search(r"(\d+) battles?", x).group(1)) for x in tanks]
+        # phones (Daby 12/19): rank + name on one line with the %, details on a 2nd line, never more than 2 lines
+        rowsz = await pc.evaluate("""(()=>[...document.querySelectorAll('#rep-trend-tanks .reprow')].map(r=>{const lh=parseFloat(getComputedStyle(r.querySelector('.l1')).lineHeight)||20; const n=r.firstElementChild.getBoundingClientRect(), a=r.querySelector('.l1').getBoundingClientRect(), b=r.querySelector('.l2').getBoundingClientRect(); return [Math.abs(n.top-a.top)<4 && n.height<lh*1.3, b.height<lh*1.3, Math.round(r.getBoundingClientRect().height)]}))()""")
+        check("tanks (phone): name beside rank and %, each row at most 2 lines", rowsz and all(x[0] and x[1] for x in rowsz), str(rowsz[:4]))
+        h3s = await pc.eval_on_selector_all("#rep-trend-top-h .h3sub, #rep-trend-tanks-h .h3sub", "s=>s.map(x=>[x.textContent, getComputedStyle(x).display])")
+        check("trends: headings put the (note) on its own line", h3s == [["(avg DPS, 3+ battles)", "block"], ["(time alive vs lane-mates, 3+ battles)", "block"]], str(h3s))
+        nts = await pc.eval_on_selector_all("#rep-body .notes", "n=>n.map(x=>[x.id, x.querySelectorAll('p').length])")
+        check("trends: notes split and placed by section", [n[0] for n in nts] == ["rep-trend-note-weeks", "rep-trend-note-dps", "rep-trend-note-tanks"] and all(n[1] >= 1 for n in nts), str(nts))
+        # phones: the battle count starts a second line (Daby 12/19)
+        tl = await pc.evaluate("(()=>{const r=document.querySelector('#rep-trend-tanks .tankline'); const a=r.querySelector('.l1').getBoundingClientRect(), b=r.querySelector('.l2').getBoundingClientRect(); return [b.top >= a.bottom - 1, getComputedStyle(r.querySelector('.l2'),'::before').content]})()")
+        check("tanks (phone): battle count starts a second line, no stray ·", tl == [True, 'none'], str(tl))
+        await pc.set_viewport_size({"width": 1280, "height": 900}); await pc.wait_for_timeout(200)
+        tl = await pc.evaluate("(()=>{const r=document.querySelector('#rep-trend-tanks .tankline'); const a=r.querySelector('.l1').getBoundingClientRect(), b=r.querySelector('.l2').getBoundingClientRect(); return [b.top >= a.bottom - 1, getComputedStyle(r.querySelector('.l2'),'::before').content]})()")
+        check("tanks (desktop): one line with a · separator", tl == [False, '" · "'], str(tl))
+        await pc.set_viewport_size({"width": 390, "height": 900}); await pc.wait_for_timeout(200)
+        check("tanks: ranked by % longer than lane-mates, 3+ battles each", tanks and None not in lm and lm == sorted(lm, reverse=True) and min(nb) >= 3, str(tanks[:3]))
         wk = await pc.eval_on_selector_all("#rep-trend-table tbody tr td:first-child b", "b=>b.map(x=>x.innerText)")
         check("trends: weeks as 'Nov 17' dates, newest first", wk and all(not w.startswith("Week") for w in wk) and wk == sorted(wk, key=lambda x: (["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].index(x[:3]), int(x[4:])), reverse=True), str(wk))
         top = await pc.eval_on_selector_all("#rep-trend-top .reprow", "r=>r.map(x=>x.innerText)")
-        check("trends: top 10 with at least 3 rounds each", 0 < len(top) <= 10 and all(int(t.split(" rounds")[0].split("· ")[-1]) >= 3 for t in top), str(top[:2]))
+        check("trends: top 10 with at least 3 battles each", 0 < len(top) <= 10 and all(int(t.split(" battles")[0].split("· ")[-1]) >= 3 for t in top), str(top[:2]))
         check("trends: DPS chart", await pc.locator("#rep-trend-chart circle").count() >= 2)
         # ---- sign-ups (officers) from the preset screens' lists ----
         reg = await pc.evaluate("""(async()=>{ const db = await window.claude.use("db"); const w = window.__weeks().find(w => (w.rounds||[]).some(r=>r.result && (r.stats||[]).length));
@@ -225,7 +252,9 @@ async def main():
         body = await pc.inner_text("#rep-body")
         check("sign-ups: who isn't registered for the latest week, and unmatched names", "not registered for" in body.lower() and "SomeoneUnknown" in body, body[:200])
         sth = await pc.eval_on_selector_all("#rep-sign-table thead th", "t=>t.map(x=>x.innerText)")
-        check("grid: Player, Weeks, Rounds, then one column per week", sth[:3] == ["Player", "Weeks", "Rounds"] and len(sth) >= 4, str(sth))
+        check("grid: Player, Weeks registered, Rounds deployed, then one column per week", [x.replace("\n", " ") for x in sth[:3]] == ["Player", "Weeks registered", "Rounds deployed"] and len(sth) >= 4, str(sth))
+        th2 = await pc.evaluate("""(()=>[...document.querySelectorAll('#rep-sign-table th.th2')].map(h=>{const sp=[...h.querySelectorAll('span')]; const lh=parseFloat(getComputedStyle(sp[0]).lineHeight)||16; return [sp.length, sp.every(x=>x.getBoundingClientRect().height < lh*1.4), sp.every(x=>x.scrollWidth <= h.clientWidth)]}))()""")
+        check("Weeks/Rounds headers: exactly 2 lines each, nothing cut off", th2 == [[2, True, True], [2, True, True]], str(th2))
         check("no week picker any more (season picker instead)", await pc.locator("#rep-signweek").count() == 0 and await pc.locator("#rep-signseason").count() == 1)
         # an officer's assumption for a week without the lists: everyone registered except the listed players; join/leave weeks respected
         asm = await pc.evaluate("""(async()=>{ const db = await window.claude.use("db"); const ws = window.__weeks();
@@ -248,7 +277,7 @@ async def main():
         check("player names stay on one line", not nw, str(nw[:3]))
         stick = await pc.evaluate("getComputedStyle(document.querySelector('#rep-sign-table tbody td')).position")
         check("player column stays put while the weeks scroll", stick == "sticky", stick)
-        sw = await pc.evaluate("(()=>[...document.querySelectorAll('#rep-sign-table th')].filter(h=>{const r=document.createRange(); r.selectNodeContents(h); const n=[...r.getClientRects()].length; return n > h.innerText.split(/\\s+/).length}).map(h=>h.innerText))()")
+        sw = await pc.evaluate("(()=>[...document.querySelectorAll('#rep-sign-table th:not(.th2)')].filter(h=>{const r=document.createRange(); r.selectNodeContents(h); const n=[...r.getClientRects()].length; return n > h.innerText.split(/\\s+/).length}).map(h=>h.innerText))()")
         check("sign-ups headers wrap only between words", not sw, str(sw))
         await pc.click("#rep-sub button[data-rep=trends]"); await pc.wait_for_timeout(400)
         await pc.select_option("#rep-season", "all"); await pc.wait_for_timeout(300)
@@ -258,7 +287,7 @@ async def main():
         # member: no presets report
         pm, errm = await page(b, member=True)
         vis = await pm.eval_on_selector_all("#rep-sub button:not([hidden])", "b=>b.map(x=>x.dataset.rep)")
-        check("members see the recap, player cards and trends, not sign-ups or presets", vis == ["recap", "card", "trends"], str(vis))
+        check("members see the recap, player cards, trends and DPS by week, not sign-ups or presets", vis == ["recap", "card", "trends", "heat"], str(vis))
         check("members get no edit or rebuild buttons", await pm.locator("#rep-rebuild").count() == 0 and await pm.locator("text=Edit takeaways").count() == 0)
         check("no page errors (member)", not errm, str(errm[:2]))
         await b.close()

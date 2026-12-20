@@ -87,6 +87,19 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 .replist { display: flex; flex-direction: column; }
 .reprow { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
 .reprow > span:last-child { text-align: right; }
+.notes p { margin: 0 0 3px; }
+.notes p:last-child { margin-bottom: 0; }
+h3 .h3sub { display: block; font-size: .8em; }   /* smaller so the (note) fits one line on phones */
+.tankline .l2::before { content: " · "; }
+@media (max-width: 640px) {
+  /* phones (Daby 12/19): line 1 = rank + name | % vs lane-mates; line 2 = the details across the whole row, never more than 2 lines */
+  .reprow.tankrow { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 1px; }
+  .reprow.tankrow > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tankrow .tankline { display: contents; }
+  .tankrow .l1 { text-align: right; white-space: nowrap; }
+  .tankrow .l2 { grid-column: 1 / -1; text-align: right; white-space: nowrap; font-size: .8rem; color: var(--muted); }
+  .tankline .l2::before { content: none; }
+}
 .roundnotes { margin: 4px 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .good { color: var(--good); }
 .lk { color: var(--accent); }
@@ -115,6 +128,19 @@ table.signgrid td:first-child { position: sticky; left: 0; z-index: 2; backgroun
 table.signgrid thead th:first-child { z-index: 4; box-shadow: inset -1px 0 0 var(--line); padding-right: 6px; }
 table.signgrid th:nth-child(3), table.signgrid td:nth-child(3) { border-right: 1px solid var(--line); }
 table.signgrid th:nth-child(2), table.signgrid td:nth-child(2) { padding-left: 6px; }
+/* DPS by week: one color scale for every week (per Daby, from Tavern's report): 20K and under red, ~60K amber, 120K+ green */
+table.heatgrid td.hc { text-align: center; font-variant-numeric: tabular-nums; font-size: .8rem; }
+table.heatgrid td.hc.nc { color: var(--muted); }
+table.heatgrid th:nth-child(3), table.heatgrid td:nth-child(3) { border-right: 1px solid var(--line); }
+.kpi .prevs { color: var(--muted); display: block; margin-top: 2px; border-top: 1px dashed var(--line); padding-top: 2px; }
+table.heatgrid .prevs { display: block; white-space: nowrap; font-size: .66rem; color: var(--muted); line-height: 1.1; }
+th.th2 span { display: block; white-space: nowrap; }
+.heatkeys { display: flex; flex-direction: column; gap: 3px; margin: 0; }
+.heatrow { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.heatki { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }   /* each swatch stays with its label when the key wraps */
+.heatkey { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
+.heatkey.blank { box-shadow: inset 0 0 0 1px var(--line); }
+.heatdash { display: inline-block; width: 14px; text-align: center; }
 table.signgrid .locol { background: color-mix(in srgb, var(--muted, #888) 10%, transparent); }
 table.signgrid td.muted { color: var(--muted); }
 svg.linechart { width: 100%; max-width: 640px; height: auto; display: block; overflow: visible; }
@@ -787,6 +813,7 @@ body.env-staging .envbar { display: block; }
       <button type="button" data-rep="recap" aria-pressed="true"><span class="ic" aria-hidden="true">📰</span><span>Weekly recap</span></button>
       <button type="button" data-rep="card" aria-pressed="false"><span class="ic" aria-hidden="true">🪪</span><span>Player cards</span></button>
       <button type="button" data-rep="trends" aria-pressed="false"><span class="ic" aria-hidden="true">📈</span><span>Trends</span></button>
+      <button type="button" data-rep="heat" aria-pressed="false"><span class="ic" aria-hidden="true">🟩</span><span>DPS by week</span></button>
       <button type="button" data-rep="signups" aria-pressed="false" hidden><span class="ic" aria-hidden="true">📝</span><span>Sign-ups</span></button>
       <button type="button" data-rep="presets" aria-pressed="false" hidden><span class="ic" aria-hidden="true">🧩</span><span>Presets</span></button>
     </div>
@@ -2367,7 +2394,7 @@ body.env-staging .envbar { display: block; }
 
   // ================= reports (v12.0.0, per Daby) =================
   // Seasons: 12 weeks each, Tuesday to Monday. Season 5 started Tue Oct 6 2026 (per Daby); weeks are numbered from that.
-  const SEASON0 = { n: 5, start: new Date("2026-10-06T12:00:00") };
+  const SEASON0 = window.__expose && window.__season0 ? { n: window.__season0.n, start: new Date(window.__season0.start + "T12:00:00") } : { n: 5, start: new Date("2026-10-06T12:00:00") };
   function seasonOf(id) {
     const k = Math.round((weekTuesday(id) - SEASON0.start) / 6048e5);
     return { season: SEASON0.n + Math.floor(k / 12), week: ((k % 12) + 12) % 12 + 1 };
@@ -2529,7 +2556,7 @@ body.env-staging .envbar { display: block; }
     }
     if ((repSub === "presets" || repSub === "signups") && !isEditor) repSub = "recap";
     const box = $("rep-body"); box.replaceChildren();
-    try { ({ presets: renderPresetsReport, card: renderPlayerCard, trends: renderTrends, signups: renderSignups }[repSub] || renderRecap)(box); }
+    try { ({ presets: renderPresetsReport, card: renderPlayerCard, trends: renderTrends, signups: renderSignups, heat: renderHeatmap }[repSub] || renderRecap)(box); }
     catch (e) { box.replaceChildren(el("p", { class: "small err", text: "Couldn't show this report: " + (e && e.message || e) })); console.error(e); }
   }
   // short option text so every week fits on one line in the phone's picker: "Dec 15 · S5 week 11"
@@ -2704,7 +2731,8 @@ body.env-staging .envbar { display: block; }
       el("div", { class: "row", style: "gap:6px;flex-wrap:wrap", role: "group", "aria-label": "Filter" }, ...FILTERS.map(chip), fx ? (() => { const c = el("button", { type: "button", class: "linkbtn small", text: "Show everyone", id: "rep-filter-clear" }); c.addEventListener("click", () => { repFilter = null; renderReports(); }); return c; })() : null),
       el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, copyNames, copyTable, xlsxBtn),
       inc.length || lockedOnly.length ? el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-presets-table" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col"), el("col")), el("thead", {}, el("tr", {}, ...[["Player"], ["Chars"], ["Gear"], ["Runes"], ["Myst", "Mystling"], ["Behav", "Behavior"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)) : el("p", { class: "small good", text: fx ? "No one matches this filter." : "Every active player's preset is complete." }),
-      el("p", { class: "small muted", text: "Tap a name to open their Expedition preset. Red = something they can fill in now. 🔒 = the 3rd etched rune slot isn't unlocked in the game for them yet: tracked, never counted as missing (officers set it on the player's profile, under Runes)." }));
+      noteList(["Tap a name to open their Expedition preset.", "Red = something they can fill in now.",
+        "🔒 = the 3rd etched rune slot isn't unlocked in the game for them yet. It's tracked but never counted as missing (officers set it on the player's profile, under Runes)."], { id: "rep-presets-notes" }));
   }
   // ================= reports, round 2: player cards, guild trends, sign-ups (per Daby, 2026-12-17) =================
   const svT = (x) => x.survSec || x.surv;   // seconds alive (the % gives a fraction of a second when the reader saved it)
@@ -2725,7 +2753,14 @@ body.env-staging .envbar { display: block; }
       const pct = s.survPct != null ? s.survPct : (s.surv && dur ? Math.min(100, s.surv / dur * 100) : null);
       const dps = s.dmg != null && t ? s.dmg / t : null;
       const med = median((r.stats || []).filter(x => x.lane === s.lane && x.dmg != null && svT(x)).map(x => x.dmg / svT(x)));
-      out.push({ week: w.id, date: wkDate(w.id), season: seasonOf(w.id).season, round: r.n, opponent: r.opponent, lane: s.lane, laneRes: r.laneResults?.[s.lane]?.result || null,
+      // time alive vs lane-mates (v12.1, per Daby's durability check 12/19): percentage points above/below the lane's average,
+      // so a lost lane doesn't count against anyone; only lanes 8s+ with 4+ players, where it's a steady trait (split-half 0.6)
+      let laneAlive = null;   // the lane's average time alive (% of the battle), for "x% longer than lane-mates"
+      if (pct != null && dur >= 8 && !r.partialStats && !r.noDps) {
+        const off = r.offSet || [], mates = (r.stats || []).filter(x => x.lane === s.lane && !off.includes(x.ign)).map(x => x.survPct != null ? x.survPct : (svT(x) ? Math.min(100, svT(x) / dur * 100) : null)).filter(v => v != null);
+        if (mates.length >= 4 && !off.includes(ign)) laneAlive = mates.reduce((a, v) => a + v, 0) / mates.length;
+      }
+      out.push({ week: w.id, laneAlive, date: wkDate(w.id), season: seasonOf(w.id).season, round: r.n, opponent: r.opponent, lane: s.lane, laneRes: r.laneResults?.[s.lane]?.result || null,
         dmg: s.dmg ?? null, heal: s.heal ?? null, taken: s.taken ?? null, t: t || null, pct, end: pct != null ? pct >= 99.5 : null, dps,
         counts: dps != null && !r.partialStats && !r.noDps && !(r.offSet || []).includes(ign), idx: dps != null && med ? dps / med : null,
         anchor: r.our?.[s.lane]?.anchor === ign });
@@ -2740,6 +2775,9 @@ body.env-staging .envbar { display: block; }
     const best = c.length ? c.reduce((a, x) => x.dps > a.dps ? x : a) : null;
     return { n: rows.length, counted: c.length, avg: meanOf(c.map(x => x.dps)), best, idx: meanOf(c.map(x => x.idx).filter(v => v != null)),
       alive: meanOf(pcts.map(x => x.pct)), end: pcts.filter(x => x.end).length, endN: pcts.length,
+      // their total time alive ÷ their lane-mates' over the same battles (a ratio of totals, so one short lane can't blow it up)
+      ...(() => { const q = rows.filter(x => x.laneAlive); const lane = q.reduce((a, x) => a + x.laneAlive, 0);
+        return { aliveRel: lane ? q.reduce((a, x) => a + x.pct, 0) / lane - 1 : null, aliveRelN: q.length }; })(),
       takenPs: meanOf(tk.map(x => x.taken / x.t)), healPs: meanOf(hl.map(x => x.heal / x.t)), tkN: tk.length,
       sustain: tkSum ? sum(both, x => x.heal) / tkSum : null, trade: tkSum ? sum(both, x => x.dmg) / tkSum : null,
       lanesWon: rows.filter(x => x.laneRes === "won").length, lanesN: rows.filter(x => x.laneRes).length, anchored: rows.filter(x => x.anchor).length };
@@ -2816,11 +2854,20 @@ body.env-staging .envbar { display: block; }
     const segs = []; let cur = [];
     pts.forEach((p, i) => { if (p.v == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push(`${x(i).toFixed(1)},${y(p.v).toFixed(1)}`); }); if (cur.length) segs.push(cur);
     for (const s of segs) if (s.length > 1) mk("polyline", { points: s.join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": 2 });
-    const step = Math.max(1, Math.ceil(pts.length / 8));
+    // x labels: always the last one (pinned to the right edge), then the first, then evenly spaced ones, each only where it
+    // fits without touching another (labels overlapped at the end, Daby 12/19). Width is estimated: ~5.8 units per character.
+    const last = pts.length - 1, lw = (i) => String(pts[i].label || "").length * 5.8;
+    const span = (i) => i === last && pts.length > 1 ? [W - pr - lw(i), W - pr] : [x(i) - lw(i) / 2, x(i) + lw(i) / 2];
+    const step = Math.max(1, Math.ceil(pts.length / 8)), shown = [];
+    for (const i of [last, 0, ...pts.map((_, k) => k).filter(k => k % step === 0 && k !== 0 && k !== last)]) {
+      const [a0, a1] = span(i);
+      if (i >= 0 && !shown.includes(i) && shown.every(j => { const [b0, b1] = span(j); return a1 + 4 <= b0 || b1 + 4 <= a0; })) shown.push(i);
+    }
+    const showLbl = (i) => shown.includes(i);
     pts.forEach((p, i) => {
       if (p.v != null) { const c = mk("circle", { cx: x(i), cy: y(p.v), r: 4, fill: p.hollow ? "var(--surface)" : "var(--accent)", stroke: "var(--accent)", "stroke-width": 1.5 });
         const t = document.createElementNS(NS, "title"); t.textContent = p.tip || `${p.label}: ${fmt(p.v)}`; c.append(t); }
-      if (i % step === 0 || i === pts.length - 1) mk("text", { x: x(i), y: H - 8, "text-anchor": "middle", "font-size": 10, fill: "var(--muted)" }).textContent = p.label;
+      if (showLbl(i)) mk("text", { x: i === last && pts.length > 1 ? W - pr : x(i), y: H - 8, "text-anchor": i === last && pts.length > 1 ? "end" : "middle", "font-size": 10, fill: "var(--muted)", class: "xlbl" }).textContent = p.label;
     });
     return svg;
   }
@@ -2840,11 +2887,19 @@ body.env-staging .envbar { display: block; }
     const scope = el("select", { id: "rep-scope", "aria-label": "Rounds" }, el("option", { value: "season", text: `Season ${sn}` }), el("option", { value: "all", text: "All seasons" }));
     scope.value = repScope; scope.addEventListener("change", () => { repScope = scope.value; renderReports(); });
     const gm = (v, f) => v == null ? "" : `guild median ${f(v)}`;
+    const prevS = repScope === "season" ? seasonDps(m.ign, sn - 1) : null;   // last season's average, for reference
     const kpis = el("div", { class: "kpis", id: "rep-card-kpis" },
-      stat2("Avg DPS", fmtRate(S.avg), [S.idx != null ? `${S.idx.toFixed(1)}× their lane's median` : "", gm(G.avg, fmtRate)].filter(Boolean).join(" · ") || `${S.counted} rounds counted`),
+      (() => { const t = stat2("Avg DPS", fmtRate(S.avg), [S.idx != null ? `${S.idx.toFixed(1)}× their lane's median` : "", gm(G.avg, fmtRate)].filter(Boolean).join(" · ") || `${S.counted} rounds counted`, "rep-card-avg");
+        if (prevS && S.avg != null) t.append(el("span", { class: "small prevs", title: `Season ${sn - 1}: ${prevS.n} counted round${prevS.n === 1 ? "" : "s"}`, text: `Season ${sn - 1}: ${fmtRate(prevS.avg)} (${vsPrev(S.avg, prevS.avg)} now)` }));   // last season, own line
+        return t; })(),
       stat2("Best round", S.best ? fmtRate(S.best.dps) : "—", S.best ? `${S.best.date} R${S.best.round} vs ${S.best.opponent}` : ""),
       stat2("Lanes won", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—", S.anchored ? `anchored ${S.anchored}` : ""),
-      stat2("Time alive", pctOr(S.alive), S.endN ? `lasted to the end ${S.end} of ${S.endN}${G.alive != null ? ` · ${gm(G.alive, pctOr)}` : ""}` : ""),
+      (() => { const t = stat2("Time alive", pctOr(S.alive), S.endN ? `lasted to the end ${S.end} of ${S.endN}${G.alive != null ? ` · ${gm(G.alive, pctOr)}` : ""}` : "", "rep-card-alive");
+        if (S.aliveRelN >= 3 && S.aliveRel != null) { const v = Math.round(S.aliveRel * 100);   // needs 3+ battles to mean anything
+          const nb = `${S.aliveRelN} battle${S.aliveRelN === 1 ? "" : "s"}`;   // wording per Daby 12/19 (% of the battle, not "% longer", which would overstate it)
+          t.append(el("span", { class: "small prevs", title: `Over ${nb}: how long they stayed alive compared with the others in their lane. Example: lane-mates lasted 60% of the battle on average and they lasted 77%, that's 28% longer. Comparing within the lane means a lost lane doesn't count against anyone. Only battles of 8+ seconds with 4+ players count.`,
+            text: v > 0 ? `${v}% longer than lane-mates (${nb})` : v < 0 ? `${-v}% shorter than lane-mates (${nb})` : `Same as lane-mates (${nb})` })); }   // no "Alive": the tile already says Time alive (Daby 12/19)
+        return t; })(),
       stat2("Damage taken / s", S.takenPs != null ? fmtK(S.takenPs) : "—", gm(G.takenPs, fmtK)),
       stat2("Healing / s", S.healPs != null ? fmtK(S.healPs) : "—", gm(G.healPs, fmtK)),
       stat2("Sustain", fmtX(S.sustain), ["healing ÷ damage taken", gm(G.sustain, (v) => v.toFixed(2))].filter(Boolean).join(" · ")),
@@ -2896,6 +2951,9 @@ body.env-staging .envbar { display: block; }
       el("p", { class: "small muted", text: "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it. Guild median = the middle active player on that stat." }));
   }
 
+  // short notes, one idea per line (Daby 12/19: no big text blobs)
+  function noteList(lines, attrs = {}) { return el("div", { class: "notes", ...attrs }, ...lines.filter(Boolean).map(t => el("p", { class: "small muted", text: t }))); }
+
   // ----- guild trends, by season or all time -----
   function renderTrends(box) {
     const seasons = seasonIds();
@@ -2916,10 +2974,16 @@ body.env-staging .envbar { display: block; }
     const noDpsWeeks = played.filter(x => x.R.avgDps == null);
     // top 10 damage dealers: average DPS over counted rounds, at least 3 (per Daby)
     const per = act.map(m => { const r = playerRounds(m.ign).filter(inScope), c = r.filter(x => x.counts), pc = r.filter(x => x.pct != null), tk = r.filter(x => x.taken && x.t);
-      return { m, n: c.length, avg: meanOf(c.map(x => x.dps)), alive: meanOf(pc.map(x => x.pct)), nt: tk.length, takenR: meanOf(tk.map(x => x.taken)), takenPs: meanOf(tk.map(x => x.taken / x.t)), aliveT: meanOf(tk.filter(x => x.pct != null).map(x => x.pct)) }; });
+      return { m, n: c.length, avg: meanOf(c.map(x => x.dps)), alive: meanOf(pc.map(x => x.pct)), nt: tk.length, takenR: meanOf(tk.map(x => x.taken)), takenPs: meanOf(tk.map(x => x.taken / x.t)), aliveT: meanOf(tk.filter(x => x.pct != null).map(x => x.pct)),
+        healPs: meanOf(r.filter(x => x.heal != null && x.t).map(x => x.heal / x.t)),
+        // time alive vs lane-mates, same as the player card: their total ÷ lane-mates' total over the same battles
+        ...(() => { const q = r.filter(x => x.laneAlive), lane = q.reduce((a, x) => a + x.laneAlive, 0); return { longer: lane ? q.reduce((a, x) => a + x.pct, 0) / lane - 1 : null, nb: q.length }; })() }; });
     const top = per.filter(p => p.n >= 3).sort((a, z) => z.avg - a.avg).slice(0, 10);
-    // top 10 tanks: the most damage soaked per round (rounds with damage taken recorded, at least 3), with how long they stayed alive
-    const tanks = per.filter(p => p.nt >= 3).sort((a, z) => z.takenR - a.takenR).slice(0, 10);
+    // top 10 tanks (changed 12/19 per Daby, after the durability check): ranked by how much longer they stay alive than their
+    // lane-mates (3+ battles), the steadiest toughness number we have (0.60 vs 0.20 for damage taken per round, which mostly
+    // depends on the opponent). Damage taken and healing are shown for context only.
+    const tanks = per.filter(p => p.nb >= 3 && p.longer != null).sort((a, z) => z.longer - a.longer).slice(0, 10);
+    const lmTxt = (v) => { const k = Math.round(v * 100); return k > 0 ? `${k}% longer` : k < 0 ? `${-k}% shorter` : "same"; };
     const dpsFL = (() => { const v = played.filter(x => x.R.avgDps != null); return v.length >= 2 ? v[v.length - 1].R.avgDps / v[0].R.avgDps - 1 : null; })();
     const kpis = el("div", { class: "kpis", id: "rep-trend-kpis" },
       stat2("Record", played.length ? `${wins}–${losses} rounds` : "—", ln ? `${lw} of ${ln} lanes won · ${played.length} week${played.length === 1 ? "" : "s"}` : ""),
@@ -2936,21 +3000,21 @@ body.env-staging .envbar { display: block; }
     const spec = () => ({ title: `ArchAcademy · ${scopeTxt} trends`, subtitle: `${played.length} week${played.length === 1 ? "" : "s"} with results · ${wins}–${losses} rounds · ${lw} of ${ln} lanes`, w: 760,
       sections: [{ heading: "Week by week", table: { columns: [{ label: "Week", w: 1.2 }, { label: "Record" }, { label: "Lanes" }, { label: "Rank" }, { label: "Avg DPS", align: "right" }, { label: "Alive", align: "right" }, { label: "Registered", align: "right" }],
           rows: W.map(x => [`${wkDate(x.w.id)} (${wkTag(x)})`, x.R ? `${x.R.wins}–${x.R.losses}` : "—", x.R ? `${x.R.lanesWon}/${x.R.played * 3}` : "—", x.R && x.R.place ? ord(x.R.place) : "—", x.R && x.R.avgDps != null ? fmtK(x.R.avgDps) : "—", x.R ? pctOr(x.R.surv.avg) : "—", regTxt(x)]) } },
-        top.length ? { heading: "Top 10 damage dealers (avg DPS, 3+ rounds)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "Avg DPS", align: "right" }, { label: "Rounds", align: "right" }, { label: "Alive", align: "right" }],
+        top.length ? { heading: "Top 10 damage dealers (avg DPS, 3+ battles)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "Avg DPS", align: "right" }, { label: "Battles", align: "right" }, { label: "Alive", align: "right" }],
           rows: top.map((p, i) => [String(i + 1), p.m.ign, fmtRate(p.avg), String(p.n), pctOr(p.alive)]) } } : null,
-        tanks.length ? { heading: "Top 10 tanks (damage taken per round, 3+ rounds)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "Taken / round", align: "right" }, { label: "Taken / s", align: "right" }, { label: "Alive", align: "right" }],
-          rows: tanks.map((p, i) => [String(i + 1), p.m.ign, fmtBig(p.takenR), fmtK(p.takenPs), pctOr(p.aliveT)]) } } : null].filter(Boolean) });
+        tanks.length ? { heading: "Top 10 tanks (time alive vs lane-mates, 3+ battles)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "vs lane-mates", align: "right" }, { label: "Battles", align: "right" }, { label: "Taken / round", align: "right" }, { label: "Heal / s", align: "right" }],
+          rows: tanks.map((p, i) => [String(i + 1), p.m.ign, lmTxt(p.longer), String(p.nb), p.takenR != null ? fmtBig(p.takenR) : "—", p.healPs != null ? fmtK(p.healPs) : "—"]) } } : null].filter(Boolean) });
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-${allT ? "all-time" : "season-" + repSeason}-trends.xlsx`, makeXlsx([
       { name: "Weeks", rows: [["Week of", "Season", "Season week", "Wins", "Losses", "Lanes won", "Lanes played", "Rank in group", "Final", "Guild avg DPS", "Avg time alive %", "Lasted to the end", "Registered"],
         ...W.map(x => [wkDate(x.w.id), x.season, x.sn, x.R ? x.R.wins : "", x.R ? x.R.losses : "", x.R ? x.R.lanesWon : "", x.R ? x.R.played * 3 : "", x.R && x.R.place ? x.R.place : "", x.R ? (x.R.final ? "yes" : "no") : "", x.R && x.R.avgDps != null ? Math.round(x.R.avgDps) : "", x.R && x.R.surv.avg != null ? Math.round(x.R.surv.avg) : "", x.R ? x.R.surv.end : "", x.su.full ? x.su.ids.size : ""])] },
-      { name: "Top 10 damage", rows: [["Rank", "Player", "Avg DPS", "Counted rounds", "Avg time alive %"], ...top.map((p, i) => [i + 1, p.m.ign, Math.round(p.avg), p.n, p.alive != null ? Math.round(p.alive) : ""])] },
-      { name: "Top 10 tanks", rows: [["Rank", "Player", "Damage taken per round", "Damage taken per second", "Rounds with damage taken", "Avg time alive %"], ...tanks.map((p, i) => [i + 1, p.m.ign, Math.round(p.takenR), Math.round(p.takenPs), p.nt, p.aliveT != null ? Math.round(p.aliveT) : ""])] }]), xlsxBtn));
+      { name: "Top 10 damage", rows: [["Rank", "Player", "Avg DPS", "Counted battles", "Avg time alive %"], ...top.map((p, i) => [i + 1, p.m.ign, Math.round(p.avg), p.n, p.alive != null ? Math.round(p.alive) : ""])] },
+      { name: "Top 10 tanks", rows: [["Rank", "Player", "Time alive vs lane-mates %", "Battles counted", "Damage taken per round", "Rounds with damage taken", "Healing per second"], ...tanks.map((p, i) => [i + 1, p.m.ign, Math.round(p.longer * 100), p.nb, p.takenR != null ? Math.round(p.takenR) : "", p.nt, p.healPs != null ? Math.round(p.healPs) : ""])] }]), xlsxBtn));
     box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Guild trends" }), el("span", { class: "small muted", text: allT ? "Every week on record" : `Season ${repSeason} · 12 weeks, Tue to Mon` })),
       el("div", { class: "field noprint", style: "max-width:220px" }, el("label", { for: "rep-season", text: "Season" }), pick),
       el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn));
     if (!played.length) { box.append(el("p", { class: "small", id: "rep-trend-empty" }, el("b", { text: `No round results in ${scopeTxt} yet.` }))); return; }
-    const rankList = (id, list, line) => list.length ? el("div", { class: "replist", id }, ...list.map((p, i) => el("div", { class: "reprow" }, el("span", {}, el("span", { class: "muted", text: `${i + 1}. ` }), el("b", { text: p.m.ign })), el("span", { text: line(p) })))) : null;
+    const rankList = (id, list, line) => list.length ? el("div", { class: "replist", id }, ...list.map((p, i) => el("div", { class: "reprow" }, el("span", {}, el("span", { class: "muted", text: `${i + 1}. ` }), el("b", { text: p.m.ign })), (() => { const v = line(p); return typeof v === "string" ? el("span", { text: v }) : v; })()))) : null;
     box.append(kpis,
       el("h3", { text: "Guild Avg DPS by week" }), lineChart(W.map(x => ({ label: wkDate(x.w.id), v: x.R ? x.R.avgDps : null, hollow: x.R && !x.R.final, tip: `${wkDate(x.w.id)}: ${x.R && x.R.avgDps != null ? fmtRate(x.R.avgDps) : "no results"}${x.R && !x.R.final ? " (in progress)" : ""}` })), { fmt: fmtK, h: 140, id: "rep-trend-chart" }),
       noDpsWeeks.length ? el("p", { class: "small muted", style: "margin:0", id: "rep-trend-nodps", text: `No DPS for ${noDpsWeeks.map(x => wkDate(x.w.id)).join(", ")}: every round that week was left out of DPS by an officer.` }) : null,
@@ -2958,14 +3022,89 @@ body.env-staging .envbar { display: block; }
       el("h3", { text: "Week by week" }),
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-trend-table" }, el("colgroup", {}, ...["18%", "13%", "12%", "11%", "12%", "12%", "22%"].map((w, k) => el("col", { ...(k ? {} : { class: "pcol" }), style: `width:${w}` }))),
         el("thead", {}, el("tr", {}, ...[["Week"], ["Record", "Round record (… = in progress)"], ["Lanes", "Lanes won"], ["Rank", "Rank in our group of 4"], ["DPS", "Guild Avg DPS"], ["Alive", "Avg time alive"], ["Registered", "Players registered (weeks with the preset screens' lists)"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)),
-      el("h3", { text: "Top 10 damage dealers (avg DPS, 3+ rounds)" }),
-      rankList("rep-trend-top", top, (p) => `${fmtRate(p.avg)} · ${p.n} rounds · alive ${pctOr(p.alive)}`) || el("p", { class: "small muted", text: "No one has 3 counted rounds yet." }),
-      el("h3", { text: "Top 10 tanks (damage taken per round, 3+ rounds)" }),
-      rankList("rep-trend-tanks", tanks, (p) => `${fmtBig(p.takenR)}/round · ${fmtK(p.takenPs)}/s · alive ${pctOr(p.aliveT)}`) || el("p", { class: "small muted", text: "No one has 3 rounds with damage taken recorded yet." }),
-      el("p", { class: "small muted", text: "Seasons are 12 weeks, Tuesday to Monday. Hollow dots = week still in progress. DPS uses the same counted rounds as the Roster's averages. Tanks = most damage soaked per round, from rounds with damage taken recorded. Registered * = assumed (everyone in the guild that week except the players an officer listed), for weeks without the preset screens' lists." }));
+      noteList(["Seasons are 12 weeks, Tuesday to Monday. Hollow dots on the charts = week still in progress.",
+        "Registered * = assumed: everyone in the guild that week except the players an officer listed, for weeks without the preset screens' lists."], { id: "rep-trend-note-weeks" }),
+      el("h3", { id: "rep-trend-top-h" }, "Top 10 damage dealers", el("span", { class: "h3sub", text: "(avg DPS, 3+ battles)" })),
+      rankList("rep-trend-top", top, (p) => `${fmtRate(p.avg)} · ${p.n} battles · alive ${pctOr(p.alive)}`) || el("p", { class: "small muted", text: "No one has 3 counted battles yet." }),
+      noteList(["DPS = damage ÷ seconds survived, from the same counted battles as the Roster's averages."], { id: "rep-trend-note-dps" }),
+      el("h3", { id: "rep-trend-tanks-h" }, "Top 10 tanks", el("span", { class: "h3sub", text: "(time alive vs lane-mates, 3+ battles)" })),
+      // two parts so phones can break before the battle count (Daby 12/19): "% vs lane-mates" beside the rank, the rest beside the name
+      (l => (l && l.querySelectorAll(".reprow").forEach(r => r.classList.add("tankrow")), l))(rankList("rep-trend-tanks", tanks, (p) => el("span", { class: "tankline" }, el("span", { class: "l1", text: Math.round(p.longer * 100) ? `${lmTxt(p.longer)} than lane-mates` : "same as lane-mates" }),
+        el("span", { class: "l2", text: [`${p.nb} battle${p.nb === 1 ? "" : "s"}`, p.takenR != null ? `${fmtBig(p.takenR)} taken/round` : "", p.healPs != null ? `${fmtK(p.healPs)} heal/s` : ""].filter(Boolean).join(" · ") })))) || el("p", { class: "small muted", text: "No one has 3 battles to compare yet." }),
+      noteList(["Ranked by how much longer they stay alive than the others in their lane, the same number as on the player cards. A lost lane doesn't count against anyone.",
+        "Only battles of 8+ seconds with 4+ players count.",
+        "Damage taken and healing are there for context only. Damage taken mostly depends on who you're fighting, so it isn't used to rank."], { id: "rep-trend-note-tanks" }));
   }
 
   // ----- sign-ups (officers only): one row per player, one column per week (per Daby's mockup, 2026-12-18) -----
+  // ----- DPS by week (v12.1, per Daby): each player's DPS for each week on one fixed color scale, so a number is the
+  // same color every week and a player's trajectory shows at a glance. Same counting rules as the DPS averages.
+  let repHeatSeason = null;
+  const HEAT = { lo: 20000, mid: 60000, hi: 120000 };
+  function heatColor(v) {   // red → amber → green on a log scale, see-through so text reads in light and dark themes
+    const t = Math.max(0, Math.min(1, Math.log(v / HEAT.lo) / Math.log(HEAT.hi / HEAT.lo)));
+    return `hsla(${Math.round(t * 120)}, 65%, 45%, 0.38)`;
+  }
+  function heatRows(cols, prevSeason) {
+    const ws = new Set(cols.map(w => w.id));
+    return allMembers().filter(m => (m.status || "active") === "active").map(m => {
+      const ms = playerMatches(m.ign).filter(x => ws.has(x.week));
+      const cells = cols.map(w => { const wk = ms.filter(x => x.week === w.id), c = wk.filter(x => x.counts);
+        if (!wk.length) return null;
+        if (!c.length) return { played: wk.length, v: null };
+        return { v: c.reduce((a, x) => a + x.dps, 0) / c.length, n: c.length, played: wk.length }; });
+      const vals = ms.filter(x => x.counts).map(x => x.dps);
+      if (!vals.length) return null;
+      const wv = cells.filter(c => c && c.v != null).map(c => c.v).reverse();   // oldest → newest
+      let trend = null;   // the last two weeks played vs the weeks before them (needs 3+ weeks)
+      if (wv.length >= 3) { const late = (wv[wv.length - 1] + wv[wv.length - 2]) / 2, early = wv.slice(0, -2).reduce((a, x) => a + x, 0) / (wv.length - 2); const ch = late / early - 1; trend = { ch, sym: ch > 0.1 ? "▲" : ch < -0.1 ? "▼" : "●" }; }
+      return { m, cells, avg: vals.reduce((a, x) => a + x, 0) / vals.length, n: vals.length, trend, prev: prevSeason != null ? seasonDps(m.ign, prevSeason) : null };
+    }).filter(Boolean).sort((a, z) => z.avg - a.avg);
+  }
+  function renderHeatmap(box) {
+    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "DPS by week" }), el("span", { class: "small muted", text: "live" })));
+    const seasons = seasonIds();
+    if (!seasons.length) { box.append(el("p", { class: "small muted", text: "No weeks yet." })); return; }
+    if (repHeatSeason !== "all" && !seasons.includes(repHeatSeason)) repHeatSeason = seasons[0];
+    const allT = repHeatSeason === "all", scopeTxt = allT ? "All time" : `Season ${repHeatSeason}`;
+    const pick = el("select", { id: "rep-heatseason", "aria-label": "Season" }, ...seasons.map(n => el("option", { value: String(n), text: `Season ${n}` })), el("option", { value: "all", text: "All time" }));
+    pick.value = String(repHeatSeason); pick.addEventListener("change", () => { repHeatSeason = pick.value === "all" ? "all" : +pick.value; renderReports(); });
+    const cols = allWeeks().filter(w => (allT || seasonOf(w.id).season === repHeatSeason) && (w.rounds || []).some(r => (r.stats || []).length));   // newest first (Daby, 12/19), weeks with results
+    box.append(el("div", { class: "field noprint", style: "max-width:220px" }, el("label", { for: "rep-heatseason", text: "Season" }), pick));
+    if (!cols.length) { box.append(el("p", { class: "small muted", text: `No results yet for ${scopeTxt}.` })); return; }
+    const ps = allT ? null : repHeatSeason - 1, rows = heatRows(cols, ps), k = (v) => fmtRate(v).replace("/s", "");
+    const hasPrev = rows.some(r => r.prev);
+    const cellTitle = (r, w, c) => !c ? `${wkDate(w.id)}: not deployed` : c.v == null ? `${wkDate(w.id)}: played ${c.played} round${c.played === 1 ? "" : "s"}, no results recorded that count toward DPS (missing or partial stats, or left out)`
+      : `${wkDate(w.id)}: ${fmtRate(c.v)} average over ${c.n} counted round${c.n === 1 ? "" : "s"}`;
+    const spec = () => ({ title: `DPS by week · ${scopeTxt}`, subtitle: "Average DPS per week · same color scale every week", w: Math.max(640, 330 + cols.length * 64),
+      sections: [{ table: { columns: [{ label: "Player", w: 1.6 }, { label: "Avg" }, ...(hasPrev ? [{ label: `S${ps} avg` }] : []), { label: "Trend" }, ...cols.map(w => ({ label: wkDate(w.id) }))],
+        rows: rows.map(r => [r.m.ign, k(r.avg), ...(hasPrev ? [r.prev ? { text: k(r.prev.avg), color: "muted" } : ""] : []), r.trend ? r.trend.sym : "", ...r.cells.map(c => !c ? "" : c.v == null ? { text: "–", color: "muted" } : { text: k(c.v), color: c.v >= HEAT.hi ? "good" : c.v <= HEAT.lo ? "bad" : null })]) } },
+        { text: "DPS = damage ÷ seconds survived, averaged over the week's counted rounds. Blank = not deployed · – = played, no results recorded. Trend = last two weeks vs the weeks before (▲ up 10%+, ▼ down 10%+)." }] });
+    const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
+    xlsxBtn.addEventListener("click", () => saveFile(`archacademy-dps-by-week-${allT ? "all-time" : "season-" + repHeatSeason}.xlsx`, makeXlsx([
+      { name: "DPS by week", rows: [["Player", "Average DPS", "Counted rounds", ...(hasPrev ? [`Season ${ps} average DPS`, `Season ${ps} rounds`] : []), "Trend", ...cols.map(w => wkDate(w.id))],
+        ...rows.map(r => [r.m.ign, Math.round(r.avg), r.n, ...(hasPrev ? [r.prev ? Math.round(r.prev.avg) : "", r.prev ? r.prev.n : ""] : []), r.trend ? `${r.trend.ch >= 0 ? "+" : ""}${Math.round(r.trend.ch * 100)}%` : "", ...r.cells.map(c => !c ? "" : c.v == null ? "no results recorded" : Math.round(c.v))])] }]), xlsxBtn));
+    const tb = el("tbody");
+    for (const r of rows) tb.append(el("tr", {}, el("td", {}, el("b", { text: r.m.ign })),
+      el("td", { class: "hc", title: `${r.n} counted round${r.n === 1 ? "" : "s"} in ${scopeTxt.toLowerCase()}` + (r.prev ? `\nSeason ${ps}: ${fmtRate(r.prev.avg)} over ${r.prev.n} round${r.prev.n === 1 ? "" : "s"} (${vsPrev(r.avg, r.prev.avg)} now)` : "") },
+        k(r.avg), r.prev ? el("span", { class: "prevs", text: `S${ps} ${k(r.prev.avg).replace(" ", "")}` }) : null),
+      el("td", { class: "hc" + (r.trend ? (r.trend.sym === "▲" ? " good" : r.trend.sym === "▼" ? " err" : "") : ""), title: r.trend ? `Last two weeks vs before: ${r.trend.ch >= 0 ? "+" : ""}${Math.round(r.trend.ch * 100)}%` : "Needs 3 weeks", text: r.trend ? r.trend.sym : "" }),
+      ...r.cells.map((c, i) => el("td", { class: "hc" + (c && c.v == null ? " nc" : ""), title: cellTitle(r, cols[i], c), style: c && c.v != null ? `background:${heatColor(Math.round(c.v / 1000) * 1000)}` : "", text: !c ? "" : c.v == null ? "–" : k(c.v) }))));
+    const ki = (sw, t) => el("span", { class: "heatki" }, sw, t);
+    const key = el("div", { class: "heatkeys small muted", id: "rep-heat-key" },   // one line per kind of cell (Daby 12/19)
+      el("div", { class: "heatrow" }, ki(el("span", { class: "heatkey", style: `background:${heatColor(HEAT.lo)}` }), "20K or less"), ki(el("span", { class: "heatkey", style: `background:${heatColor(HEAT.mid)}` }), "60K"),
+        ki(el("span", { class: "heatkey", style: `background:${heatColor(HEAT.hi)}` }), "120K+")),
+      el("div", { class: "heatrow" }, ki(el("span", { class: "heatkey blank" }), "not deployed")),
+      el("div", { class: "heatrow" }, ki(el("b", { class: "heatdash", text: "–" }), "played, no results recorded")));
+    box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn), key,
+      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid heatgrid", id: "rep-heat-table", style: `min-width:${200 + cols.length * 44}px` },
+        el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: `width:${hasPrev ? 54 : 44}px` }), el("col", { style: "width:38px" }), ...cols.map(() => el("col"))),
+        el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { text: "Avg", title: `Average DPS over ${scopeTxt.toLowerCase()}'s counted rounds` }), el("th", { text: "Trend" }), ...cols.map(w => el("th", { title: seasonLabel(w.id), text: wkDate(w.id) })))), tb)),
+      noteList(["DPS = damage ÷ seconds survived, averaged over each week's counted rounds (the same rounds the DPS averages use). Sorted by average.",
+        "Trend compares the last two weeks played with the weeks before (▲ up 10% or more, ▼ down 10% or more).",
+        hasPrev ? `Grey S${ps} = that player's Season ${ps} average, for reference.` : ""], { id: "rep-heat-notes" }));
+    const gw = $("rep-heat-table").parentElement; gw.addEventListener("scroll", () => syncRosterHead(), { passive: true });
+  }
   let repSignSeason = null;
   function renderSignups(box) {
     box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Sign-ups" }), el("span", { class: "small muted", text: "Officers only · live" })));
@@ -2995,9 +3134,9 @@ body.env-staging .envbar { display: block; }
     copyNames.addEventListener("click", () => copyTo(copyNames, nm(lMiss).join(", ")));
     const spec = () => ({ title: `Registration · ${scopeTxt}`, subtitle: latest ? `${lHere.length - lMiss.length} of ${lHere.length} registered for ${latest.label}` : "", w: Math.max(640, 300 + cols.length * 70),
       sections: [latest ? { heading: `Not registered for ${wkDate(latest.id)} (${lMiss.length})`, text: nm(lMiss).join(", ") || "Everyone registered." } : null,
-        { heading: "Week by week", table: { columns: [{ label: "Player", w: 1.6 }, { label: "Weeks" }, { label: "Rounds" }, ...cols.map(w => ({ label: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") }))],
+        { heading: "Week by week", table: { columns: [{ label: "Player", w: 1.6 }, { label: "Weeks registered" }, { label: "Rounds deployed" }, ...cols.map(w => ({ label: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") }))],
           rows: rows.map(r => [r.m.ign, r.of ? `${r.yes}/${r.of}` : "—", String(r.rounds), ...r.cells.map(c => ({ text: cellTxt(c), color: c.k === "yes" ? "good" : c.k === "no" ? "bad" : "muted" }))]) } },
-        { text: "✓ registered · ✗ not registered · number = rounds played in a week with lineups only · – = not in the guild that week. Weeks marked * are assumed: everyone in the guild that week except the players an officer listed." }].filter(Boolean) });
+        { text: "✓ registered · ✗ not registered · – = not in the guild that week. Weeks marked * are assumed: everyone in the guild that week except the players an officer listed." }].filter(Boolean) });
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-registration-${allT ? "all-time" : "season-" + repSignSeason}.xlsx`, makeXlsx([
       { name: "Registration", rows: [["Player", ...cols.map(w => wkDate(w.id) + (signupsOf(w).assumed ? " (assumed)" : signupsOf(w).full ? "" : " (lineups only)")), "Weeks registered", "Rounds deployed", "Weeks missed"],
@@ -3016,11 +3155,14 @@ body.env-staging .envbar { display: block; }
     if (lsu && lsu.unknown.length) box.append(el("p", { class: "small muted", text: `Names on the registration list that don't match a player: ${lsu.unknown.join(", ")}.` }));
     box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), lMiss.length ? copyNames : null, xlsxBtn),
       el("h3", { text: "Week by week" }),
-      el("p", { class: "small muted", style: "margin:0", text: "✓ registered · ✗ not registered · faded ✓ = assumed (an officer filled in a week without the lists) · grey number = rounds played in a week with lineups only · – = not in the guild that week" }),
-      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${204 + cols.length * 30}px` },
-        el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:40px" }), el("col", { style: "width:46px" }), ...cols.map(() => el("col"))),
-        el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { text: "Weeks", title: "Weeks registered, of the weeks with lists" }), el("th", { text: "Rounds", title: "Rounds deployed" }), ...cols.map(w => el("th", { class: signupsOf(w).full ? "" : "locol", title: signupsOf(w).assumed ? "Assumed: everyone in the guild that week except the players an officer listed" : signupsOf(w).full ? "From the preset screens" : "Lineups only", text: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") })))), tb)),
-      el("p", { class: "small muted", text: "Registration comes from the preset screens (each lane's list plus the subs) uploaded on the Expedition tab; anyone deployed counts as registered. * = assumed week. Players only count from the week they joined until the week they left." }));
+      noteList(["✓ registered · ✗ not registered", "faded ✓ = assumed", "– = not in the guild that week"], { id: "rep-sign-legend" }),
+      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${234 + cols.length * 30}px` },
+        el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:62px" }), el("col", { style: "width:54px" }), ...cols.map(() => el("col"))),   // Weeks/Rounds: just wider than "registered" / "deployed" (Daby 12/19)
+        // two set lines each (Daby 12/19): "Weeks / registered", "Rounds / deployed"
+        el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { class: "th2", title: "Weeks registered, of the weeks with lists" }, el("span", { text: "Weeks" }), el("span", { text: "registered" })),
+          el("th", { class: "th2", title: "Rounds deployed" }, el("span", { text: "Rounds" }), el("span", { text: "deployed" })), ...cols.map(w => el("th", { class: signupsOf(w).full ? "" : "locol", title: signupsOf(w).assumed ? "Assumed: everyone in the guild that week except the players an officer listed" : signupsOf(w).full ? "From the preset screens" : "Lineups only", text: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") })))), tb)),
+      noteList(["* = assumed week: an officer filled in a week without the lists.", "Registration comes from the preset screens (each lane's list plus the subs) uploaded on the Expedition tab. Anyone deployed counts as registered.",
+        "Players only count from the week they joined until the week they left."], { id: "rep-sign-notes" }));
     const gw = $("rep-sign-table").parentElement; gw.addEventListener("scroll", () => syncRosterHead(), { passive: true });
     requestAnimationFrame(() => syncRosterHead());
   }
@@ -4363,7 +4505,7 @@ body.env-staging .envbar { display: block; }
     // old 35% Mythic line misread it; Epic is decided first and Mythic now needs a clear red majority.
     return !n ? null : pur / n > 0.3 ? "Epic" : red / n > 0.5 ? "Mythic" : "Legendary";
   }
-  if (window.__expose) { window.__presetGroup = (sc) => presetGroup(sc); window.__charCanon = (n) => charCanon(n); window.__memberByName = (n) => (memberByName(n) || {}).id || null; window.__memberIgn = (id) => (memberById(id) || {}).ign; window.__memberGet = (id) => clone(memberById(id) || null); window.__presetKind = (b) => presetKind(b); window.__presetDiffers = (a, b) => presetDiffers(a, b); window.__videoStills = (f, o) => videoStills(f, new AbortController().signal, () => {}, o); window.__readRunes = readRunes; window.__voteRunes = (r) => voteRunes(r); }   // tests only
+  if (window.__expose) { window.__renderExpedition = () => renderExpedition(); window.__playerRounds = (n) => playerRounds(n); window.__presetGroup = (sc) => presetGroup(sc); window.__charCanon = (n) => charCanon(n); window.__memberByName = (n) => (memberByName(n) || {}).id || null; window.__memberIgn = (id) => (memberById(id) || {}).ign; window.__memberGet = (id) => clone(memberById(id) || null); window.__presetKind = (b) => presetKind(b); window.__presetDiffers = (a, b) => presetDiffers(a, b); window.__videoStills = (f, o) => videoStills(f, new AbortController().signal, () => {}, o); window.__readRunes = readRunes; window.__voteRunes = (r) => voteRunes(r); }   // tests only
   if (window.__expose) { window.__readPresetStill = (b) => readPresetStill(b); }
   if (window.__expose) { window.__weeks = () => clone(allWeeks()); }
   if (window.__expose) { window.__readGear = readGear; window.__gearTile = async (blob, b, slot) => { const bmp = await createImageBitmap(blob); return gearSlotRead(gearDesc(bmp, b[0], b[1], b[2] - b[0], b[3] - b[1]), slot, await loadGearRefs()); }; }
@@ -5365,7 +5507,9 @@ body.env-staging .envbar { display: block; }
       el("div", { class: "small", text: `${noPreset.map(p => p.name).join(", ")}: registered, but no preset screen lined up with them. Their current presets stay as they are.` })));
     if (one) res.append(look, cards, el("p", { class: "small muted", style: "margin:0", text: `Saving makes this ${one.m.ign}'s Expedition preset (the main build isn't touched; a blank value keeps what's on file), and anything new goes into their inventory. It goes in the Activity log.` }));
     else res.append(reg, look, el("h3", { style: "margin:4px 0 0", text: `Presets · ${g.presets.length} read` }), cards,
-      el("p", { class: "small muted", style: "margin:0", text: "Saving: each ticked preset becomes that player's Expedition preset (main builds aren't touched; a blank value keeps what's on file), anything new goes into their inventory (nothing removed or lowered), power from the lists updates the roster, and who's registered is kept with the round for reference. Everything goes in the Activity log." }));
+      noteList(["Saving: each ticked preset becomes that player's Expedition preset. Main builds aren't touched, and a blank value keeps what's on file.",
+        "Anything new goes into their inventory. Nothing is removed or lowered.", "Power from the lists updates the roster, and who's registered is kept with the round for reference.",
+        "Everything goes in the Activity log."], { class: "notes", id: "pv-save-notes" }));
     const cancel = el("button", { type: "button", class: "btn ghost", text: "Cancel" });
     cancel.addEventListener("click", () => { if (one) return one.onClose(); res.replaceChildren(); $("vid-status").className = "small"; $("vid-status").textContent = lastVid.saved ? "" : "Cancelled. Nothing was saved."; lastVid = null; });
     saveBtn.addEventListener("click", async () => {
@@ -5796,6 +5940,7 @@ body.env-staging .envbar { display: block; }
   // expedition-seed.json is the one-time copy source and the fallback. Older notes: expedition/<week id> replaces a seed week,
   // opponents/<id> replaces a seed opponent. Everyone can view; officers edit.
   let EXP = { weeks: [], opponents: {}, observations: [], findings: [], mechanics: {} };
+  let rtScroll = { key: null, user: false, left: 0 };   // round tab strip: a viewer's swipe, kept through redraws
   let expDb = {}, oppDb = {}, expWeekId = null, expWeekPicked = false, expRoundN = null, expRoundPicked = false, expSub = "rounds", expEditing = null, expPlayer = null, expSuggest = null;
   let expBack = null;   // where a player page was opened from: { sub } (an Expedition view) or { tab } (another tab), plus scroll position
   const openPlayer = (ign, from) => { expBack = { ...from, y: window.scrollY }; expSub = "players"; expPlayer = ign; };
@@ -5871,6 +6016,12 @@ body.env-staging .envbar { display: block; }
     const last = c.slice(-6);   // last 6 counted rounds (current build preset, full stats), per Daby 2026-11-22
     return { avg: last.reduce((a, x) => a + x.dps, 0) / last.length, n: last.length, total: c.length };
   }
+  // previous-season reference (v12.1, per Daby): a player's average DPS over one season's counted rounds
+  function seasonDps(ign, season) {
+    const c = playerMatches(ign).filter(x => x.counts && seasonOf(x.week).season === season);
+    return c.length ? { avg: c.reduce((a, x) => a + x.dps, 0) / c.length, n: c.length } : null;
+  }
+  const vsPrev = (now, prev) => { const ch = now / prev - 1; return `${ch >= 0 ? "+" : "−"}${Math.abs(Math.round(ch * 100))}%`; };
   // estimate when a player has no counted matches (by weapon set; per the logged medians)
   const GEAR_EST = { Dragoon: 60000, Oracle: 15000, Griffin: 15000, Mixed: 30000, Other: 20000 };
   function estDps(m) {
@@ -6354,7 +6505,19 @@ body.env-staging .envbar { display: block; }
         el("div", { class: "rcbottom" }, lanes, el("span", { class: "chip " + chip.c, text: chip.t }))));
     }
     box.append(el("div", { class: "panel stack stickybar" }, tabs));
-    requestAnimationFrame(() => { const sel = tabs.querySelector('[aria-pressed="true"]'); if (sel && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = sel.offsetLeft - tabs.offsetLeft - 8; });   // phones: keep the open round in view
+    // phones: keep the open round in view. The strip is rebuilt on every redraw (several times at load as data arrives).
+    // Scrolling it a frame later made it jump (Daby 12/19); remembering an early position kept it on Rounds 1-2, because
+    // at load the strip can't be measured yet and that position was 0. So: every redraw lines up the open round in the
+    // same draw; if the strip can't be measured yet, it does it as soon as it can. A swipe by the viewer is kept instead.
+    const rtKey = `${w.id}|${expRoundN}`, measurable = () => tabs.clientWidth > 0 && tabs.scrollWidth > 0;
+    const toSel = () => { const s = tabs.querySelector('[aria-pressed="true"]'); return s && tabs.scrollWidth > tabs.clientWidth ? s.offsetLeft - tabs.offsetLeft - 8 : 0; };
+    const place = () => { tabs.scrollLeft = rtScroll.key === rtKey && rtScroll.user ? rtScroll.left : toSel(); };
+    if (rtScroll.key !== rtKey) rtScroll = { key: rtKey, user: false, left: 0 };
+    place();
+    if (!measurable() && window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!tabs.isConnected) return ro.disconnect(); if (measurable()) { place(); ro.disconnect(); } }); ro.observe(tabs); }
+    const swiped = () => { rtScroll = { key: rtKey, user: true, left: tabs.scrollLeft }; };
+    for (const ev of ["touchstart", "pointerdown", "wheel"]) tabs.addEventListener(ev, () => { tabs.dataset.touched = "1"; }, { passive: true });
+    tabs.addEventListener("scroll", () => { if (tabs.dataset.touched) swiped(); }, { passive: true });
     const r = rounds.find(x => x.n === expRoundN); if (!r) return;
     const panel = el("div", { class: "panel stack" }); box.append(panel);
     // header
@@ -6495,7 +6658,8 @@ body.env-staging .envbar { display: block; }
   function suggestPanel(w, r, theirLanes, pred) {
     const box = el("details", { class: "inv" }, el("summary", {}, "Want a suggested lineup? ", el("span", { class: "small muted", text: "optional" })));
     const body = el("div", { class: "body" }); box.append(body);
-    body.append(el("p", { class: "small muted", style: "margin:0", text: "Builds lineups from the roster (6-round DPS average, gear, artifacts) against their lanes, and scores each lane with the strength estimate: DPS × effective HP pool (anchor Lane HP and gear DMG reduction). It's a guide, not a promise. Assumptions are listed under Findings." }),
+    body.append(noteList(["Builds lineups from the roster (6-round DPS average, gear, artifacts) against their lanes.",
+      "Scores each lane with the strength estimate: DPS × effective HP pool (anchor Lane HP and gear DMG reduction).", "It's a guide, not a promise. Assumptions are listed under Findings."], { id: "lu-notes" }),
       el("button", { type: "button", class: "btn", text: "Suggest lineups", onclick: () => { expSuggest = suggestLineups(theirLanes, r.opponent); renderExpedition(); setTimeout(() => { const d = document.querySelector("#exp-rounds details.inv"); if (d) d.open = true; }, 0); } }));
     if (expSuggest) {
       box.open = true;
@@ -7344,7 +7508,8 @@ body.env-staging .envbar { display: block; }
     const sections = [
       el("h3", { style: "margin:8px 0 0", text: "This week" }),
       item("Matchup and schedule", "Group, opponents, round days" + (opps.length ? ` · ${opps.join(", ")}` : ""), opps.length === 3 ? "saved" : opps.length ? "part" : "todo"),
-      el("p", { class: "small muted", style: "margin:4px 0 0", text: "Each round has its own uploads. For our guild, rounds 2 and 3 can reuse the round before, so you only record again when something changed. New members: a name that isn't on the roster is offered as a new member when you review a video." })];
+      noteList(["Each round has its own uploads. For our guild, rounds 2 and 3 can reuse the round before, so you only record again when something changed.",
+        "New members: a name that isn't on the roster is offered as a new member when you review a video."], { style: "margin-top:4px", id: "up-round-notes" })];
     // our profile videos saved before uploads were tracked by round count as Round 1's
     const ms = allMembers().filter(m => m.status !== "left"), vids = ms.map(m => m.power && m.power.src === "profile video" ? m.power.date : null).filter(Boolean).sort();
     const legacyVid = vids.length && inWeek(w, vids[vids.length - 1]) ? vids[vids.length - 1] : null;
