@@ -211,6 +211,13 @@ async def main():
         def _lm(x):
             m = _re.search(r"(\d+)% (longer|shorter) than lane-mates", x); return (int(m.group(1)) * (1 if m.group(2) == "longer" else -1)) if m else (0 if "same as lane-mates" in x else None)
         lm = [_lm(x) for x in tanks]; nb = [int(_re.search(r"(\d+) battles?", x).group(1)) for x in tanks]
+        # phones (Daby 12/19): rank + name on one line with the %, details on a 2nd line, never more than 2 lines
+        rowsz = await pc.evaluate("""(()=>[...document.querySelectorAll('#rep-trend-tanks .reprow')].map(r=>{const lh=parseFloat(getComputedStyle(r.querySelector('.l1')).lineHeight)||20; const n=r.firstElementChild.getBoundingClientRect(), a=r.querySelector('.l1').getBoundingClientRect(), b=r.querySelector('.l2').getBoundingClientRect(); return [Math.abs(n.top-a.top)<4 && n.height<lh*1.3, b.height<lh*1.3, Math.round(r.getBoundingClientRect().height)]}))()""")
+        check("tanks (phone): name beside rank and %, each row at most 2 lines", rowsz and all(x[0] and x[1] for x in rowsz), str(rowsz[:4]))
+        h3s = await pc.eval_on_selector_all("#rep-trend-top-h .h3sub, #rep-trend-tanks-h .h3sub", "s=>s.map(x=>[x.textContent, getComputedStyle(x).display])")
+        check("trends: headings put the (note) on its own line", h3s == [["(avg DPS, 3+ battles)", "block"], ["(time alive vs lane-mates, 3+ battles)", "block"]], str(h3s))
+        nts = await pc.eval_on_selector_all("#rep-body .notes", "n=>n.map(x=>[x.id, x.querySelectorAll('p').length])")
+        check("trends: notes split and placed by section", [n[0] for n in nts] == ["rep-trend-note-weeks", "rep-trend-note-dps", "rep-trend-note-tanks"] and all(n[1] >= 1 for n in nts), str(nts))
         # phones: the battle count starts a second line (Daby 12/19)
         tl = await pc.evaluate("(()=>{const r=document.querySelector('#rep-trend-tanks .tankline'); const a=r.querySelector('.l1').getBoundingClientRect(), b=r.querySelector('.l2').getBoundingClientRect(); return [b.top >= a.bottom - 1, getComputedStyle(r.querySelector('.l2'),'::before').content]})()")
         check("tanks (phone): battle count starts a second line, no stray ·", tl == [True, 'none'], str(tl))
@@ -222,7 +229,7 @@ async def main():
         wk = await pc.eval_on_selector_all("#rep-trend-table tbody tr td:first-child b", "b=>b.map(x=>x.innerText)")
         check("trends: weeks as 'Nov 17' dates, newest first", wk and all(not w.startswith("Week") for w in wk) and wk == sorted(wk, key=lambda x: (["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].index(x[:3]), int(x[4:])), reverse=True), str(wk))
         top = await pc.eval_on_selector_all("#rep-trend-top .reprow", "r=>r.map(x=>x.innerText)")
-        check("trends: top 10 with at least 3 rounds each", 0 < len(top) <= 10 and all(int(t.split(" rounds")[0].split("· ")[-1]) >= 3 for t in top), str(top[:2]))
+        check("trends: top 10 with at least 3 battles each", 0 < len(top) <= 10 and all(int(t.split(" battles")[0].split("· ")[-1]) >= 3 for t in top), str(top[:2]))
         check("trends: DPS chart", await pc.locator("#rep-trend-chart circle").count() >= 2)
         # ---- sign-ups (officers) from the preset screens' lists ----
         reg = await pc.evaluate("""(async()=>{ const db = await window.claude.use("db"); const w = window.__weeks().find(w => (w.rounds||[]).some(r=>r.result && (r.stats||[]).length));

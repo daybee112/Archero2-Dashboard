@@ -87,8 +87,19 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 .replist { display: flex; flex-direction: column; }
 .reprow { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
 .reprow > span:last-child { text-align: right; }
+.notes p { margin: 0 0 3px; }
+.notes p:last-child { margin-bottom: 0; }
+h3 .h3sub { display: block; font-size: .8em; }   /* smaller so the (note) fits one line on phones */
 .tankline .l2::before { content: " · "; }
-@media (max-width: 640px) { .tankline .l1, .tankline .l2 { display: block; } .tankline .l2::before { content: none; } }
+@media (max-width: 640px) {
+  /* phones (Daby 12/19): line 1 = rank + name | % vs lane-mates; line 2 = the details across the whole row, never more than 2 lines */
+  .reprow.tankrow { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 1px; }
+  .reprow.tankrow > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tankrow .tankline { display: contents; }
+  .tankrow .l1 { text-align: right; white-space: nowrap; }
+  .tankrow .l2 { grid-column: 1 / -1; text-align: right; white-space: nowrap; font-size: .8rem; color: var(--muted); }
+  .tankline .l2::before { content: none; }
+}
 .roundnotes { margin: 4px 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .good { color: var(--good); }
 .lk { color: var(--accent); }
@@ -2718,7 +2729,8 @@ body.env-staging .envbar { display: block; }
       el("div", { class: "row", style: "gap:6px;flex-wrap:wrap", role: "group", "aria-label": "Filter" }, ...FILTERS.map(chip), fx ? (() => { const c = el("button", { type: "button", class: "linkbtn small", text: "Show everyone", id: "rep-filter-clear" }); c.addEventListener("click", () => { repFilter = null; renderReports(); }); return c; })() : null),
       el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, copyNames, copyTable, xlsxBtn),
       inc.length || lockedOnly.length ? el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-presets-table" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col"), el("col")), el("thead", {}, el("tr", {}, ...[["Player"], ["Chars"], ["Gear"], ["Runes"], ["Myst", "Mystling"], ["Behav", "Behavior"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)) : el("p", { class: "small good", text: fx ? "No one matches this filter." : "Every active player's preset is complete." }),
-      el("p", { class: "small muted", text: "Tap a name to open their Expedition preset. Red = something they can fill in now. 🔒 = the 3rd etched rune slot isn't unlocked in the game for them yet: tracked, never counted as missing (officers set it on the player's profile, under Runes)." }));
+      noteList(["Tap a name to open their Expedition preset.", "Red = something they can fill in now.",
+        "🔒 = the 3rd etched rune slot isn't unlocked in the game for them yet. It's tracked but never counted as missing (officers set it on the player's profile, under Runes)."], { id: "rep-presets-notes" }));
   }
   // ================= reports, round 2: player cards, guild trends, sign-ups (per Daby, 2026-12-17) =================
   const svT = (x) => x.survSec || x.surv;   // seconds alive (the % gives a fraction of a second when the reader saved it)
@@ -2928,6 +2940,9 @@ body.env-staging .envbar { display: block; }
       el("p", { class: "small muted", text: "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it. Guild median = the middle active player on that stat." }));
   }
 
+  // short notes, one idea per line (Daby 12/19: no big text blobs)
+  function noteList(lines, attrs = {}) { return el("div", { class: "notes", ...attrs }, ...lines.filter(Boolean).map(t => el("p", { class: "small muted", text: t }))); }
+
   // ----- guild trends, by season or all time -----
   function renderTrends(box) {
     const seasons = seasonIds();
@@ -2974,7 +2989,7 @@ body.env-staging .envbar { display: block; }
     const spec = () => ({ title: `ArchAcademy · ${scopeTxt} trends`, subtitle: `${played.length} week${played.length === 1 ? "" : "s"} with results · ${wins}–${losses} rounds · ${lw} of ${ln} lanes`, w: 760,
       sections: [{ heading: "Week by week", table: { columns: [{ label: "Week", w: 1.2 }, { label: "Record" }, { label: "Lanes" }, { label: "Rank" }, { label: "Avg DPS", align: "right" }, { label: "Alive", align: "right" }, { label: "Registered", align: "right" }],
           rows: W.map(x => [`${wkDate(x.w.id)} (${wkTag(x)})`, x.R ? `${x.R.wins}–${x.R.losses}` : "—", x.R ? `${x.R.lanesWon}/${x.R.played * 3}` : "—", x.R && x.R.place ? ord(x.R.place) : "—", x.R && x.R.avgDps != null ? fmtK(x.R.avgDps) : "—", x.R ? pctOr(x.R.surv.avg) : "—", regTxt(x)]) } },
-        top.length ? { heading: "Top 10 damage dealers (avg DPS, 3+ rounds)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "Avg DPS", align: "right" }, { label: "Rounds", align: "right" }, { label: "Alive", align: "right" }],
+        top.length ? { heading: "Top 10 damage dealers (avg DPS, 3+ battles)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "Avg DPS", align: "right" }, { label: "Battles", align: "right" }, { label: "Alive", align: "right" }],
           rows: top.map((p, i) => [String(i + 1), p.m.ign, fmtRate(p.avg), String(p.n), pctOr(p.alive)]) } } : null,
         tanks.length ? { heading: "Top 10 tanks (time alive vs lane-mates, 3+ battles)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "vs lane-mates", align: "right" }, { label: "Battles", align: "right" }, { label: "Taken / round", align: "right" }, { label: "Heal / s", align: "right" }],
           rows: tanks.map((p, i) => [String(i + 1), p.m.ign, lmTxt(p.longer), String(p.nb), p.takenR != null ? fmtBig(p.takenR) : "—", p.healPs != null ? fmtK(p.healPs) : "—"]) } } : null].filter(Boolean) });
@@ -2982,7 +2997,7 @@ body.env-staging .envbar { display: block; }
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-${allT ? "all-time" : "season-" + repSeason}-trends.xlsx`, makeXlsx([
       { name: "Weeks", rows: [["Week of", "Season", "Season week", "Wins", "Losses", "Lanes won", "Lanes played", "Rank in group", "Final", "Guild avg DPS", "Avg time alive %", "Lasted to the end", "Registered"],
         ...W.map(x => [wkDate(x.w.id), x.season, x.sn, x.R ? x.R.wins : "", x.R ? x.R.losses : "", x.R ? x.R.lanesWon : "", x.R ? x.R.played * 3 : "", x.R && x.R.place ? x.R.place : "", x.R ? (x.R.final ? "yes" : "no") : "", x.R && x.R.avgDps != null ? Math.round(x.R.avgDps) : "", x.R && x.R.surv.avg != null ? Math.round(x.R.surv.avg) : "", x.R ? x.R.surv.end : "", x.su.full ? x.su.ids.size : ""])] },
-      { name: "Top 10 damage", rows: [["Rank", "Player", "Avg DPS", "Counted rounds", "Avg time alive %"], ...top.map((p, i) => [i + 1, p.m.ign, Math.round(p.avg), p.n, p.alive != null ? Math.round(p.alive) : ""])] },
+      { name: "Top 10 damage", rows: [["Rank", "Player", "Avg DPS", "Counted battles", "Avg time alive %"], ...top.map((p, i) => [i + 1, p.m.ign, Math.round(p.avg), p.n, p.alive != null ? Math.round(p.alive) : ""])] },
       { name: "Top 10 tanks", rows: [["Rank", "Player", "Time alive vs lane-mates %", "Battles counted", "Damage taken per round", "Rounds with damage taken", "Healing per second"], ...tanks.map((p, i) => [i + 1, p.m.ign, Math.round(p.longer * 100), p.nb, p.takenR != null ? Math.round(p.takenR) : "", p.nt, p.healPs != null ? Math.round(p.healPs) : ""])] }]), xlsxBtn));
     box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Guild trends" }), el("span", { class: "small muted", text: allT ? "Every week on record" : `Season ${repSeason} · 12 weeks, Tue to Mon` })),
       el("div", { class: "field noprint", style: "max-width:220px" }, el("label", { for: "rep-season", text: "Season" }), pick),
@@ -2996,13 +3011,18 @@ body.env-staging .envbar { display: block; }
       el("h3", { text: "Week by week" }),
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-trend-table" }, el("colgroup", {}, ...["18%", "13%", "12%", "11%", "12%", "12%", "22%"].map((w, k) => el("col", { ...(k ? {} : { class: "pcol" }), style: `width:${w}` }))),
         el("thead", {}, el("tr", {}, ...[["Week"], ["Record", "Round record (… = in progress)"], ["Lanes", "Lanes won"], ["Rank", "Rank in our group of 4"], ["DPS", "Guild Avg DPS"], ["Alive", "Avg time alive"], ["Registered", "Players registered (weeks with the preset screens' lists)"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)),
-      el("h3", { text: "Top 10 damage dealers (avg DPS, 3+ rounds)" }),
-      rankList("rep-trend-top", top, (p) => `${fmtRate(p.avg)} · ${p.n} rounds · alive ${pctOr(p.alive)}`) || el("p", { class: "small muted", text: "No one has 3 counted rounds yet." }),
-      el("h3", { text: "Top 10 tanks (time alive vs lane-mates, 3+ battles)" }),
+      noteList(["Seasons are 12 weeks, Tuesday to Monday. Hollow dots on the charts = week still in progress.",
+        "Registered * = assumed: everyone in the guild that week except the players an officer listed, for weeks without the preset screens' lists."], { id: "rep-trend-note-weeks" }),
+      el("h3", { id: "rep-trend-top-h" }, "Top 10 damage dealers", el("span", { class: "h3sub", text: "(avg DPS, 3+ battles)" })),
+      rankList("rep-trend-top", top, (p) => `${fmtRate(p.avg)} · ${p.n} battles · alive ${pctOr(p.alive)}`) || el("p", { class: "small muted", text: "No one has 3 counted battles yet." }),
+      noteList(["DPS = damage ÷ seconds survived, from the same counted battles as the Roster's averages."], { id: "rep-trend-note-dps" }),
+      el("h3", { id: "rep-trend-tanks-h" }, "Top 10 tanks", el("span", { class: "h3sub", text: "(time alive vs lane-mates, 3+ battles)" })),
       // two parts so phones can break before the battle count (Daby 12/19): "% vs lane-mates" beside the rank, the rest beside the name
-      rankList("rep-trend-tanks", tanks, (p) => el("span", { class: "tankline" }, el("span", { class: "l1", text: Math.round(p.longer * 100) ? `${lmTxt(p.longer)} than lane-mates` : "same as lane-mates" }),
-        el("span", { class: "l2", text: [`${p.nb} battle${p.nb === 1 ? "" : "s"}`, p.takenR != null ? `${fmtBig(p.takenR)} taken/round` : "", p.healPs != null ? `${fmtK(p.healPs)} heal/s` : ""].filter(Boolean).join(" · ") }))) || el("p", { class: "small muted", text: "No one has 3 battles to compare yet." }),
-      el("p", { class: "small muted", text: "Seasons are 12 weeks, Tuesday to Monday. Hollow dots = week still in progress. DPS uses the same counted rounds as the Roster's averages. Tanks = who stays alive longest compared with the others in their lane (battles of 8+ seconds with 4+ players), the same number as on the player cards; a lost lane doesn't count against anyone. Damage taken and healing are shown for context: damage taken mostly depends on who you're fighting, so it isn't used to rank. Registered * = assumed (everyone in the guild that week except the players an officer listed), for weeks without the preset screens' lists." }));
+      (l => (l && l.querySelectorAll(".reprow").forEach(r => r.classList.add("tankrow")), l))(rankList("rep-trend-tanks", tanks, (p) => el("span", { class: "tankline" }, el("span", { class: "l1", text: Math.round(p.longer * 100) ? `${lmTxt(p.longer)} than lane-mates` : "same as lane-mates" }),
+        el("span", { class: "l2", text: [`${p.nb} battle${p.nb === 1 ? "" : "s"}`, p.takenR != null ? `${fmtBig(p.takenR)} taken/round` : "", p.healPs != null ? `${fmtK(p.healPs)} heal/s` : ""].filter(Boolean).join(" · ") })))) || el("p", { class: "small muted", text: "No one has 3 battles to compare yet." }),
+      noteList(["Ranked by how much longer they stay alive than the others in their lane, the same number as on the player cards. A lost lane doesn't count against anyone.",
+        "Only battles of 8+ seconds with 4+ players count.",
+        "Damage taken and healing are there for context only. Damage taken mostly depends on who you're fighting, so it isn't used to rank."], { id: "rep-trend-note-tanks" }));
   }
 
   // ----- sign-ups (officers only): one row per player, one column per week (per Daby's mockup, 2026-12-18) -----
@@ -3067,7 +3087,9 @@ body.env-staging .envbar { display: block; }
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid heatgrid", id: "rep-heat-table", style: `min-width:${200 + cols.length * 44}px` },
         el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: `width:${hasPrev ? 54 : 44}px` }), el("col", { style: "width:38px" }), ...cols.map(() => el("col"))),
         el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { text: "Avg", title: `Average DPS over ${scopeTxt.toLowerCase()}'s counted rounds` }), el("th", { text: "Trend" }), ...cols.map(w => el("th", { title: seasonLabel(w.id), text: wkDate(w.id) })))), tb)),
-      el("p", { class: "small muted", text: `DPS = damage ÷ seconds survived, averaged over each week's counted rounds (the same rounds the DPS averages use). Sorted by average. Trend compares the last two weeks played with the weeks before (▲ up 10% or more, ▼ down 10% or more).${hasPrev ? ` Grey S${ps} = that player's Season ${ps} average, for reference.` : ""}` }));
+      noteList(["DPS = damage ÷ seconds survived, averaged over each week's counted rounds (the same rounds the DPS averages use). Sorted by average.",
+        "Trend compares the last two weeks played with the weeks before (▲ up 10% or more, ▼ down 10% or more).",
+        hasPrev ? `Grey S${ps} = that player's Season ${ps} average, for reference.` : ""], { id: "rep-heat-notes" }));
     const gw = $("rep-heat-table").parentElement; gw.addEventListener("scroll", () => syncRosterHead(), { passive: true });
   }
   let repSignSeason = null;
@@ -3124,7 +3146,8 @@ body.env-staging .envbar { display: block; }
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${204 + cols.length * 30}px` },
         el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:40px" }), el("col", { style: "width:46px" }), ...cols.map(() => el("col"))),
         el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { text: "Weeks", title: "Weeks registered, of the weeks with lists" }), el("th", { text: "Rounds", title: "Rounds deployed" }), ...cols.map(w => el("th", { class: signupsOf(w).full ? "" : "locol", title: signupsOf(w).assumed ? "Assumed: everyone in the guild that week except the players an officer listed" : signupsOf(w).full ? "From the preset screens" : "Lineups only", text: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") })))), tb)),
-      el("p", { class: "small muted", text: "Registration comes from the preset screens (each lane's list plus the subs) uploaded on the Expedition tab; anyone deployed counts as registered. * = assumed week. Players only count from the week they joined until the week they left." }));
+      noteList(["Registration comes from the preset screens (each lane's list plus the subs) uploaded on the Expedition tab. Anyone deployed counts as registered.",
+        "* = assumed week.", "Players only count from the week they joined until the week they left."], { id: "rep-sign-notes" }));
     const gw = $("rep-sign-table").parentElement; gw.addEventListener("scroll", () => syncRosterHead(), { passive: true });
     requestAnimationFrame(() => syncRosterHead());
   }
@@ -5469,7 +5492,9 @@ body.env-staging .envbar { display: block; }
       el("div", { class: "small", text: `${noPreset.map(p => p.name).join(", ")}: registered, but no preset screen lined up with them. Their current presets stay as they are.` })));
     if (one) res.append(look, cards, el("p", { class: "small muted", style: "margin:0", text: `Saving makes this ${one.m.ign}'s Expedition preset (the main build isn't touched; a blank value keeps what's on file), and anything new goes into their inventory. It goes in the Activity log.` }));
     else res.append(reg, look, el("h3", { style: "margin:4px 0 0", text: `Presets · ${g.presets.length} read` }), cards,
-      el("p", { class: "small muted", style: "margin:0", text: "Saving: each ticked preset becomes that player's Expedition preset (main builds aren't touched; a blank value keeps what's on file), anything new goes into their inventory (nothing removed or lowered), power from the lists updates the roster, and who's registered is kept with the round for reference. Everything goes in the Activity log." }));
+      noteList(["Saving: each ticked preset becomes that player's Expedition preset. Main builds aren't touched, and a blank value keeps what's on file.",
+        "Anything new goes into their inventory. Nothing is removed or lowered.", "Power from the lists updates the roster, and who's registered is kept with the round for reference.",
+        "Everything goes in the Activity log."], { class: "notes", id: "pv-save-notes" }));
     const cancel = el("button", { type: "button", class: "btn ghost", text: "Cancel" });
     cancel.addEventListener("click", () => { if (one) return one.onClose(); res.replaceChildren(); $("vid-status").className = "small"; $("vid-status").textContent = lastVid.saved ? "" : "Cancelled. Nothing was saved."; lastVid = null; });
     saveBtn.addEventListener("click", async () => {
@@ -6605,7 +6630,8 @@ body.env-staging .envbar { display: block; }
   function suggestPanel(w, r, theirLanes, pred) {
     const box = el("details", { class: "inv" }, el("summary", {}, "Want a suggested lineup? ", el("span", { class: "small muted", text: "optional" })));
     const body = el("div", { class: "body" }); box.append(body);
-    body.append(el("p", { class: "small muted", style: "margin:0", text: "Builds lineups from the roster (6-round DPS average, gear, artifacts) against their lanes, and scores each lane with the strength estimate: DPS × effective HP pool (anchor Lane HP and gear DMG reduction). It's a guide, not a promise. Assumptions are listed under Findings." }),
+    body.append(noteList(["Builds lineups from the roster (6-round DPS average, gear, artifacts) against their lanes.",
+      "Scores each lane with the strength estimate: DPS × effective HP pool (anchor Lane HP and gear DMG reduction).", "It's a guide, not a promise. Assumptions are listed under Findings."], { id: "lu-notes" }),
       el("button", { type: "button", class: "btn", text: "Suggest lineups", onclick: () => { expSuggest = suggestLineups(theirLanes, r.opponent); renderExpedition(); setTimeout(() => { const d = document.querySelector("#exp-rounds details.inv"); if (d) d.open = true; }, 0); } }));
     if (expSuggest) {
       box.open = true;
@@ -7485,7 +7511,8 @@ body.env-staging .envbar { display: block; }
     const sections = [
       el("h3", { style: "margin:8px 0 0", text: "This week" }),
       item("Matchup and schedule", "Group, opponents, round days" + (opps.length ? ` · ${opps.join(", ")}` : ""), opps.length === 3 ? "saved" : opps.length ? "part" : "todo"),
-      el("p", { class: "small muted", style: "margin:4px 0 0", text: "Each round has its own uploads. For our guild, rounds 2 and 3 can reuse the round before, so you only record again when something changed. New members: a name that isn't on the roster is offered as a new member when you review a video." })];
+      noteList(["Each round has its own uploads. For our guild, rounds 2 and 3 can reuse the round before, so you only record again when something changed.",
+        "New members: a name that isn't on the roster is offered as a new member when you review a video."], { style: "margin-top:4px", id: "up-round-notes" })];
     // our profile videos saved before uploads were tracked by round count as Round 1's
     const ms = allMembers().filter(m => m.status !== "left"), vids = ms.map(m => m.power && m.power.src === "profile video" ? m.power.date : null).filter(Boolean).sort();
     const legacyVid = vids.length && inWeek(w, vids[vids.length - 1]) ? vids[vids.length - 1] : null;
