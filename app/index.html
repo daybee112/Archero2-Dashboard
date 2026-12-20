@@ -3155,13 +3155,13 @@ body.env-staging .envbar { display: block; }
     if (lsu && lsu.unknown.length) box.append(el("p", { class: "small muted", text: `Names on the registration list that don't match a player: ${lsu.unknown.join(", ")}.` }));
     box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), lMiss.length ? copyNames : null, xlsxBtn),
       el("h3", { text: "Week by week" }),
-      noteList(["✓ registered · ✗ not registered", "faded ✓ = assumed (an officer filled in a week without the lists)", "– = not in the guild that week"], { id: "rep-sign-legend" }),
-      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${258 + cols.length * 30}px` },
-        el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:76px" }), el("col", { style: "width:64px" }), ...cols.map(() => el("col"))),
+      noteList(["✓ registered · ✗ not registered", "faded ✓ = assumed", "– = not in the guild that week"], { id: "rep-sign-legend" }),
+      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${234 + cols.length * 30}px` },
+        el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:62px" }), el("col", { style: "width:54px" }), ...cols.map(() => el("col"))),   // Weeks/Rounds: just wider than "registered" / "deployed" (Daby 12/19)
         // two set lines each (Daby 12/19): "Weeks / registered", "Rounds / deployed"
         el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { class: "th2", title: "Weeks registered, of the weeks with lists" }, el("span", { text: "Weeks" }), el("span", { text: "registered" })),
           el("th", { class: "th2", title: "Rounds deployed" }, el("span", { text: "Rounds" }), el("span", { text: "deployed" })), ...cols.map(w => el("th", { class: signupsOf(w).full ? "" : "locol", title: signupsOf(w).assumed ? "Assumed: everyone in the guild that week except the players an officer listed" : signupsOf(w).full ? "From the preset screens" : "Lineups only", text: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") })))), tb)),
-      noteList(["* = assumed week.", "Registration comes from the preset screens (each lane's list plus the subs) uploaded on the Expedition tab. Anyone deployed counts as registered.",
+      noteList(["* = assumed week: an officer filled in a week without the lists.", "Registration comes from the preset screens (each lane's list plus the subs) uploaded on the Expedition tab. Anyone deployed counts as registered.",
         "Players only count from the week they joined until the week they left."], { id: "rep-sign-notes" }));
     const gw = $("rep-sign-table").parentElement; gw.addEventListener("scroll", () => syncRosterHead(), { passive: true });
     requestAnimationFrame(() => syncRosterHead());
