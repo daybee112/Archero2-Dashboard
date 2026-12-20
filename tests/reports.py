@@ -35,7 +35,17 @@ async def main():
         kp = await pg.eval_on_selector_all("#rep-kpis .kpi span:first-child", "s=>s.map(x=>x.innerText)")
         check("four headline stats incl. survivability and power rank in group", kp == ["Record", "Guild Avg DPS", "Survivability", "Power rank in group"], str(kp))
         h3 = await pg.eval_on_selector_all("#rep-body h3", "h=>h.map(x=>x.textContent)")
-        check("sections: rounds, top performers (avg DPS this week), takeaways", "Rounds" in h3 and "Top performers (avg DPS this week)" in h3 and "Takeaways" in h3, str(h3))
+        check("sections: rounds, top 10 damage dealers, top 10 tanks, most improved DPS and tanks, takeaways", "Rounds" in h3 and "Takeaways" in h3 and any(x.startswith("Top 10 damage dealers") for x in h3) and any(x.startswith("Top 10 tanks") for x in h3) and any(x.startswith("Most improved DPS") for x in h3) and any(x.startswith("Most improved tanks") for x in h3), str(h3))
+        lists = await pg.evaluate("""(()=>{const g=document.getElementById('rep-players'); const L=[...g.children].map(d=>[d.querySelector('h3').firstChild.textContent, d.querySelectorAll('.reprow').length]); return L})()""")
+        check("recap lists: top 10s hold up to 10, most improved up to 5", all((n <= 10 if h.startswith("Top 10") else n <= 5) and n >= 1 for h, n in lists), str(lists))
+        tk = await pg.eval_on_selector_all("#rep-players > div:nth-child(2) .reprow", "r=>r.map(x=>x.innerText.replace(/\\s+/g,' '))")
+        import re as _re
+        vals = [(-1 if "shorter" in x else 1) * int(_re.search(r"(\d+)%", x).group(1)) if _re.search(r"\d+%", x) else 0 for x in tk]
+        check("top tanks: best first, each with battles, only players who outlived lane-mates", tk and vals == sorted(vals, reverse=True) and all("battle" in x for x in tk) and all(v > 0 for v in vals), str(list(zip(tk, vals))))
+        await pg.set_viewport_size({"width": 390, "height": 900}); await pg.wait_for_timeout(200)
+        rz = await pg.evaluate("""(()=>[...document.querySelectorAll('#rep-players .tankrow')].map(r=>{const lh=parseFloat(getComputedStyle(r.querySelector('.l1')).lineHeight)||20; const n=r.firstElementChild.getBoundingClientRect(), a=r.querySelector('.l1').getBoundingClientRect(), b=r.querySelector('.l2').getBoundingClientRect(); return Math.abs(n.top-a.top)<4 && n.height<lh*1.3 && b.height<lh*1.3 && b.top >= a.bottom - 1}))()""")
+        check("recap tanks on a phone: name beside rank and %, battles on a 2nd line, at most 2 lines", rz and all(rz), str(rz))
+        await pg.set_viewport_size({"width": 1280, "height": 900}); await pg.wait_for_timeout(200)
         tk = await pg.eval_on_selector_all("#rep-takeaways li", "l=>l.map(x=>x.innerText)")
         check("takeaways are prefilled and detailed", len(tk) >= 5 and tk[0].startswith("Went "), str(tk)[:300])
         # edit takeaways, then rebuild needs a second tap
@@ -51,8 +61,14 @@ async def main():
         check("…second tap rebuilds with fresh takeaways", tk3 and tk3[0].startswith("Went "), str(tk3)[:120])
         # image
         await pg.click("#rep-body .imgbtn"); await pg.wait_for_timeout(600)
-        sp = await pg.evaluate("(()=>{const s=window.__lastImgSpec; return {t:s.title, sub:s.subtitle, heads:s.sections.map(x=>x.heading||'').filter(Boolean)}})()")
-        check("recap image: title, season, sections", "recap" in sp["t"] and "Season 5" in sp["sub"] and "Takeaways" in sp["heads"] and "Top performers (avg DPS this week)" in sp["heads"], str(sp))
+        sp = await pg.evaluate("(()=>{const s=window.__lastImgSpec; return {t:s.title, sub:s.subtitle, heads:s.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).map(x=>x.heading||'').filter(Boolean), grids:s.sections.filter(x=>x.grid).map(x=>x.grid.filter(Boolean).map(g=>g.heading)), first:(s.sections[0].grid?s.sections[0].grid[0]:s.sections[0]).heading, lanes:(s.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).find(x=>x.heading==='Rounds')||{table:{rows:[[0,{}]]}}).table.rows[0][1]}})()")
+        check("recap image: title, season, final ranking first", "recap" in sp["t"] and "Season 5" in sp["sub"] and "Takeaways" in sp["heads"] and sp["first"] in ("Final ranking", "Ranking so far"), str(sp)[:300])
+        check("recap image: ranking beside rounds, player tables two to a row", sp["grids"] == [["Final ranking", "Rounds"], ["Top 10 damage dealers", "Top 10 tanks"], ["Most improved DPS", "Most improved tanks"]], str(sp["grids"]))
+        segs = (sp["lanes"] or {}).get("segs") or []
+        check("recap image: rounds' lanes colored (green won, red lost)", len(segs) == 3 and all(x["color"] in ("good", "bad", "muted") for x in segs) and any(x["color"] != "muted" for x in segs), str(segs))
+        # the drawn image: side-by-side tables make it shorter than stacking them would
+        hh = await pg.evaluate("(()=>{const im=new Image(); im.src=window.__lastImgUrl; return new Promise(r=>im.onload=()=>r([im.width, im.height]))})()")
+        check("recap image renders (2x, 1000 wide)", hh[0] == 2000 and hh[1] > 600, str(hh))
         await pg.keyboard.press("Escape"); await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
         # xlsx
         async with pg.expect_download() as dl:
@@ -60,7 +76,7 @@ async def main():
         path = await (await dl.value).path(); data = open(path, "rb").read()
         import openpyxl
         wb = openpyxl.load_workbook(io.BytesIO(data))
-        check("recap .xlsx opens with 6 sheets", wb.sheetnames == ["Summary", "Ranking", "Rounds", "Top performers", "Most improved", "Takeaways"], str(wb.sheetnames))
+        check("recap .xlsx opens with 8 sheets", wb.sheetnames == ["Summary", "Ranking", "Rounds", "Top damage dealers", "Top tanks", "Most improved tanks", "Most improved DPS", "Takeaways"], str(wb.sheetnames))
         check("…with data and a bold header row", wb["Rounds"].max_row >= 2 and wb["Rounds"]["A1"].font.b, str(wb["Rounds"].max_row))
         # picker changes week
         if len(opts) > 1:
@@ -75,7 +91,7 @@ async def main():
         check("ranking: places, guilds, points, flags, total damage", len(st) == 4 and st[0][0] == "1st" and "points" in st[0][2] and "flags" in st[0][2] , str(st))
         check("…our guild is highlighted", await pg.locator("#rep-standings .stand.us .sname:text-is('ArchAcademy')").count() == 1)
         await pg.click("#rep-body .imgbtn"); await pg.wait_for_timeout(500)
-        heads = await pg.evaluate("window.__lastImgSpec.sections.map(x=>x.heading||'')")
+        heads = await pg.evaluate("window.__lastImgSpec.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).map(x=>x.heading||'')")
         check("…and in the image", any(h in ("Final ranking", "Ranking so far") for h in heads), str(heads))
         await pg.keyboard.press("Escape"); await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
         # presets report
