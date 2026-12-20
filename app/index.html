@@ -4490,7 +4490,7 @@ body.env-staging .envbar { display: block; }
     // old 35% Mythic line misread it; Epic is decided first and Mythic now needs a clear red majority.
     return !n ? null : pur / n > 0.3 ? "Epic" : red / n > 0.5 ? "Mythic" : "Legendary";
   }
-  if (window.__expose) { window.__playerRounds = (n) => playerRounds(n); window.__presetGroup = (sc) => presetGroup(sc); window.__charCanon = (n) => charCanon(n); window.__memberByName = (n) => (memberByName(n) || {}).id || null; window.__memberIgn = (id) => (memberById(id) || {}).ign; window.__memberGet = (id) => clone(memberById(id) || null); window.__presetKind = (b) => presetKind(b); window.__presetDiffers = (a, b) => presetDiffers(a, b); window.__videoStills = (f, o) => videoStills(f, new AbortController().signal, () => {}, o); window.__readRunes = readRunes; window.__voteRunes = (r) => voteRunes(r); }   // tests only
+  if (window.__expose) { window.__renderExpedition = () => renderExpedition(); window.__playerRounds = (n) => playerRounds(n); window.__presetGroup = (sc) => presetGroup(sc); window.__charCanon = (n) => charCanon(n); window.__memberByName = (n) => (memberByName(n) || {}).id || null; window.__memberIgn = (id) => (memberById(id) || {}).ign; window.__memberGet = (id) => clone(memberById(id) || null); window.__presetKind = (b) => presetKind(b); window.__presetDiffers = (a, b) => presetDiffers(a, b); window.__videoStills = (f, o) => videoStills(f, new AbortController().signal, () => {}, o); window.__readRunes = readRunes; window.__voteRunes = (r) => voteRunes(r); }   // tests only
   if (window.__expose) { window.__readPresetStill = (b) => readPresetStill(b); }
   if (window.__expose) { window.__weeks = () => clone(allWeeks()); }
   if (window.__expose) { window.__readGear = readGear; window.__gearTile = async (blob, b, slot) => { const bmp = await createImageBitmap(blob); return gearSlotRead(gearDesc(bmp, b[0], b[1], b[2] - b[0], b[3] - b[1]), slot, await loadGearRefs()); }; }
@@ -5925,6 +5925,7 @@ body.env-staging .envbar { display: block; }
   // expedition-seed.json is the one-time copy source and the fallback. Older notes: expedition/<week id> replaces a seed week,
   // opponents/<id> replaces a seed opponent. Everyone can view; officers edit.
   let EXP = { weeks: [], opponents: {}, observations: [], findings: [], mechanics: {} };
+  let rtScroll = { key: null, left: 0 };   // round tab strip: where it was scrolled, so redraws don't make it jump
   let expDb = {}, oppDb = {}, expWeekId = null, expWeekPicked = false, expRoundN = null, expRoundPicked = false, expSub = "rounds", expEditing = null, expPlayer = null, expSuggest = null;
   let expBack = null;   // where a player page was opened from: { sub } (an Expedition view) or { tab } (another tab), plus scroll position
   const openPlayer = (ign, from) => { expBack = { ...from, y: window.scrollY }; expSub = "players"; expPlayer = ign; };
@@ -6489,7 +6490,14 @@ body.env-staging .envbar { display: block; }
         el("div", { class: "rcbottom" }, lanes, el("span", { class: "chip " + chip.c, text: chip.t }))));
     }
     box.append(el("div", { class: "panel stack stickybar" }, tabs));
-    requestAnimationFrame(() => { const sel = tabs.querySelector('[aria-pressed="true"]'); if (sel && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = sel.offsetLeft - tabs.offsetLeft - 8; });   // phones: keep the open round in view
+    // phones: keep the open round in view. The tab strip is rebuilt on every redraw (several times at load as data arrives),
+    // which reset it to the far left and then scrolled it back a frame later: the jitter Daby saw (12/19). Now the same
+    // week + round puts the strip straight back where it was, in the same draw; only a different round scrolls to it.
+    const rtKey = `${w.id}|${expRoundN}`, toSel = () => { const s = tabs.querySelector('[aria-pressed="true"]'); return s && tabs.scrollWidth > tabs.clientWidth ? s.offsetLeft - tabs.offsetLeft - 8 : 0; };
+    if (rtScroll.key === rtKey) tabs.scrollLeft = rtScroll.left;
+    else { tabs.scrollLeft = toSel(); requestAnimationFrame(() => { tabs.scrollLeft = toSel(); rtScroll = { key: rtKey, left: tabs.scrollLeft }; }); }
+    rtScroll = { key: rtKey, left: tabs.scrollLeft };
+    tabs.addEventListener("scroll", () => { rtScroll = { key: rtKey, left: tabs.scrollLeft }; }, { passive: true });
     const r = rounds.find(x => x.n === expRoundN); if (!r) return;
     const panel = el("div", { class: "panel stack" }); box.append(panel);
     // header
