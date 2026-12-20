@@ -2739,12 +2739,12 @@ body.env-staging .envbar { display: block; }
       const med = median((r.stats || []).filter(x => x.lane === s.lane && x.dmg != null && svT(x)).map(x => x.dmg / svT(x)));
       // time alive vs lane-mates (v12.1, per Daby's durability check 12/19): percentage points above/below the lane's average,
       // so a lost lane doesn't count against anyone; only lanes 8s+ with 4+ players, where it's a steady trait (split-half 0.6)
-      let pctRel = null;
+      let laneAlive = null;   // the lane's average time alive (% of the battle), for "x% longer than lane-mates"
       if (pct != null && dur >= 8 && !r.partialStats && !r.noDps) {
         const off = r.offSet || [], mates = (r.stats || []).filter(x => x.lane === s.lane && !off.includes(x.ign)).map(x => x.survPct != null ? x.survPct : (svT(x) ? Math.min(100, svT(x) / dur * 100) : null)).filter(v => v != null);
-        if (mates.length >= 4 && !off.includes(ign)) pctRel = pct - mates.reduce((a, v) => a + v, 0) / mates.length;
+        if (mates.length >= 4 && !off.includes(ign)) laneAlive = mates.reduce((a, v) => a + v, 0) / mates.length;
       }
-      out.push({ week: w.id, pctRel, date: wkDate(w.id), season: seasonOf(w.id).season, round: r.n, opponent: r.opponent, lane: s.lane, laneRes: r.laneResults?.[s.lane]?.result || null,
+      out.push({ week: w.id, laneAlive, date: wkDate(w.id), season: seasonOf(w.id).season, round: r.n, opponent: r.opponent, lane: s.lane, laneRes: r.laneResults?.[s.lane]?.result || null,
         dmg: s.dmg ?? null, heal: s.heal ?? null, taken: s.taken ?? null, t: t || null, pct, end: pct != null ? pct >= 99.5 : null, dps,
         counts: dps != null && !r.partialStats && !r.noDps && !(r.offSet || []).includes(ign), idx: dps != null && med ? dps / med : null,
         anchor: r.our?.[s.lane]?.anchor === ign });
@@ -2759,7 +2759,9 @@ body.env-staging .envbar { display: block; }
     const best = c.length ? c.reduce((a, x) => x.dps > a.dps ? x : a) : null;
     return { n: rows.length, counted: c.length, avg: meanOf(c.map(x => x.dps)), best, idx: meanOf(c.map(x => x.idx).filter(v => v != null)),
       alive: meanOf(pcts.map(x => x.pct)), end: pcts.filter(x => x.end).length, endN: pcts.length,
-      aliveRel: meanOf(rows.filter(x => x.pctRel != null).map(x => x.pctRel)), aliveRelN: rows.filter(x => x.pctRel != null).length,
+      // their total time alive ÷ their lane-mates' over the same battles (a ratio of totals, so one short lane can't blow it up)
+      ...(() => { const q = rows.filter(x => x.laneAlive); const lane = q.reduce((a, x) => a + x.laneAlive, 0);
+        return { aliveRel: lane ? q.reduce((a, x) => a + x.pct, 0) / lane - 1 : null, aliveRelN: q.length }; })(),
       takenPs: meanOf(tk.map(x => x.taken / x.t)), healPs: meanOf(hl.map(x => x.heal / x.t)), tkN: tk.length,
       sustain: tkSum ? sum(both, x => x.heal) / tkSum : null, trade: tkSum ? sum(both, x => x.dmg) / tkSum : null,
       lanesWon: rows.filter(x => x.laneRes === "won").length, lanesN: rows.filter(x => x.laneRes).length, anchored: rows.filter(x => x.anchor).length };
@@ -2868,10 +2870,10 @@ body.env-staging .envbar { display: block; }
       stat2("Best round", S.best ? fmtRate(S.best.dps) : "—", S.best ? `${S.best.date} R${S.best.round} vs ${S.best.opponent}` : ""),
       stat2("Lanes won", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—", S.anchored ? `anchored ${S.anchored}` : ""),
       (() => { const t = stat2("Time alive", pctOr(S.alive), S.endN ? `lasted to the end ${S.end} of ${S.endN}${G.alive != null ? ` · ${gm(G.alive, pctOr)}` : ""}` : "", "rep-card-alive");
-        if (S.aliveRelN >= 3) { const v = Math.round(S.aliveRel);   // needs 3+ lanes to mean anything
+        if (S.aliveRelN >= 3 && S.aliveRel != null) { const v = Math.round(S.aliveRel * 100);   // needs 3+ battles to mean anything
           const nb = `${S.aliveRelN} battle${S.aliveRelN === 1 ? "" : "s"}`;   // wording per Daby 12/19 (% of the battle, not "% longer", which would overstate it)
-          t.append(el("span", { class: "small prevs", title: `Averaged over ${nb}: how much of each battle they stayed alive compared with the others in their lane. Example: the lane averaged 60% of the battle and they lasted 77%, that's 17% more. Comparing within the lane means a lost lane doesn't count against anyone. Only battles of 8+ seconds with 4+ players count.`,
-            text: v > 0 ? `Alive ${v}% more of the battle than lane-mates (${nb})` : v < 0 ? `Alive ${-v}% less of the battle than lane-mates (${nb})` : `Alive as long as lane-mates (${nb})` })); }
+          t.append(el("span", { class: "small prevs", title: `Over ${nb}: how long they stayed alive compared with the others in their lane. Example: lane-mates lasted 60% of the battle on average and they lasted 77%, that's 28% longer. Comparing within the lane means a lost lane doesn't count against anyone. Only battles of 8+ seconds with 4+ players count.`,
+            text: v > 0 ? `Alive ${v}% longer than lane-mates (${nb})` : v < 0 ? `Alive ${-v}% shorter than lane-mates (${nb})` : `Alive as long as lane-mates (${nb})` })); }
         return t; })(),
       stat2("Damage taken / s", S.takenPs != null ? fmtK(S.takenPs) : "—", gm(G.takenPs, fmtK)),
       stat2("Healing / s", S.healPs != null ? fmtK(S.healPs) : "—", gm(G.healPs, fmtK)),
@@ -4455,7 +4457,7 @@ body.env-staging .envbar { display: block; }
     // old 35% Mythic line misread it; Epic is decided first and Mythic now needs a clear red majority.
     return !n ? null : pur / n > 0.3 ? "Epic" : red / n > 0.5 ? "Mythic" : "Legendary";
   }
-  if (window.__expose) { window.__presetGroup = (sc) => presetGroup(sc); window.__charCanon = (n) => charCanon(n); window.__memberByName = (n) => (memberByName(n) || {}).id || null; window.__memberIgn = (id) => (memberById(id) || {}).ign; window.__memberGet = (id) => clone(memberById(id) || null); window.__presetKind = (b) => presetKind(b); window.__presetDiffers = (a, b) => presetDiffers(a, b); window.__videoStills = (f, o) => videoStills(f, new AbortController().signal, () => {}, o); window.__readRunes = readRunes; window.__voteRunes = (r) => voteRunes(r); }   // tests only
+  if (window.__expose) { window.__playerRounds = (n) => playerRounds(n); window.__presetGroup = (sc) => presetGroup(sc); window.__charCanon = (n) => charCanon(n); window.__memberByName = (n) => (memberByName(n) || {}).id || null; window.__memberIgn = (id) => (memberById(id) || {}).ign; window.__memberGet = (id) => clone(memberById(id) || null); window.__presetKind = (b) => presetKind(b); window.__presetDiffers = (a, b) => presetDiffers(a, b); window.__videoStills = (f, o) => videoStills(f, new AbortController().signal, () => {}, o); window.__readRunes = readRunes; window.__voteRunes = (r) => voteRunes(r); }   // tests only
   if (window.__expose) { window.__readPresetStill = (b) => readPresetStill(b); }
   if (window.__expose) { window.__weeks = () => clone(allWeeks()); }
   if (window.__expose) { window.__readGear = readGear; window.__gearTile = async (blob, b, slot) => { const bmp = await createImageBitmap(blob); return gearSlotRead(gearDesc(bmp, b[0], b[1], b[2] - b[0], b[3] - b[1]), slot, await loadGearRefs()); }; }
