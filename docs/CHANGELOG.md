@@ -74,6 +74,7 @@ remove them from this list.
 - **v12.0.1:** same for `dashboard/releases/v12.0.1/` (`index.html`, `changelog.json`).
 - **v12.1.0:** same for `dashboard/releases/v12.1.0/` (`index.html`, `changelog.json`).
 - **v12.1.1:** same for `dashboard/releases/v12.1.1/` (`index.html`, `changelog.json`).
+- **v12.1.2:** same for `dashboard/releases/v12.1.2/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -168,7 +169,25 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.1.1 — 2026-12-19 — live
+### v12.1.2 — 2026-12-19 — live
+- **Type:** patch (per Daby). Branch: `feature/lanes-by-power` (its one commit cherry-picked onto `release/v12.1.2`, cut
+  from `main`, so the held `fix/result-name-snap` stays out) → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.1.1 (platform version `1797741579-9968`); permission rules unchanged.
+- **Headless test before publish:** full suite skipped per Daby. Targeted on `release/v12.1.2`: `oppgear` 15/15 (new
+  power-order checks for ours and theirs), `exp` 29/29, `lanes` 14/14. Script syntax-checked with Node.
+- **Changes:** Expedition lane cards list players by power, highest first (`byPower`): ours from roster power, theirs
+  from the merged profile uploads; unknown power last in saved order; edit mode keeps the draft order.
+- **Platform version:** `1797743422-33bc`
+- **Files** (23; 2 changed):
+  - `index.html` · 769316 bytes · `3ccc79bafc22cd66e35b4559df94f876a9b6cf60298d66ef3231921bc2b246a1`
+  - `changelog.json` · 49981 bytes · `2a6cdedb01fa938b60e66af6c8b102a1c673c586b310ca6530f674df2f7cc1a7`
+  - the other 21 unchanged from v12.1.1
+- **Permission rules:** unchanged from v7.0.0.
+- **Data after publishing:** none needed.
+- **Archive:** GitHub `main`, release branch `release/v12.1.2`.
+
+### v12.1.1 — 2026-12-19
 - **Type:** patch (bug fix). Branch: `fix/opp-gear-all-scans` (its one commit cherry-picked onto `release/v12.1.1`,
   cut from `main`, so the held `fix/result-name-snap` stays out) → `main`. Shipped before R3 locked (Dec 20, 6 AM CST).
 - **Requested by:** Daby · **Published by:** Claude
