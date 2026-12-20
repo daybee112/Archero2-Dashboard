@@ -85,6 +85,14 @@ async def main():
         check("player card: Avg DPS shows Season 5 for reference", "Season 5:" in av and "now)" in av, av)
         await ps.select_option("#rep-scope", "all"); await ps.wait_for_timeout(300)
         check("…not when showing all seasons", "Season 5:" not in await ps.inner_text("#rep-card-avg"))
+        # time alive vs lane-mates on the card (durability check, 12/19)
+        await pg.click("#rep-sub button[data-rep=card]"); await pg.wait_for_timeout(400)
+        vals = []
+        for nm in ("Hago26", "SilverScope", "Isterbuk", "Michelo", "daybee"):
+            await pg.select_option("#rep-player", label=nm); await pg.wait_for_timeout(250)
+            t = await pg.inner_text("#rep-card-alive"); m = re.search(r"([+−±])(\d+) pts vs lane-mates \((\d+) lanes\)", t)
+            vals.append((nm, m.group(0) if m else t.replace("\n", " | ")))
+        check("Time alive tile shows pts vs lane-mates with a lane count", all("vs lane-mates" in v for _, v in vals), str(vals))
         e3 = e3 + e4
         check("no JS errors", not (errs + e2 + e3), str((errs + e2 + e3)[:3]))
         await b.close()
