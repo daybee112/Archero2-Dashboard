@@ -2628,6 +2628,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // too (by DPS vs lane-mates alone, the carry-lane anchor won 4 weeks of 5). Lane MVP 1 each (was 3 until Daby, 12/20: anchors banked 9 a week); top 3 damage, tanks and
   // healers 3/2/1; a personal best 1. Ties: more lane MVPs, then higher avg DPS. Worked out live, never saved.
   const MVP_PTS = [3, 2, 1], MVP_METAL = ["#e8b84a", "#c3c9d4", "#c88a55"], MVP_PLACE = ["1st", "2nd", "3rd"];
+  const MVP_HIT = [[26, 38], [35.2, 28.8], [42.3, 21.7]];   // where the arrow lands (64-unit box, target at 26,38): bullseye, middle ring, outer ring
   function weekMvps(w, R) {
     R = R || (hasResults(w) ? buildRecap(w) : null);
     if (!R || !(R.mvps || []).length) return null;   // needs DPS stats
@@ -2655,13 +2656,14 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     svg.setAttribute("viewBox", "0 0 64 64"); svg.setAttribute("width", size); svg.setAttribute("height", size); svg.setAttribute("class", "mvpbadge");
     svg.setAttribute("role", "img"); svg.setAttribute("aria-label", title || `Weekly MVP, ${MVP_PLACE[place - 1]}`);
     const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); svg.append(e); return e; };
-    // gaps and arrow follow the theme (surface / ink), so it reads in light and dark; big center so the number shows at 20-30px
-    mk("circle", { cx: 30, cy: 34, r: 28, fill: m }); mk("circle", { cx: 30, cy: 34, r: 23.5, fill: "var(--surface)" }); mk("circle", { cx: 30, cy: 34, r: 19.5, fill: m });
-    mk("circle", { cx: 30, cy: 34, r: 15, fill: "var(--surface)" });
-    mk("text", { x: 30, y: 41, "text-anchor": "middle", "font-size": 20, "font-weight": 800, fill: "var(--ink)" }).textContent = String(place);
-    mk("line", { x1: 47, y1: 17, x2: 59, y2: 5, stroke: "var(--ink)", "stroke-width": 3.2, "stroke-linecap": "round" });
-    mk("path", { d: "M43 21 L50 19 L45 14 Z", fill: "var(--ink)" });
-    mk("path", { d: "M56 2 L59 5 L63 1 M53 5 L59 5 M59 5 L59 11", stroke: "var(--ink)", "stroke-width": 2.6, "stroke-linecap": "round", fill: "none" });
+    // Daby 12/21: no number; the arrow's accuracy shows the place (bullseye 1st, middle ring 2nd, outer ring 3rd) with the
+    // metal color. Gaps and arrow follow the theme (surface / ink), so it reads in light and dark.
+    // all three arrows fly in on the same line from the upper right; only how deep they land changes, so it never crosses the bullseye
+    [[25, m], [20, "var(--surface)"], [15, m], [10, "var(--surface)"], [5, m]].forEach(([r, f]) => mk("circle", { cx: 26, cy: 38, r, fill: f }));
+    const [tx, ty] = MVP_HIT[place - 1], ex = tx + 17, ey = ty - 17;
+    mk("line", { x1: tx + 2, y1: ty - 2, x2: ex, y2: ey, stroke: "var(--ink)", "stroke-width": 3.2, "stroke-linecap": "round" });
+    mk("path", { d: `M${tx} ${ty} L${tx + 7.5} ${ty - 2.5} L${tx + 2.5} ${ty - 7.5} Z`, fill: "var(--ink)" });
+    mk("path", { d: `M${ex - 3} ${ey - 3} L${ex} ${ey} L${ex + 4} ${ey - 4} M${ex - 6} ${ey} L${ex} ${ey} M${ex} ${ey} L${ex} ${ey + 6}`, stroke: "var(--ink)", "stroke-width": 2.6, "stroke-linecap": "round", fill: "none" });
     if (title) { const t = document.createElementNS(NS, "title"); t.textContent = title; svg.append(t); }
     return svg;
   }
@@ -4787,7 +4789,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   if (window.__expose) { window.__renderExpedition = () => renderExpedition(); window.__playerRounds = (n) => playerRounds(n); window.__presetGroup = (sc) => presetGroup(sc); window.__charCanon = (n) => charCanon(n); window.__memberByName = (n) => (memberByName(n) || {}).id || null; window.__memberIgn = (id) => (memberById(id) || {}).ign; window.__memberGet = (id) => clone(memberById(id) || null); window.__presetKind = (b) => presetKind(b); window.__presetDiffers = (a, b) => presetDiffers(a, b); window.__videoStills = (f, o) => videoStills(f, new AbortController().signal, () => {}, o); window.__readRunes = readRunes; window.__voteRunes = (r) => voteRunes(r); }   // tests only
   if (window.__expose) { window.__readPresetStill = (b) => readPresetStill(b); }
-  if (window.__expose) { window.__officerRecap = (w) => officerRecap(w); window.__weekMvps = (id) => weekMvps(weekById(id)); window.__weekResultsMd = (id) => weekResultsMd(weekById(id), weekResults(weekById(id))); window.__allWeeks = () => allWeeks(); }   // tests only
+  if (window.__expose) { window.__officerRecap = (w) => officerRecap(w); window.__weekMvps = (id) => weekMvps(weekById(id)); window.__mvpBadge = (p, n) => mvpBadge(p, n); window.__weekResultsMd = (id) => weekResultsMd(weekById(id), weekResults(weekById(id))); window.__allWeeks = () => allWeeks(); }   // tests only
   if (window.__expose) { window.__weeks = () => clone(allWeeks()); }
   if (window.__expose) { window.__readGear = readGear; window.__gearTile = async (blob, b, slot) => { const bmp = await createImageBitmap(blob); return gearSlotRead(gearDesc(bmp, b[0], b[1], b[2] - b[0], b[3] - b[1]), slot, await loadGearRefs()); }; }
   if (window.__expose) { window.__readMystling = readMystling; window.__matchMystTile = async (blob, b) => { const bmp = await createImageBitmap(blob); return matchMystTile(bmp, b); }; }
@@ -8357,9 +8359,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
               return;
             }
             if (o.badge) {   // weekly MVP target (rings in the place's metal, number in the middle)
-              const mt = MVP_METAL[o.badge - 1], cx = xs[i] + 8 + 13, cy = yy + rowH / 2, ring = (r, f) => { c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = f; c.fill(); };
-              ring(13, mt); ring(11, C.bg); ring(9, mt); ring(7, C.bg);
-              c.font = font(10, 700); c.fillStyle = mt; c.textAlign = "center"; c.fillText(String(o.badge), cx, cy + 3.5); c.textAlign = "left";
+              const mt = MVP_METAL[o.badge - 1], cx = xs[i] + 8 + 11, cy = yy + rowH / 2 + 3, ring = (r, f) => { c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = f; c.fill(); };
+              const k = 10.5 / 25; ring(10.5, mt); ring(20 * k, C.bg); ring(15 * k, mt); ring(10 * k, C.bg); ring(5 * k, mt);
+              const [hx, hy] = MVP_HIT[o.badge - 1], tx = cx + (hx - 26) * k, ty = cy + (hy - 38) * k, L = 17 * k;   // arrow lands by place, as on the page
+              c.strokeStyle = C.ink; c.lineWidth = 2; c.lineCap = "round"; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + L, ty - L); c.stroke();
+              c.beginPath(); c.moveTo(tx + L, ty - L); c.lineTo(tx + L, ty - L + 4); c.moveTo(tx + L, ty - L); c.lineTo(tx + L - 4, ty - L); c.stroke();
+              c.fillStyle = C.ink; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + 3.6, ty - 1.2); c.lineTo(tx + 1.2, ty - 3.6); c.closePath(); c.fill();
               return;
             }
             if (o.segs) {   // colored pieces side by side, e.g. lane results ✓L ✗M ✓R in green/red
@@ -8680,12 +8685,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     user = await claude.use("user");
     db = await claude.use("db");
     AALoad.set(58, "Loading guild data…");
-    // loading screen: count each data subscription's first answer (only during startup)
-    if (db && typeof db.collection === "function") { const col = db.collection.bind(db);
-      db.collection = (path) => { const c = col(path); if (!c || typeof c.onSnapshot !== "function" || AALoad.finished) return c; const os = c.onSnapshot.bind(c);
-        c.onSnapshot = (ok, err) => { if (!AALoad.wait()) return os(ok, err); let first = true; const fin = () => { if (first) { first = false; AALoad.ok(); } };
-          return os((snap) => { try { ok(snap); } finally { fin(); } }, (e) => { fin(); if (err) err(e); }); };
-        return c; }; }
+    // loading screen: count each data subscription's first answer (only during startup). The real db and its collections are
+    // frozen (12/21: assigning to them threw, which stopped sign-in and every subscription), so wrap them in proxies over
+    // empty objects (a frozen target would refuse a different value) and never let this break startup.
+    try { db = loadWatch(db); } catch {}
     if (user) {
       const me = await user.me();
       myId = me.id; isEditor = !!me.canEdit; myName = me.name || "";
@@ -8721,6 +8724,18 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     } catch { clearTimeout(timer); }
   }
 
+  function loadWatch(real) {
+    if (!real || typeof real.collection !== "function") return real;
+    const fwd = (t) => (k) => { const v = t[k]; return typeof v === "function" ? v.bind(t) : v; };
+    const col = (path, ...rest) => { const c = real.collection(path, ...rest); if (!c || typeof c.onSnapshot !== "function") return c;
+      const get = fwd(c);
+      return new Proxy({}, { get: (_, k) => k !== "onSnapshot" || AALoad.finished ? get(k) : (ok, err) => {
+        if (!AALoad.wait()) return c.onSnapshot(ok, err);
+        let first = true; const fin = () => { if (first) { first = false; AALoad.ok(); } };
+        return c.onSnapshot((snap) => { try { ok(snap); } finally { fin(); } }, (e) => { fin(); if (err) err(e); }); } }); };
+    const get = fwd(real);
+    return new Proxy({}, { get: (_, k) => k === "collection" ? col : get(k) });
+  }
   async function start() {
     AALoad.set(15, "Loading game data…");
     try {
