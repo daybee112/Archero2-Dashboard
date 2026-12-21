@@ -103,6 +103,8 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 .mvpcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 6px; }
 .mvpcard { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
 .mvpcard .mvpbadge { flex: none; }
+.discordpre { max-height: 40vh; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: .8rem; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0; }
+.imgbox .btn.done { border-color: var(--good, #4cc38a); color: var(--good, #4cc38a); }
 .mvpstrip { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 4px 0 2px; }
 .mvpstrip button { background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: .72rem; color: var(--muted); cursor: pointer; }
 .mvpstrip button[aria-pressed="true"] { color: var(--ink, inherit); }
@@ -404,7 +406,7 @@ tr.tampered td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
 .md-dot { color: var(--muted); min-width: 12px; flex: none; }
 .md i { color: var(--muted); }
 .note { border-left: 3px solid var(--line); padding-left: 10px; }
-.imgbtn { padding: 6px 10px; font-size: .85rem; }
+.imgbtn, .discordbtn { padding: 6px 10px; font-size: .85rem; }
 /* the video reader's dock: pinned to the screen while a read runs, so you can use other tabs; it holds the video (iPhones stop a video that isn't on screen) */
 #vid-dock { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 60; margin: 0 auto; max-width: 560px; display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 22px rgba(0,0,0,.18); }
 #vid-dock[hidden] { display: none; }
@@ -2855,12 +2857,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       { name: "Takeaways", rows: [["Takeaway"], ...tk.split("\n").map(t => [t.replace(/^\s*[-•]\s*/, "").trim()]).filter(r => r[0])] }]), xlsxBtn));
     const printBtn = el("button", { type: "button", class: "btn ghost", text: "Print / PDF" });
     printBtn.addEventListener("click", () => { document.documentElement.classList.add("print-report"); const off = () => { document.documentElement.classList.remove("print-report"); window.removeEventListener("afterprint", off); }; window.addEventListener("afterprint", off); try { window.print(); } catch { off(); } setTimeout(off, 60000); });
-    const btns = el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn, printBtn);
+    const btns = el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, discordBtn(() => weekResultsMd(w, weekResults(w)), spec, "rep-discord"), imgBtn("Copy as image", spec), xlsxBtn, printBtn);
     let edBtn = null;
     if (emb) {
-      const copyBtn = el("button", { type: "button", class: "btn ghost", id: "exp-copytext", text: "Copy text", title: "Copies the week's results with Discord formatting" });
-      copyBtn.addEventListener("click", async () => { try { await navigator.clipboard.writeText(emb.md); copyBtn.textContent = "Copied ✓"; } catch { copyBtn.textContent = "Couldn't copy"; } setTimeout(() => { copyBtn.textContent = "Copy text"; }, 1800); });
-      btns.replaceChildren(imgBtn("Copy as image", spec), copyBtn, xlsxBtn);
+      btns.replaceChildren(discordBtn(() => emb.md, spec, "exp-copytext"), imgBtn("Copy as image", spec), xlsxBtn);
       if (isEditor) { edBtn = el("button", { type: "button", class: "btn ghost", id: "exp-edit-tk", text: "Edit in Reports" });
         edBtn.addEventListener("click", () => { repSub = "recap"; repWeek = w.id; repEdit = true; goTo("reports"); }); }
     } else if (isEditor) {
@@ -4794,7 +4794,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   if (window.__expose) { window.__renderExpedition = () => renderExpedition(); window.__playerRounds = (n) => playerRounds(n); window.__presetGroup = (sc) => presetGroup(sc); window.__charCanon = (n) => charCanon(n); window.__memberByName = (n) => (memberByName(n) || {}).id || null; window.__memberIgn = (id) => (memberById(id) || {}).ign; window.__memberGet = (id) => clone(memberById(id) || null); window.__presetKind = (b) => presetKind(b); window.__presetDiffers = (a, b) => presetDiffers(a, b); window.__videoStills = (f, o) => videoStills(f, new AbortController().signal, () => {}, o); window.__readRunes = readRunes; window.__voteRunes = (r) => voteRunes(r); }   // tests only
   if (window.__expose) { window.__readPresetStill = (b) => readPresetStill(b); }
-  if (window.__expose) { window.__officerRecap = (w) => officerRecap(w); window.__weekMvps = (id) => weekMvps(weekById(id)); window.__mvpBadge = (p, n) => mvpBadge(p, n); window.__weekResultsMd = (id) => weekResultsMd(weekById(id), weekResults(weekById(id))); window.__allWeeks = () => allWeeks(); }   // tests only
+  if (window.__expose) { window.__officerRecap = (w) => officerRecap(w); window.__weekMvps = (id) => weekMvps(weekById(id)); window.__buildRecap = (id) => JSON.parse(JSON.stringify(buildRecap(weekById(id)))); window.__mvpBadge = (p, n) => mvpBadge(p, n); window.__weekResultsMd = (id) => weekResultsMd(weekById(id), weekResults(weekById(id))); window.__allWeeks = () => allWeeks(); }   // tests only
   if (window.__expose) { window.__weeks = () => clone(allWeeks()); }
   if (window.__expose) { window.__readGear = readGear; window.__gearTile = async (blob, b, slot) => { const bmp = await createImageBitmap(blob); return gearSlotRead(gearDesc(bmp, b[0], b[1], b[2] - b[0], b[3] - b[1]), slot, await loadGearRefs()); }; }
   if (window.__expose) { window.__readMystling = readMystling; window.__matchMystTile = async (blob, b) => { const bmp = await createImageBitmap(blob); return matchMystTile(bmp, b); }; }
@@ -6550,14 +6550,24 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (r.notes) lines.push("", "📝 **Notes**", ...noteLines(r.notes).map(l => { const m = l.match(/^([A-Z][\w '’-]{1,24}):\s+(.*)$/); return m ? `- **${m[1]}:** ${m[2]}` : `- ${l}`; }));
     return lines.join("\n");
   }
+  // the round's lines from the week's Discord text (result, lanes won, damage, key notes), titled with the season week
+  function roundDiscordMd(w, r) {
+    const x = (weekResults(w).rounds || []).find(q => q.r.n === r.n); if (!x) return resultsMd(w, r);
+    const res = r.result === "W" ? "✅ won" : r.result === "L" ? "❌ lost" : "draw";
+    const lines = [`**R${r.n} vs ${r.opponent} · ${res} ${(r.score || "").replace("-", "–")}**`, `*${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + r.date : ""}*`,
+      [x.won.length ? `Won ${x.won.join(", ")}` : "No lanes won", x.hasDmg ? `${x.ourDmg.toFixed(2)}M vs ${x.theirDmg.toFixed(2)}M damage` : ""].filter(Boolean).join(" · ")];
+    const notes = (r.keyNotes && r.keyNotes.length ? r.keyNotes : r.notes ? noteLines(r.notes) : []).slice(0, 3);
+    for (const n of notes) lines.push(`- ${n}`);
+    return lines.join("\n");
+  }
   function resultsCard(w, r) {
     const md = resultsMd(w, r);
     const card = el("div", { class: "briefing results stack" });
-    const copyBtn = el("button", { type: "button", class: "btn ghost imgbtn", text: "Copy text", title: "Copies the results with Discord formatting", onclick: async () => {
-      try { await navigator.clipboard.writeText(md); copyBtn.textContent = "Copied ✓"; } catch { copyBtn.textContent = "Couldn't copy"; }
-      setTimeout(() => { copyBtn.textContent = "Copy text"; }, 1800); } });
+    // Copy for Discord (Daby 12/21): a short summary + the Results table image when the round has full stats, else this card as an image
+    const cardSpec = () => ({ title: `R${r.n} vs ${r.opponent}: results`, subtitle: `${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + r.date : ""}`, sections: [{ md }] });
+    const full = (r.stats || []).some(s => s.surv) && !r.partialStats;
     card.append(el("div", { class: "row", style: "justify-content:space-between" }, el("h3", { style: "margin:0", text: "Round results" }),
-      el("div", { class: "row" }, copyBtn, imgBtn("Copy as image", () => ({ title: `R${r.n} vs ${r.opponent}: results`, subtitle: `${w.label}${r.date ? " · " + r.date : ""}`, sections: [{ md }] })))));
+      el("div", { class: "row" }, discordBtn(() => full ? roundDiscordMd(w, r) : md, full ? () => resultsSpec(w, r) : cardSpec, "res-discord"), imgBtn("Copy as image", cardSpec))));
     const body = el("div", { class: "brief-body" }, mdToEl(md));
     card.append(body);
     const b = roundBriefing(w, r);
@@ -6586,7 +6596,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       sections.push({ heading: `${r.opponent}${LANES.some(l => theirLanes[l]?.predicted) || !r.their ? " (predicted)" : ""}`, table: { columns: LANES.map(l => ({ label: LANE_LABEL[l] })), rows: trows } });
     }
     sections.push({ text: "Color bar = gear set (red Dragoon, blue Oracle, gold Griffin, dark mixed, grey unknown)." });
-    return { title: `R${r.n} vs ${r.opponent}: lineup`, subtitle: `${w.label} · ${r.date || ""}${r.result ? ` · ${r.result === "W" ? "won" : "lost"} ${r.score}` : ""}`, sections };
+    return { title: `R${r.n} vs ${r.opponent}: lineup`, subtitle: `${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + r.date : ""}${r.result ? ` · ${r.result === "W" ? "won" : "lost"} ${r.score}` : ""}`, sections };
   }
   function resultsSpec(w, r) {
     const rows = [];
@@ -6596,7 +6606,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       for (const s of st) rows.push([{ text: LANE_LABEL[l] + (lr.result ? ` (${lr.result})` : ""), color: lr.result === "won" ? "good" : lr.result === "lost" ? "bad" : null }, s.ign, fmtK(s.dmg), s.surv ? s.surv + "s" : "—", { text: s.surv ? fmtRate(s.dmg / s.surv) : "—", bold: true }]);
     }
     const bullets = LANES.map(l => { const lr = r.laneResults?.[l] || {}; return `${LANE_LABEL[l]}: ${lr.result || "?"}${lr.dur ? `, ${lr.dur}s` : ""}${lr.ourDmg != null ? `, ${lr.ourDmg.toFixed(2)}M vs ${lr.theirDmg != null ? lr.theirDmg.toFixed(2) + "M" : "?"}` : ""}${lr.note ? ` (${lr.note})` : ""}`; });
-    return { title: `R${r.n} vs ${r.opponent}: results`, subtitle: `${w.label} · ${r.date || ""} · ${r.result === "W" ? "won" : r.result === "L" ? "lost" : "draw"} ${r.score || ""}`,
+    return { title: `R${r.n} vs ${r.opponent}: results`, subtitle: `${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + r.date : ""} · ${r.result === "W" ? "won" : r.result === "L" ? "lost" : "draw"} ${r.score || ""}`,
       sections: [{ bullets }, { table: { columns: [{ label: "Lane", w: 1.2 }, { label: "Player", w: 1.6 }, { label: "Damage", align: "right" }, { label: "Survived", align: "right" }, { label: "DPS", align: "right" }], rows } }] };
   }
   // ----- links between views -----
@@ -6732,10 +6742,14 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return { played, total, final, rounds, wins, losses, standings, missing, top, dmg: aa && aa.dmg != null ? aa.dmg : rounds.reduce((a, x) => a + x.ourDmg, 0), lessons: final ? (w.lessons || []) : [] };
   }
   function weekResultsMd(w, s) {
+    // standings: the saved recap's ranking when there is one, so this text matches the recap image (Daby 12/21: it showed
+    // 0 pts for the other guilds); Rebuild on the recap refreshes both
+    const saved = (reportsDb["recap-" + w.id] || {}).data;
+    if (s.final && saved && (saved.standings || []).length) s = { ...s, standings: saved.standings.map(g => ({ ...g })), missing: [] };
     const ord = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
     const place = s.standings ? s.standings.findIndex(g => g.guild === "ArchAcademy") + 1 : 0;
     const flags = s.rounds.reduce((a, x) => a + (x.flags || 0), 0);
-    const lines = [`${s.final ? "🏁" : "📊"} **${w.label}: ${s.final ? "final results" : `week so far (after R${s.played[s.played.length - 1].n} of ${s.total})`}**`,
+    const lines = [`${s.final ? "🏁" : "📊"} **${seasonLabel(w.id)} · ${weekRange(w.id)}: ${s.final ? "final results" : `week so far (after R${s.played[s.played.length - 1].n} of ${s.total})`}**`,
       `**${s.wins}–${s.losses}** · ${flags} of ${s.played.length * 3} flags · ${s.wins * 3} pts${s.dmg ? ` · ${s.dmg.toFixed(2)}M damage` : ""}${place ? ` · ${place === 1 ? "🥇 " : ""}${ord(place)} place${s.final ? "" : " so far"}` : ""}`];
     if (s.standings) {
       lines.push("", `🏆 **${s.final ? "FINAL STANDINGS" : "STANDINGS SO FAR"}**`);
@@ -6754,7 +6768,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     });
     const MV = weekMvps(w);
     if (MV && MV.top.length) { lines.push("", `🎯 **WEEKLY MVPS${MV.final ? "" : " SO FAR"}**`); MV.top.forEach(p => lines.push(`${["🥇", "🥈", "🥉"][p.place - 1]} **${p.ign}** · ${p.pts} pts (${p.how})`)); }
-    if (s.top.length) { lines.push("", "🔥 **TOP DPS THIS WEEK** (2+ rounds)"); s.top.forEach((t, i) => lines.push(`${i + 1}. **${t.ign}** · ${fmtRate(t.avg)} over ${t.n} rounds`)); }
+    if (s.top.length) { lines.push("", "🔥 **TOP DAMAGE DEALERS** (avg DPS, 2+ rounds)"); s.top.forEach((t, i) => lines.push(`${i + 1}. **${t.ign}** · ${fmtRate(t.avg)} over ${t.n} rounds`)); }
     if (s.lessons.length) { lines.push("", "🧠 **WHAT WE LEARNED THIS WEEK**"); for (const l of s.lessons) lines.push(`- ${l}`); }
     return lines.join("\n");
   }
@@ -8423,6 +8437,56 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
     document.body.append(ov);
   }
+  // Copy for Discord (Daby 12/21): the text and the image in one place, since a page can't post to Discord itself (the host's
+  // security rules block it). Text over Discord's 2,000-character limit splits into parts at blank lines. On a phone, Share
+  // sends the image and text together through the share sheet when the browser allows it.
+  function discordParts(text, n = 1900) {
+    const out = []; let cur = "";
+    for (const para of String(text).split("\n\n")) {
+      if (cur && cur.length + para.length + 2 > n) { out.push(cur); cur = ""; }
+      cur = cur ? cur + "\n\n" + para : para;
+      while (cur.length > n) { const cut = cur.lastIndexOf("\n", n) > 0 ? cur.lastIndexOf("\n", n) : n; out.push(cur.slice(0, cut)); cur = cur.slice(cut).replace(/^\n/, ""); }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  function discordBtn(getText, getSpec, id) {
+    const b = el("button", { type: "button", class: "btn ghost discordbtn", text: "Copy for Discord", title: "The text and the image, ready to paste into Discord", ...(id ? { id } : {}) });
+    b.addEventListener("click", (e) => { e.stopPropagation(); openDiscord(getText(), getSpec ? getSpec() : null); });
+    return b;
+  }
+  function openDiscord(text, spec) {
+    const parts = discordParts(text);
+    const ov = el("div", { class: "imgov", role: "dialog", "aria-modal": "true", "aria-label": "Copy for Discord", id: "discord-dlg" });
+    const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
+    const esc = (e) => { if (e.key === "Escape") close(); };
+    const status = el("div", { class: "small muted", "aria-live": "polite", id: "discord-status" });
+    const done = (btn, label) => { btn.textContent = label + " ✓"; btn.classList.add("done"); };
+    const textBtns = parts.map((t, i) => { const label = parts.length > 1 ? `Copy text, part ${i + 1} of ${parts.length}` : "Copy text", tb = el("button", { type: "button", class: "btn", text: label });
+      tb.addEventListener("click", async () => { try { await navigator.clipboard.writeText(t); done(tb, label); status.textContent = "Text copied. Paste it in Discord."; } catch { status.textContent = "Your browser didn't allow copying. Select the text below and copy it."; } }); return tb; });
+    const imgB = spec ? el("button", { type: "button", class: "btn", text: "Copy image" }) : null;
+    if (imgB) imgB.addEventListener("click", async () => { await shareImage(spec, imgB); status.textContent = "Image copied. Paste it in Discord."; });
+    let shareB = null;
+    if (spec && navigator.canShare) {
+      const name = String(spec.title || "archacademy").replace(/[^\w-]+/g, "-").toLowerCase().slice(0, 60) + ".png";
+      shareB = el("button", { type: "button", class: "btn ghost", text: "Share image + text…" });
+      shareB.addEventListener("click", async () => {
+        try { const cv = renderImage(spec), blob = await new Promise(r => cv.toBlob(r, "image/png")), file = new File([blob], name, { type: "image/png" });
+          if (!navigator.canShare({ files: [file] })) throw new Error("no file share");
+          await navigator.share({ files: [file], text: parts[0] }); status.textContent = "Shared."; }
+        catch (e) { if (e && e.name === "AbortError") return; status.textContent = "Sharing isn't available here. Use the copy buttons instead."; } });
+    }
+    ov.append(el("div", { class: "imgbox stack" },
+      el("div", { class: "row", style: "justify-content:space-between;align-items:center" }, el("b", { text: "Copy for Discord" }), el("button", { type: "button", class: "btn ghost", text: "Close", onclick: close })),
+      el("p", { class: "small muted", style: "margin:0" }, spec ? "Two pastes into the week's post: the text, then the image." : "Paste it into the week's post.", parts.length > 1 ? ` Discord allows 2,000 characters a message, so the text comes in ${parts.length} parts.` : ""),
+      el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, ...textBtns, imgB, shareB), status,
+      el("pre", { class: "discordpre", tabindex: "0", "aria-label": "The text that gets copied", text: text })));
+    ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
+    document.addEventListener("keydown", esc);
+    document.body.append(ov);
+    (textBtns[0] || imgB).focus();
+  }
+  if (window.__expose) { window.__discordParts = (t, n) => discordParts(t, n); }   // tests only
   const imgBtn = (label, specFn) => { const b = el("button", { type: "button", class: "btn ghost imgbtn", text: label || "Copy as image", title: "Copy an image you can paste into Discord" }); b.addEventListener("click", (e) => { e.stopPropagation(); shareImage(specFn(), b); }); return b; };
 
   // ================= start =================
