@@ -5,145 +5,160 @@
   "numbering": "Versions are major.minor.patch, each part starting at 0 (per Daby 2026-11-22): major (v7.0.0) for new features, minor (v6.8.0) for page improvements and adjustments, patch (v6.8.1) for maintenance and bug fixes (from v8.0.0, per Daby; before that, patch meant a data-only release). From v8.0.0 guild data lives in the database, so data updates aren't releases. Releases before v6.8.0 used two numbers (v6.7 = v6.7.0). Versions before 2026-11-21's rename were called r1, r2, r2.1."
  },
  "releases": [
-    {
-      "id": "v12.1.2",
-      "date": "2026-12-19",
-      "by": "Daby",
-      "title": "Lineups by power",
-      "changes": [
-        "Expedition rounds: the lane cards list players by power, highest first, for our lanes and the opponent's. Editing a lineup keeps your own order."
-      ]
-    },
-    {
-      "id": "v12.1.1",
-      "date": "2026-12-19",
-      "by": "Daby",
-      "title": "Opponent gear and anchors",
-      "changes": [
-        "Expedition rounds: the opponent lane cards read gear and artifacts from every profile upload, not just the newest one, so a roster uploaded in parts no longer shows \"gear unknown\" or +0% lane HP. The matchup estimates use the corrected anchors too.",
-        "Uploads: the opponent roster line counts players across all of the week's uploads."
-      ]
-    },
-    {
-      "id": "v12.1.0",
-      "date": "2026-12-19",
-      "by": "Daby",
-      "title": "DPS by week and toughness",
-      "changes": [
-        "Reports: new DPS by week, every player's DPS for each week on one color scale (the same number is the same color every week), newest week first, with a trend arrow, a season picker, Copy as image and .xlsx.",
-        "Once Season 6 starts, DPS by week and the player cards show each player's Season 5 average for reference.",
-        "Player cards: the Time alive tile shows how much longer (or shorter) the player stays alive than the others in their lane, e.g. 21% longer than lane-mates (12 battles). A lost lane doesn't count against anyone.",
-        "Trends: Top 10 tanks are now ranked by that same number instead of damage taken, which mostly depends on who you're fighting. Damage taken and healing are still shown. On phones, each row is at most 2 lines.",
-        "Trends: Top 10 damage dealers count battles, and both Top 10 headings put their note on its own line.",
-        "Notes and legends across the dashboard are split into short lines, and the Trends notes sit under the section they explain. Sign-ups: Weeks registered and Rounds deployed headers.",
-        "Charts no longer overlap their date labels.",
-        "Expedition on phones: the round buttons no longer jitter while the dashboard loads, and they open scrolled to the current round."
-      ]
-    },
-    {
-      "id": "v12.0.1",
-      "date": "2026-12-18",
-      "by": "Daby",
-      "title": "Results that match the recap",
-      "changes": [
-        "Expedition Results now use the Weekly recap's layout and styling: the ranking cards, Record / Guild Avg DPS / Survivability / Power rank tiles, Rounds with each round's key notes under it, Top performers, Most improved and Takeaways, with the week's lessons below. Copy text (Discord) is still there; takeaways are edited in Reports (Edit in Reports).",
-        "The Expedition tab now opens on the newest week. It could get stuck on an older week (Nov 24) that loaded first."
-      ]
-    },
-    {
-      "id": "v12.0.0",
-      "date": "2026-12-18",
-      "by": "Daby",
-      "title": "Reports and the build card",
-      "changes": [
-        "New Reports tab: seasons, a weekly recap with saved snapshots and an in-game style ranking, player report cards, guild trends by season (avg rank this season, group finish, top 10 damage and tanks), and .xlsx downloads.",
-        "Reports: Sign-ups as a player-by-week grid read from the preset screens. Weeks without the registration lists count everyone as registered except the players an officer lists, and players show a dash for weeks before they joined or after they left.",
-        "Reports: incomplete presets for officers, filterable by what's missing; names open the player's Expedition preset.",
-        "Player details: builds are one card in the in-game Preset layout, with an Expedition preset / Main build switch (Expedition by default). Tap a tile to edit it in place; it saves and logs right away. The Builds tab uses the same card and saves itself.",
-        "Build card: pickers only offer characters, gear, runes and mystlings in the player's inventory, gear tiles show the gear level, and rune tiles show the game's icon at the rune's exact level (Rare up to Legendary+3, plus Mythic for ability and enhancement runes).",
-        "Player details: the officer Edit button is now Edit stats and only edits player stats. The etched lock link only shows when the 3rd etched slot is empty. Selecting a player scrolls to the details reliably.",
-        "New rune reader: each rune symbol is matched against references taken from real inventory and popup screenshots (1,224 of 1,227 test runes right; the rest are flagged for you to pick).",
-        "Mystling star reader: stars are read slot by slot left to right, so empty stars over the art no longer count and dark red stars are no longer missed.",
-        "Inventory: your own inventory saves itself a moment after each change, and the changed box flashes green when saved (red if not). Officers editing someone else's still use Save.",
-        "Expedition is now the tab the dashboard opens on, and the Expedition roster shows your \"you\" badge.",
-        "Rosters: a soft divider after the Player column on the Expedition roster, and a single line under the main roster's headings."
-      ]
-    },
-    {
-      "id": "v11.3.0",
-      "date": "2026-12-17",
-      "by": "Daby",
-      "title": "Rosters that match",
-      "changes": [
-        "Expedition roster: same columns as the Roster tab, in Daby's order: Player (⚓ top 5 anchors), Power, Character, Gear, Runes, Artifacts, ATK bonus, Lane HP, Avg DPS, Best DPS, DPS history, Notable changes. Gear shows the Roster tab's per-slot chips (read-only here; edit them on the Roster tab), and Character / resonance look the same as on the Roster tab.",
-        "Roster tab: columns reordered (Player, Rank, Power, Character, Gear, Runes, Artifacts, ATK bonus, Lane HP, Avg DPS, Best DPS, DPS history, Builds, Inventory, Account linked, Last updated), with Best DPS and DPS history added.",
-        "Avg DPS on the Roster tab now comes only from saved round results, the same as the Expedition roster (an old hand-entered November number is no longer used as a fallback).",
-        "Copy as image on both rosters now pictures exactly the table on screen: every column in order, every visible row, gear chips and DPS history lines.",
-        "Expedition: the section buttons are now tiles above the week box, easier to spot. The week box keeps one size whatever the guild names: guilds sit in a fixed grid and long names are cut short (tap or hover for the full name).",
-        "Both rosters: a one-line summary above the table, and the column key folded into a \"How to read this table\" section, collapsed by default. The Expedition table is now titled Roster."
-      ]
-    },
-    {
-      "id": "v11.2.1",
-      "date": "2026-12-16",
-      "by": "Daby",
-      "title": "Rune reads: Epic tiers and missed runes",
-      "changes": [
-        "Rune reader: Epic runes (magenta-purple frames, including Epic +N with a gold rim) no longer read as Mythic. Mythic now needs a clear red majority, and in a recording a rune's tier is what most frames saw rather than the highest any single frame saw.",
-        "Recordings: an empty rune slot reads as empty when most frames show it empty, instead of \"not sure\" because one frame missed it.",
-        "Profile Runes tab: Star of Time, Sword of Time and Sprite Link are read far more reliably (the icon is now compared at the same framing as the reference icons), and Sprite Link is no longer mistaken for Sprite Multishot.",
-        "13 new reference icons from Daby's rune popups (Sprite Link, Star of Time and Sword of Time in Legendary, Legendary +N, Mythic and Epic looks)."
-      ]
-    },
-    {
-      "id": "v11.2.0",
-      "date": "2026-12-15",
-      "by": "Daby",
-      "title": "Opponent rosters, closing weeks, artifact star totals",
-      "changes": [
-        "Opponents: each guild's card has one roster across all weeks, built from round results (every deployed player, with DPS, survival, damage taken and healing per round) and from roster scans (profile details).",
-        "Results only add players and stats; they never change an uploaded roster or profile. Tap a player for their rounds and profile; officers can fill in or fix a profile with Edit profile.",
-        "When a name is one letter off from a player already on that roster (a likely misread), officers get a Same player / Different players check.",
-        "DPS averages: rounds we fought have separate Leave out switches for us and the opponent, and each match we only watched can be left out of that guild's averages from its lane history.",
-        "Saving round results says how many new players each opponent's roster gained.",
-        "Week results: officers can mark a week complete when its round results were never recorded, and reopen it. Rounds without results don't count toward records, standings or DPS.",
-        "Profile reader: Mythic and Legendary artifact stars now come from the game's own totals under the Artifact grid (red and gold trophies), instead of counting each artifact's stars. Recording no longer needs every artifact page.",
-        "Lanes and presets reader: a recording where everyone is a sub now works, and your own pinned row at the bottom no longer swaps presets with the player above you."
-      ]
-    },
-    {
-      "id": "v11.1.1",
-      "date": "2026-12-15",
-      "by": "Daby (published by Claude)",
-      "title": "Finished weeks show as final",
-      "changes": [
-        "A week counts as final once all of its rounds have results, so it no longer says \"in progress\" after the third round and its results show the final standings. Before, a week stayed in progress until it was marked final by hand."
-      ]
-    },
-    {
-      "id": "v11.1.0",
-      "date": "2026-11-27",
-      "by": "Daby (published by Claude)",
-      "title": "Leave a round out of DPS averages",
-      "changes": [
-        "Rounds: a played round has a Leave out of DPS averages button for officers (and Count in DPS averages to undo it), for rounds whose numbers aren't typical, like a blowout by a far stronger guild. Everyone sees the round marked as left out.",
-        "A left-out round still shows on each player's history, marked as left out, but doesn't count toward their average, the week's top DPS or lane planning."
-      ]
-    },
-    {
-      "id": "v11.0.0",
-      "date": "2026-11-27",
-      "by": "Daby (published by Claude)",
-      "title": "Round results from screenshots",
-      "changes": [
-        "Uploads: each round's Results row reads the Schedule screen and all 12 Details screens (or a screen recording of them). This device sorts the screens by their highlighted tabs and reads the lane flags; Claude reads the names and numbers.",
-        "Every value is checked against the % printed under it, so a misread number is outlined in red before you save. Every value can be corrected.",
-        "Survival time comes from the survival % (to a fraction of a second), which makes DPS more exact. Whole seconds are used when the % can't be read. Damage taken is saved too.",
-        "Saving fills in the round's score, lane results, our players' stats, the opponent's lanes and stats, and the other battle in our group. A missing screenshot is saved as a marked gap.",
-        "Week standings use total damage as the last tiebreak, the same way the game ranks guilds.",
-        "Screenshots and video stills go to Claude in even batches, and answers are matched to their screens even when Claude numbers them differently, so the last screen of an upload is never dropped."
-      ]
-    },
+  {
+   "id": "v12.2.0",
+   "date": "2026-12-21",
+   "by": "Daby",
+   "title": "Recap rework, weekly MVPs, loading screen",
+   "changes": [
+    "Weekly recap and Expedition results: Top 10 damage dealers, Most improved DPS (top 5), Top 10 tanks and Most improved tanks (top 5). Tanks rank by time alive vs lane-mates; when everyone in a lane survived, by damage absorbed. Each tank row shows damage taken and healing vs lane-mates.",
+    "New in the recap: Top healers, Personal bests, Lane MVPs (most DPS vs lane-mates, anchors included) and Season so far.",
+    "Weekly MVPs: the top 3 each week from a points tally (lane MVP 1 each; top 3 damage dealers, tanks and healers 3/2/1; a personal best 1), shown as gold, silver and bronze rank chevrons. In the recap and Expedition results (page, image, .xlsx and Copy text), on player cards (tap a badge for the week and points) and as a leaderboard in Trends.",
+    "Copy as image: final ranking first, tables two to a row, colored lane results.",
+    "Officers only: an Anchor check and a Watch list (players 30%+ below their own average this week, with their lane median to tell a slump from placement). Not in the image, .xlsx or Copy text.",
+    "A loading screen with a progress % covers the page until the guild's data has arrived, so nothing looks clickable before it works.",
+    "Fixes: the recap no longer runs off the side on narrower phones; a very narrow image column no longer freezes Copy as image."
+   ]
+  },
+  {
+   "id": "v12.1.2",
+   "date": "2026-12-19",
+   "by": "Daby",
+   "title": "Lineups by power",
+   "changes": [
+    "Expedition rounds: the lane cards list players by power, highest first, for our lanes and the opponent's. Editing a lineup keeps your own order."
+   ]
+  },
+  {
+   "id": "v12.1.1",
+   "date": "2026-12-19",
+   "by": "Daby",
+   "title": "Opponent gear and anchors",
+   "changes": [
+    "Expedition rounds: the opponent lane cards read gear and artifacts from every profile upload, not just the newest one, so a roster uploaded in parts no longer shows \"gear unknown\" or +0% lane HP. The matchup estimates use the corrected anchors too.",
+    "Uploads: the opponent roster line counts players across all of the week's uploads."
+   ]
+  },
+  {
+   "id": "v12.1.0",
+   "date": "2026-12-19",
+   "by": "Daby",
+   "title": "DPS by week and toughness",
+   "changes": [
+    "Reports: new DPS by week, every player's DPS for each week on one color scale (the same number is the same color every week), newest week first, with a trend arrow, a season picker, Copy as image and .xlsx.",
+    "Once Season 6 starts, DPS by week and the player cards show each player's Season 5 average for reference.",
+    "Player cards: the Time alive tile shows how much longer (or shorter) the player stays alive than the others in their lane, e.g. 21% longer than lane-mates (12 battles). A lost lane doesn't count against anyone.",
+    "Trends: Top 10 tanks are now ranked by that same number instead of damage taken, which mostly depends on who you're fighting. Damage taken and healing are still shown. On phones, each row is at most 2 lines.",
+    "Trends: Top 10 damage dealers count battles, and both Top 10 headings put their note on its own line.",
+    "Notes and legends across the dashboard are split into short lines, and the Trends notes sit under the section they explain. Sign-ups: Weeks registered and Rounds deployed headers.",
+    "Charts no longer overlap their date labels.",
+    "Expedition on phones: the round buttons no longer jitter while the dashboard loads, and they open scrolled to the current round."
+   ]
+  },
+  {
+   "id": "v12.0.1",
+   "date": "2026-12-18",
+   "by": "Daby",
+   "title": "Results that match the recap",
+   "changes": [
+    "Expedition Results now use the Weekly recap's layout and styling: the ranking cards, Record / Guild Avg DPS / Survivability / Power rank tiles, Rounds with each round's key notes under it, Top performers, Most improved and Takeaways, with the week's lessons below. Copy text (Discord) is still there; takeaways are edited in Reports (Edit in Reports).",
+    "The Expedition tab now opens on the newest week. It could get stuck on an older week (Nov 24) that loaded first."
+   ]
+  },
+  {
+   "id": "v12.0.0",
+   "date": "2026-12-18",
+   "by": "Daby",
+   "title": "Reports and the build card",
+   "changes": [
+    "New Reports tab: seasons, a weekly recap with saved snapshots and an in-game style ranking, player report cards, guild trends by season (avg rank this season, group finish, top 10 damage and tanks), and .xlsx downloads.",
+    "Reports: Sign-ups as a player-by-week grid read from the preset screens. Weeks without the registration lists count everyone as registered except the players an officer lists, and players show a dash for weeks before they joined or after they left.",
+    "Reports: incomplete presets for officers, filterable by what's missing; names open the player's Expedition preset.",
+    "Player details: builds are one card in the in-game Preset layout, with an Expedition preset / Main build switch (Expedition by default). Tap a tile to edit it in place; it saves and logs right away. The Builds tab uses the same card and saves itself.",
+    "Build card: pickers only offer characters, gear, runes and mystlings in the player's inventory, gear tiles show the gear level, and rune tiles show the game's icon at the rune's exact level (Rare up to Legendary+3, plus Mythic for ability and enhancement runes).",
+    "Player details: the officer Edit button is now Edit stats and only edits player stats. The etched lock link only shows when the 3rd etched slot is empty. Selecting a player scrolls to the details reliably.",
+    "New rune reader: each rune symbol is matched against references taken from real inventory and popup screenshots (1,224 of 1,227 test runes right; the rest are flagged for you to pick).",
+    "Mystling star reader: stars are read slot by slot left to right, so empty stars over the art no longer count and dark red stars are no longer missed.",
+    "Inventory: your own inventory saves itself a moment after each change, and the changed box flashes green when saved (red if not). Officers editing someone else's still use Save.",
+    "Expedition is now the tab the dashboard opens on, and the Expedition roster shows your \"you\" badge.",
+    "Rosters: a soft divider after the Player column on the Expedition roster, and a single line under the main roster's headings."
+   ]
+  },
+  {
+   "id": "v11.3.0",
+   "date": "2026-12-17",
+   "by": "Daby",
+   "title": "Rosters that match",
+   "changes": [
+    "Expedition roster: same columns as the Roster tab, in Daby's order: Player (⚓ top 5 anchors), Power, Character, Gear, Runes, Artifacts, ATK bonus, Lane HP, Avg DPS, Best DPS, DPS history, Notable changes. Gear shows the Roster tab's per-slot chips (read-only here; edit them on the Roster tab), and Character / resonance look the same as on the Roster tab.",
+    "Roster tab: columns reordered (Player, Rank, Power, Character, Gear, Runes, Artifacts, ATK bonus, Lane HP, Avg DPS, Best DPS, DPS history, Builds, Inventory, Account linked, Last updated), with Best DPS and DPS history added.",
+    "Avg DPS on the Roster tab now comes only from saved round results, the same as the Expedition roster (an old hand-entered November number is no longer used as a fallback).",
+    "Copy as image on both rosters now pictures exactly the table on screen: every column in order, every visible row, gear chips and DPS history lines.",
+    "Expedition: the section buttons are now tiles above the week box, easier to spot. The week box keeps one size whatever the guild names: guilds sit in a fixed grid and long names are cut short (tap or hover for the full name).",
+    "Both rosters: a one-line summary above the table, and the column key folded into a \"How to read this table\" section, collapsed by default. The Expedition table is now titled Roster."
+   ]
+  },
+  {
+   "id": "v11.2.1",
+   "date": "2026-12-16",
+   "by": "Daby",
+   "title": "Rune reads: Epic tiers and missed runes",
+   "changes": [
+    "Rune reader: Epic runes (magenta-purple frames, including Epic +N with a gold rim) no longer read as Mythic. Mythic now needs a clear red majority, and in a recording a rune's tier is what most frames saw rather than the highest any single frame saw.",
+    "Recordings: an empty rune slot reads as empty when most frames show it empty, instead of \"not sure\" because one frame missed it.",
+    "Profile Runes tab: Star of Time, Sword of Time and Sprite Link are read far more reliably (the icon is now compared at the same framing as the reference icons), and Sprite Link is no longer mistaken for Sprite Multishot.",
+    "13 new reference icons from Daby's rune popups (Sprite Link, Star of Time and Sword of Time in Legendary, Legendary +N, Mythic and Epic looks)."
+   ]
+  },
+  {
+   "id": "v11.2.0",
+   "date": "2026-12-15",
+   "by": "Daby",
+   "title": "Opponent rosters, closing weeks, artifact star totals",
+   "changes": [
+    "Opponents: each guild's card has one roster across all weeks, built from round results (every deployed player, with DPS, survival, damage taken and healing per round) and from roster scans (profile details).",
+    "Results only add players and stats; they never change an uploaded roster or profile. Tap a player for their rounds and profile; officers can fill in or fix a profile with Edit profile.",
+    "When a name is one letter off from a player already on that roster (a likely misread), officers get a Same player / Different players check.",
+    "DPS averages: rounds we fought have separate Leave out switches for us and the opponent, and each match we only watched can be left out of that guild's averages from its lane history.",
+    "Saving round results says how many new players each opponent's roster gained.",
+    "Week results: officers can mark a week complete when its round results were never recorded, and reopen it. Rounds without results don't count toward records, standings or DPS.",
+    "Profile reader: Mythic and Legendary artifact stars now come from the game's own totals under the Artifact grid (red and gold trophies), instead of counting each artifact's stars. Recording no longer needs every artifact page.",
+    "Lanes and presets reader: a recording where everyone is a sub now works, and your own pinned row at the bottom no longer swaps presets with the player above you."
+   ]
+  },
+  {
+   "id": "v11.1.1",
+   "date": "2026-12-15",
+   "by": "Daby (published by Claude)",
+   "title": "Finished weeks show as final",
+   "changes": [
+    "A week counts as final once all of its rounds have results, so it no longer says \"in progress\" after the third round and its results show the final standings. Before, a week stayed in progress until it was marked final by hand."
+   ]
+  },
+  {
+   "id": "v11.1.0",
+   "date": "2026-11-27",
+   "by": "Daby (published by Claude)",
+   "title": "Leave a round out of DPS averages",
+   "changes": [
+    "Rounds: a played round has a Leave out of DPS averages button for officers (and Count in DPS averages to undo it), for rounds whose numbers aren't typical, like a blowout by a far stronger guild. Everyone sees the round marked as left out.",
+    "A left-out round still shows on each player's history, marked as left out, but doesn't count toward their average, the week's top DPS or lane planning."
+   ]
+  },
+  {
+   "id": "v11.0.0",
+   "date": "2026-11-27",
+   "by": "Daby (published by Claude)",
+   "title": "Round results from screenshots",
+   "changes": [
+    "Uploads: each round's Results row reads the Schedule screen and all 12 Details screens (or a screen recording of them). This device sorts the screens by their highlighted tabs and reads the lane flags; Claude reads the names and numbers.",
+    "Every value is checked against the % printed under it, so a misread number is outlined in red before you save. Every value can be corrected.",
+    "Survival time comes from the survival % (to a fraction of a second), which makes DPS more exact. Whole seconds are used when the % can't be read. Damage taken is saved too.",
+    "Saving fills in the round's score, lane results, our players' stats, the opponent's lanes and stats, and the other battle in our group. A missing screenshot is saved as a marked gap.",
+    "Week standings use total damage as the last tiebreak, the same way the game ranks guilds.",
+    "Screenshots and video stills go to Claude in even batches, and answers are matched to their screens even when Claude numbers them differently, so the last screen of an upload is never dropped."
+   ]
+  },
   {
    "id": "v10.0.0",
    "date": "2026-11-26",
