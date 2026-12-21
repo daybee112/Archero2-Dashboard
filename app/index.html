@@ -91,6 +91,14 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 .notes p:last-child { margin-bottom: 0; }
 .recapgrid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 28px; }   /* minmax: a long line can't widen the page on phones */
 .recapgrid > div { margin-top: 8px; min-width: 0; }
+.mvpcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 6px; }
+.mvpcard { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.mvpcard .mvpbadge { flex: none; }
+.mvpstrip { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 4px 0 2px; }
+.mvpstrip button { background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: .72rem; color: var(--muted); cursor: pointer; }
+.mvpstrip button[aria-pressed="true"] { color: var(--ink, inherit); }
+.mvptally { display: inline-flex; gap: 8px; align-items: center; }
+.mvptally span { display: inline-flex; align-items: center; gap: 2px; }
 @media (min-width: 760px) { .recapgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .rg-top { grid-area: 1 / 1; } .rg-tanks { grid-area: 1 / 2; } .rg-up { grid-area: 2 / 1; } .rg-tanksup { grid-area: 2 / 2; }
   .rg-heal { grid-area: 3 / 1; } .rg-pb { grid-area: 3 / 2; } .rg-mvp { grid-area: 4 / 1; } .rg-season { grid-area: 4 / 2; } }
@@ -2561,10 +2569,51 @@ body.env-staging .envbar { display: block; }
       avgDps: dpsAvgOf(w), prevAvg: prevW ? dpsAvgOf(prevW) : null, prevLabel: prevW ? prevW.label : null,
       surv: { avg: meanOf(pcts.map(x => x.pct)), end: pcts.filter(x => x.end).length, n: pcts.length },
       power: { rank: grp.findIndex(g => g.guild === "ArchAcademy") + 1, of: grp.length, ours: (grp.find(g => g.guild === "ArchAcademy") || {}).power ?? null, min: others.length ? Math.min(...others) : null, max: others.length ? Math.max(...others) : null },
-      top, improved, tanks, tanksUp, healers, pbs, mvps, season, lanes, carry, v: 3,
+      top, improved, tanks, tanksUp, healers, pbs, mvps, season, lanes, carry, weekly, v: 3,
       standings: (s.standings || []).map(g => ({ guild: g.guild, pts: g.pts ?? 0, flags: g.flags ?? 0, dmg: g.dmg ?? null })),
       rounds: s.rounds.map(x => ({ n: x.r.n, opponent: x.r.opponent, result: x.r.result, score: x.r.score || "", lanes: LANES.map(l => x.r.laneResults?.[l]?.result || null), ourDmg: x.hasDmg ? x.ourDmg : null, theirDmg: x.hasDmg ? x.theirDmg : null }))
     };
+  }
+  // ----- weekly MVPs (v12.2, Daby 12/20): top 3 of a points tally from the recap's lists, so tanks and healers can win it
+  // too (by DPS vs lane-mates alone, the carry-lane anchor won 4 weeks of 5). Lane MVP 3 each; top 3 damage, tanks and
+  // healers 3/2/1; a personal best 1. Ties: more lane MVPs, then higher avg DPS. Worked out live, never saved.
+  const MVP_PTS = [3, 2, 1], MVP_METAL = ["#e8b84a", "#c3c9d4", "#c88a55"], MVP_PLACE = ["1st", "2nd", "3rd"];
+  function weekMvps(w, R) {
+    R = R || (hasResults(w) ? buildRecap(w) : null);
+    if (!R || !(R.mvps || []).length) return null;   // needs DPS stats
+    const key = (ign) => memberByName(ign)?.ign || ign, P = {};
+    const add = (ign, pts, kind, label) => { const k = key(ign), p = P[k] = P[k] || { ign: k, pts: 0, lane: 0, why: [] }; p.pts += pts; if (kind === "lane") p.lane++; else p.why.push(label); };
+    for (const m of R.mvps) m.lanes.forEach(c => c && add(c.ign, 3, "lane"));
+    (R.top || []).slice(0, 3).forEach((p, i) => add(p.ign, MVP_PTS[i], "dmg", `#${i + 1} damage`));
+    (R.tanks || []).slice(0, 3).forEach((p, i) => add(p.ign, MVP_PTS[i], "tank", `#${i + 1} tank`));
+    (R.healers || []).slice(0, 3).forEach((p, i) => add(p.ign, MVP_PTS[i], "heal", `#${i + 1} healer`));
+    (R.pbs || []).forEach(p => add(p.ign, 1, "pb", "personal best"));
+    const avg = {}; for (const p of R.weekly || []) avg[key(p.ign)] = p.avg;
+    const top = Object.values(P).sort((a, z) => z.pts - a.pts || z.lane - a.lane || (avg[z.ign] || 0) - (avg[a.ign] || 0)).slice(0, 3)
+      .map((p, i) => ({ ...p, place: i + 1, how: [p.lane ? `${p.lane} lane MVP${p.lane === 1 ? "" : "s"}` : "", ...p.why].filter(Boolean).join(" · ") }));
+    return { week: w.id, label: w.label, final: !!R.final, top };
+  }
+  // season leaderboard: most golds, then silvers, bronzes, points
+  function mvpBoard(list) { const B = {}; for (const M of list) for (const p of M.top) { const b = B[p.ign] = B[p.ign] || { ign: p.ign, c: [0, 0, 0], pts: 0 }; b.c[p.place - 1]++; b.pts += p.pts; }
+    return Object.values(B).sort((a, z) => z.c[0] - a.c[0] || z.c[1] - a.c[1] || z.c[2] - a.c[2] || z.pts - a.pts); }
+  const anc0 = (ign) => ign;
+  // all weeks' MVPs, newest first (player cards, Trends)
+  function allMvps() { return allWeeks().map(w => weekMvps(w)).filter(Boolean); }
+  // the badge (Daby picked the archery target): rings in the place's metal, an arrow in the outer ring, place number in the middle
+  function mvpBadge(place, size, title) {
+    const NS = "http://www.w3.org/2000/svg", m = MVP_METAL[place - 1], svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 64 64"); svg.setAttribute("width", size); svg.setAttribute("height", size); svg.setAttribute("class", "mvpbadge");
+    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", title || `Weekly MVP, ${MVP_PLACE[place - 1]}`);
+    const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); svg.append(e); return e; };
+    // gaps and arrow follow the theme (surface / ink), so it reads in light and dark; big center so the number shows at 20-30px
+    mk("circle", { cx: 30, cy: 34, r: 28, fill: m }); mk("circle", { cx: 30, cy: 34, r: 23.5, fill: "var(--surface)" }); mk("circle", { cx: 30, cy: 34, r: 19.5, fill: m });
+    mk("circle", { cx: 30, cy: 34, r: 15, fill: "var(--surface)" });
+    mk("text", { x: 30, y: 41, "text-anchor": "middle", "font-size": 20, "font-weight": 800, fill: "var(--ink)" }).textContent = String(place);
+    mk("line", { x1: 47, y1: 17, x2: 59, y2: 5, stroke: "var(--ink)", "stroke-width": 3.2, "stroke-linecap": "round" });
+    mk("path", { d: "M43 21 L50 19 L45 14 Z", fill: "var(--ink)" });
+    mk("path", { d: "M56 2 L59 5 L63 1 M53 5 L59 5 M59 5 L59 11", stroke: "var(--ink)", "stroke-width": 2.6, "stroke-linecap": "round", fill: "none" });
+    if (title) { const t = document.createElementNS(NS, "title"); t.textContent = title; svg.append(t); }
+    return svg;
   }
   // officers only (Daby 12/20), worked out live and never saved in the shared recap: each round's anchors, and a watch list of
   // players 30%+ below their own average this week. A season check found nobody dropped two weeks running (drops bounce
@@ -2717,6 +2766,9 @@ body.env-staging .envbar { display: block; }
     const tHeal = R.healers.length ? { heading: "Top healers", table: { columns: [{ label: "Player", w: 1.9 }, { label: "vs lane-mates", align: "right" }, { label: "Healing/s", align: "right" }, { label: "Battles", align: "right", w: 0.7 }], rows: R.healers.map(p => [anc(p.ign), xf(p.rel), fmtRate(p.hps), String(p.n)]) } } : null;
     const tPb = R.pbs.length ? { heading: "Personal bests", table: { columns: [{ label: "Player", w: 1.9 }, { label: "Best round", align: "right" }, { label: "Old best", align: "right" }, { label: "Where", align: "right" }], rows: R.pbs.map(p => [anc(p.ign), { text: fmtRate(p.dps), color: "good" }, fmtRate(p.old), `R${p.round} ${LANE_LABEL[p.lane]}`]) } } : null;
     const tMvp = R.mvps.length ? { heading: "Lane MVPs (most DPS vs lane-mates)", table: { columns: [{ label: "Round", w: 1.2 }, ...LANES.map(l => ({ label: LANE_LABEL[l], w: 1.3 }))], rows: R.mvps.map(m => [`R${m.n} vs ${m.opponent}`, ...m.lanes.map(c => c ? { light: true, segs: [{ text: anc(c.ign) }, { text: xf(c.idx), color: "muted" }] } : "—")]) } } : null;
+    const MV = weekMvps(w), mvSo = MV && !MV.final ? " (so far)" : "";
+    const tMvp3 = MV && MV.top.length ? { heading: `Weekly MVPs${mvSo}`, note: "Points: lane MVP 3 each · top 3 damage, tanks and healers 3/2/1 · personal best 1.", table: { columns: [{ label: "", w: 0.45 }, { label: "Player", w: 1.6 }, { label: "Points", align: "right", w: 0.7 }, { label: "How", w: 3.6 }],
+      rows: MV.top.map(p => [{ badge: p.place }, anc(p.ign), String(p.pts), p.how]) } } : null;
     const seasonTxt = R.season ? `${R.season.w}–${R.season.l} rounds${R.season.streak >= 2 ? ` · ${R.season.streak} wins in a row` : ""}` : null;
     const tUp = R.improved.length ? { heading: "Most improved DPS", table: { columns: [{ label: "Player", w: 1.9 }, { label: "This week", align: "right" }, { label: "Change", align: "right" }], rows: R.improved.map(p => [p.ign, fmtRate(p.avg), { text: "▲ " + Math.round(p.gain * 100) + "%", color: "good" }]) } } : null;
     const tTankUp = R.tanksUp.length ? { heading: "Most improved tanks", table: { columns: [{ label: "Player", w: 1.9 }, { label: "This week", align: "right", w: 2.1 }, { label: "Usually", align: "right", w: 1.1 }], rows: R.tanksUp.map(p => [anc(p.ign), { text: aliveTxt(p.v), color: "good" }, Math.round(p.prior * 100) ? lm(p.prior) : "the same"]) } } : null;
@@ -2724,6 +2776,7 @@ body.env-staging .envbar { display: block; }
       { grid: [R.standings.length ? { heading: R.final ? "Final ranking" : "Ranking so far", table: { columns: [{ label: "Place", w: 0.6 }, { label: "Guild", w: 2 }, { label: "Points", align: "right", w: 0.8 }, { label: "Flags", align: "right", w: 0.7 }, { label: "Damage", align: "right", w: 1.1 }], rows: R.standings.map((g, i) => [PLACE[i] || (i + 1) + "th", { text: g.guild, bold: g.guild === "ArchAcademy" }, String(g.pts), String(g.flags), g.dmg != null ? g.dmg.toFixed(2) + "M" : "—"]) } } : null, { heading: "Rounds", table: { columns: [{ label: "Round", w: 2 }, { label: "Lanes" }, { label: "Result", align: "right" }], rows: R.rounds.map(r => [`R${r.n} vs ${r.opponent}`, laneSegs(r), r.result === "W" ? { text: `Won ${r.score.replace("-", "–")}`, color: "good" } : r.result === "L" ? { text: `Lost ${r.score.replace("-", "–")}`, color: "bad" } : "—"]) } }] },
       { table: { columns: [{ label: "Record" }, { label: "Guild Avg DPS", w: 0.9 }, { label: "Survivability", w: 0.9 }, { label: "Power rank", w: 0.8 }, ...(seasonTxt ? [{ label: `Season ${R.season.n} so far`, w: 1.5 }] : [])], rows: [[`${R.wins}–${R.losses} · ${R.lanesWon}/${R.played * 3} lanes`, fmtRate(R.avgDps), R.surv.n ? `${pctTxt(R.surv.avg)} alive` : "—", R.power.rank ? `#${R.power.rank} of ${R.power.of}` : "—", ...(seasonTxt ? [seasonTxt] : [])]] } },
       // two to a row (Daby 12/20): damage beside tanks, improved DPS beside improved tanks, healers beside personal bests
+      ...(tMvp3 ? [tMvp3] : []),
       ...(tDmg || tTank ? [{ grid: [tDmg, tTank] }] : []),
       ...(tUp || tTankUp ? [{ grid: [tUp, tTankUp] }] : []),
       ...(tHeal || tPb ? [{ grid: [tPb, tHeal] }] : []),   // personal bests left, healers right (Daby 12/20)
@@ -2734,6 +2787,7 @@ body.env-staging .envbar { display: block; }
       { name: "Summary", rows: [["Item", "Value"], ["Week", w.label], ["Season", seasonLabel(w.id)], ["Status", R.final ? "final" : "in progress"], ["Rounds won", R.wins], ["Rounds lost", R.losses], ["Lanes won", R.lanesWon], ["Lanes played", R.played * 3], ["Place", R.place || ""], ["Guild Avg DPS", R.avgDps != null ? Math.round(R.avgDps) : ""], ["Previous week Avg DPS", R.prevAvg != null ? Math.round(R.prevAvg) : ""], ["Avg % of fight alive", R.surv.avg != null ? Math.round(R.surv.avg) : ""], ["Lasted to the end", R.surv.n ? `${R.surv.end} of ${R.surv.n}` : ""], ["Power rank in group", R.power.rank ? `${R.power.rank} of ${R.power.of}` : ""], ["Our power (M)", R.power.ours ?? ""], ...(R.season ? [[`Season ${R.season.n} rounds won`, R.season.w], [`Season ${R.season.n} rounds lost`, R.season.l], ["Current round win streak", R.season.streak]] : [])] },
       { name: "Ranking", rows: [["Place", "Guild", "Points", "Flags", "Total damage (M)"], ...R.standings.map((g, i) => [i + 1, g.guild, g.pts, g.flags, g.dmg ?? ""])] },
       { name: "Rounds", rows: [["Round", "Opponent", "Result", "Score", "Left", "Middle", "Right", "Our damage (M)", "Their damage (M)"], ...R.rounds.map(r => [r.n, r.opponent, r.result === "W" ? "Won" : r.result === "L" ? "Lost" : "", r.score, ...r.lanes.map(x => x || ""), r.ourDmg ?? "", r.theirDmg ?? ""])] },
+      ...(MV && MV.top.length ? [{ name: "Weekly MVPs", rows: [["Place", "Player", "Points", "How"], ...MV.top.map(p => [MVP_PLACE[p.place - 1], p.ign, p.pts, p.how])] }] : []),
       { name: "Top damage dealers", rows: [["Rank", "Player", "Avg DPS this week", "Rounds"], ...R.top.map((t, i) => [i + 1, t.ign, Math.round(t.avg), t.n])] },
       { name: "Top tanks", rows: [["Rank", "Player", "Ranked by", "Time alive vs lane-mates %", "Damage absorbed vs lane-mates (x)", "Damage taken vs lane-mates (x)", "Healing vs lane-mates (x)", "Battles"], ...R.tanks.map((t, i) => [i + 1, t.ign, t.kind === "absorbed" ? "damage absorbed (everyone survived)" : "time alive", t.v != null ? Math.round(t.v * 100) : "", t.a != null ? +t.a.toFixed(2) : "", t.taken != null ? +t.taken.toFixed(2) : "", t.heal != null ? +t.heal.toFixed(2) : "", t.n])] },
       { name: "Top healers", rows: [["Player", "Healing vs lane-mates (x)", "Healing per second", "Battles"], ...R.healers.map(p => [p.ign, +p.rel.toFixed(2), Math.round(p.hps), p.n])] },
@@ -2777,6 +2831,10 @@ body.env-staging .envbar { display: block; }
         const notes = wr ? (wr.keyNotes && wr.keyNotes.length ? wr.keyNotes : wr.notes ? noteLines(wr.notes) : []).slice(0, 3) : [];
         if (notes.length) out.push(el("ul", { class: "tips roundnotes" }, ...notes.map(n => el("li", { class: "small", text: n }))));
         return out; })),
+      // weekly MVPs (Daby 12/20): the 3 targets above the lists
+      MV && MV.top.length ? el("div", { id: ID("mvps") }, el("h3", { id: ID("mvps-h") }, `Weekly MVPs${mvSo}`, el("span", { class: "h3sub", text: "(points: lane MVP 3 each · top 3 damage, tanks, healers 3/2/1 · personal best 1)" })),
+        el("div", { class: "mvpcards" }, ...MV.top.map(p => el("div", { class: "mvpcard" }, mvpBadge(p.place, 44, `Weekly MVP, ${MVP_PLACE[p.place - 1]}`),
+          el("div", { style: "min-width:0" }, el("b", { text: anc(p.ign) }), el("div", { class: "small", text: `${MVP_PLACE[p.place - 1]} · ${p.pts} pts` }), el("div", { class: "small muted", text: p.how })))))) : null,
       // Daby 12/20: phones read damage dealers, most improved DPS, tanks, most improved tanks, healers, personal bests; wider
       // screens put damage beside tanks, improved DPS beside improved tanks, healers beside personal bests (rg-* places them)
       el("div", { class: "recapgrid", id: ID("players") },
@@ -3092,6 +3150,16 @@ body.env-staging .envbar { display: block; }
         el("div", { class: "field", style: "flex:1 1 120px;min-width:0" }, el("label", { for: "rep-scope", text: "Rounds" }), scope)),
       el("p", { class: "small muted", style: "margin:0", text: head }),
       el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn));
+    // weekly MVP badges (Daby 12/20): one target per week won in this scope, newest first; tap one for the week and points
+    { const won = allMvps().filter(W => W.final && (repScope !== "season" || seasonOf(W.week).season === sn)).flatMap(W => W.top.filter(p => p.ign === m.ign).map(p => ({ ...p, week: W.week, label: W.label })));
+      if (won.length) {
+        const cnt = [1, 2, 3].map(n => won.filter(p => p.place === n).length), detail = el("div", { class: "small muted", id: "rep-card-mvp-detail", "aria-live": "polite" });
+        const strip = el("div", { class: "mvpstrip" }, ...won.map(p => { const b = el("button", { type: "button", "aria-pressed": "false", "aria-label": `${p.label}: ${MVP_PLACE[p.place - 1]}, ${p.pts} points` }, mvpBadge(p.place, 30), el("span", { text: wkDate(p.week) }));
+          b.addEventListener("click", () => { const on = b.getAttribute("aria-pressed") !== "true"; strip.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", String(on));
+            detail.textContent = on ? `${p.label}: ${MVP_PLACE[p.place - 1]} with ${p.pts} pts (${p.how})` : ""; }); return b; }));
+        box.append(el("div", { id: "rep-card-mvp" }, el("div", { class: "row", style: "gap:8px;align-items:baseline;flex-wrap:wrap" }, el("h3", { style: "margin:6px 0 0", text: "Weekly MVP" }),
+          el("span", { class: "small muted", text: [cnt[0] ? `${cnt[0]} gold` : "", cnt[1] ? `${cnt[1]} silver` : "", cnt[2] ? `${cnt[2]} bronze` : ""].filter(Boolean).join(" · ") + ` · ${scopeTxt}` })), strip, detail));
+      } }
     if (!rows.length) { box.append(el("p", { class: "small", id: "rep-card-empty" }, el("b", { text: `No rounds for ${m.ign} ${repScope === "season" ? "this season" : "yet"}.` }), repScope === "season" ? " Try All seasons." : " Rounds show up once results with their stats are saved.")); return; }
     box.append(kpis,
       el("h3", { text: "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart" }),
@@ -3178,6 +3246,11 @@ body.env-staging .envbar { display: block; }
         el("thead", {}, el("tr", {}, ...[["Week"], ["Record", "Round record (… = in progress)"], ["Lanes", "Lanes won"], ["Rank", "Rank in our group of 4"], ["DPS", "Guild Avg DPS"], ["Alive", "Avg time alive"], ["Registered", "Players registered (weeks with the preset screens' lists)"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)),
       noteList(["Seasons are 12 weeks, Tuesday to Monday. Hollow dots on the charts = week still in progress.",
         "Registered * = assumed: everyone in the guild that week except the players an officer listed, for weeks without the preset screens' lists."], { id: "rep-trend-note-weeks" }),
+      (() => { const L = mvpBoard(W.filter(x => x.R).map(x => weekMvps(x.w, x.R)).filter(M => M && M.final));
+        return L.length ? el("div", {}, el("h3", { id: "rep-trend-mvp-h" }, "Weekly MVPs", el("span", { class: "h3sub", text: `(${scopeTxt.toLowerCase() === "all time" ? "all time" : scopeTxt}: gold, silver, bronze)` })),
+          el("div", { class: "replist", id: "rep-trend-mvp" }, ...L.map((p, i) => el("div", { class: "reprow" }, el("span", {}, el("span", { class: "muted", text: `${i + 1}. ` }), el("b", { text: anc0(p.ign) })),
+            el("span", { class: "mvptally" }, ...[0, 1, 2].filter(k => p.c[k]).map(k => el("span", {}, mvpBadge(k + 1, 20), `×${p.c[k]}`)), el("span", { class: "muted", text: `${p.pts} pts` }))))),
+          noteList(["Top 3 each week from a points tally: lane MVP 3 each, top 3 damage dealers, tanks and healers 3/2/1, a personal best 1. Finished weeks only."], { id: "rep-trend-note-mvp" })) : null; })(),
       el("h3", { id: "rep-trend-top-h" }, "Top 10 damage dealers", el("span", { class: "h3sub", text: "(avg DPS, 3+ battles)" })),
       rankList("rep-trend-top", top, (p) => `${fmtRate(p.avg)} · ${p.n} battles · alive ${pctOr(p.alive)}`) || el("p", { class: "small muted", text: "No one has 3 counted battles yet." }),
       noteList(["DPS = damage ÷ seconds survived, from the same counted battles as the Roster's averages."], { id: "rep-trend-note-dps" }),
@@ -4661,7 +4734,7 @@ body.env-staging .envbar { display: block; }
   }
   if (window.__expose) { window.__renderExpedition = () => renderExpedition(); window.__playerRounds = (n) => playerRounds(n); window.__presetGroup = (sc) => presetGroup(sc); window.__charCanon = (n) => charCanon(n); window.__memberByName = (n) => (memberByName(n) || {}).id || null; window.__memberIgn = (id) => (memberById(id) || {}).ign; window.__memberGet = (id) => clone(memberById(id) || null); window.__presetKind = (b) => presetKind(b); window.__presetDiffers = (a, b) => presetDiffers(a, b); window.__videoStills = (f, o) => videoStills(f, new AbortController().signal, () => {}, o); window.__readRunes = readRunes; window.__voteRunes = (r) => voteRunes(r); }   // tests only
   if (window.__expose) { window.__readPresetStill = (b) => readPresetStill(b); }
-  if (window.__expose) { window.__officerRecap = (w) => officerRecap(w); window.__allWeeks = () => allWeeks(); }   // tests only
+  if (window.__expose) { window.__officerRecap = (w) => officerRecap(w); window.__weekMvps = (id) => weekMvps(weekById(id)); window.__weekResultsMd = (id) => weekResultsMd(weekById(id), weekResults(weekById(id))); window.__allWeeks = () => allWeeks(); }   // tests only
   if (window.__expose) { window.__weeks = () => clone(allWeeks()); }
   if (window.__expose) { window.__readGear = readGear; window.__gearTile = async (blob, b, slot) => { const bmp = await createImageBitmap(blob); return gearSlotRead(gearDesc(bmp, b[0], b[1], b[2] - b[0], b[3] - b[1]), slot, await loadGearRefs()); }; }
   if (window.__expose) { window.__readMystling = readMystling; window.__matchMystTile = async (blob, b) => { const bmp = await createImageBitmap(blob); return matchMystTile(bmp, b); }; }
@@ -6618,6 +6691,8 @@ body.env-staging .envbar { display: block; }
       const notes = (r.keyNotes && r.keyNotes.length ? r.keyNotes : r.notes ? noteLines(r.notes) : []).slice(0, 3);
       for (const n of notes) lines.push(`- ${n}`);
     });
+    const MV = weekMvps(w);
+    if (MV && MV.top.length) { lines.push("", `🎯 **WEEKLY MVPS${MV.final ? "" : " SO FAR"}**`); MV.top.forEach(p => lines.push(`${["🥇", "🥈", "🥉"][p.place - 1]} **${p.ign}** · ${p.pts} pts (${p.how})`)); }
     if (s.top.length) { lines.push("", "🔥 **TOP DPS THIS WEEK** (2+ rounds)"); s.top.forEach((t, i) => lines.push(`${i + 1}. **${t.ign}** · ${fmtRate(t.avg)} over ${t.n} rounds`)); }
     if (s.lessons.length) { lines.push("", "🧠 **WHAT WE LEARNED THIS WEEK**"); for (const l of s.lessons) lines.push(`- ${l}`); }
     return lines.join("\n");
@@ -8258,6 +8333,12 @@ body.env-staging .envbar { display: block; }
               if (o.spark.length > 1) { c.beginPath(); o.spark.forEach((p, k) => k ? c.lineTo(px(k), py(p.v)) : c.moveTo(px(k), py(p.v))); c.stroke(); }
               o.spark.forEach((p, k) => { c.beginPath(); c.arc(px(k), py(p.v), 2.8, 0, Math.PI * 2); c.fillStyle = p.counts ? C.accent : C.bg; c.fill(); c.lineWidth = 1.2; c.stroke(); });
               c.font = font(12); c.fillStyle = C.muted; c.textAlign = "right"; c.fillText(o.text || "", xs[i] + cw - 6, yy + 19); c.textAlign = "left"; c.lineWidth = 1;
+              return;
+            }
+            if (o.badge) {   // weekly MVP target (rings in the place's metal, number in the middle)
+              const mt = MVP_METAL[o.badge - 1], cx = xs[i] + 8 + 13, cy = yy + rowH / 2, ring = (r, f) => { c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = f; c.fill(); };
+              ring(13, mt); ring(11, C.bg); ring(9, mt); ring(7, C.bg);
+              c.font = font(10, 700); c.fillStyle = mt; c.textAlign = "center"; c.fillText(String(o.badge), cx, cy + 3.5); c.textAlign = "left";
               return;
             }
             if (o.segs) {   // colored pieces side by side, e.g. lane results ✓L ✗M ✓R in green/red
