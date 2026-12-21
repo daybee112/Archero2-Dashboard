@@ -59,6 +59,10 @@ async def main():
         mvh = await pg.inner_text("#rep-players .rg-mvp h3")
         check("lane MVPs count anchors (Daby 12/20)", "anchors not counted" not in mvh.lower(), mvh)
         await pg.set_viewport_size({"width": 1280, "height": 900}); await pg.wait_for_timeout(200)
+        mv3 = await pg.evaluate("""(()=>{const b=document.getElementById('rep-mvps'); return b ? {n:b.querySelectorAll('.mvpcard').length, badges:[...b.querySelectorAll('.mvpbadge')].map(x=>x.getAttribute('aria-label')), t:[...b.querySelectorAll('.mvpcard')].map(c=>c.innerText.replace(/\\s+/g,' '))} : null})()""")
+        check("recap: Weekly MVPs shows 3 targets (1st, 2nd, 3rd) with points and how", mv3 and mv3["n"] == 3 and [x.split(", ")[-1] for x in mv3["badges"]] == ["1st", "2nd", "3rd"] and all(" pts" in t for t in mv3["t"]), str(mv3))
+        wm = await pg.evaluate("""(()=>{const out=[]; for (const w of window.__allWeeks()) { const M=window.__weekMvps(w.id); if (M) out.push(M.top.map(p=>p.pts)); } return out})()""")
+        check("weekly MVPs: 3 per week, best points first", wm and all(len(x) <= 3 and x == sorted(x, reverse=True) for x in wm), str(wm)[:200])
         ob = await pg.evaluate("""(()=>{const o=document.getElementById('rep-officer'); return o ? {h:[...o.querySelectorAll('h3')].map(h=>h.firstChild.textContent), a:o.querySelectorAll('.reprow').length, t:o.innerText.slice(0,60)} : null})()""")
         check("officers see Anchor check and Watch list, marked officers only", ob and ob["h"] == ["Anchor check", "Watch list"] and "Officers only" in ob["t"], str(ob))
         wl = await pg.evaluate("""(()=>{const W=window.__officerRecap; if(!W) return null; const r=[]; for (const w of window.__allWeeks()) { const o=W(w); for (const p of o.watch) r.push([p.ign, +(p.avg/p.usual).toFixed(2)]); } return r})()""")
@@ -81,6 +85,7 @@ async def main():
         sp = await pg.evaluate("(()=>{const s=window.__lastImgSpec; return {t:s.title, sub:s.subtitle, heads:s.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).map(x=>x.heading||'').filter(Boolean), grids:s.sections.filter(x=>x.grid).map(x=>x.grid.filter(Boolean).map(g=>g.heading)), first:(s.sections[0].grid?s.sections[0].grid[0]:s.sections[0]).heading, lanes:(s.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).find(x=>x.heading==='Rounds')||{table:{rows:[[0,{}]]}}).table.rows[0][1]}})()")
         check("recap image: title, season, final ranking first", "recap" in sp["t"] and "Season 5" in sp["sub"] and "Takeaways" in sp["heads"] and sp["first"] in ("Final ranking", "Ranking so far"), str(sp)[:300])
         check("recap image: ranking beside rounds, player tables two to a row", sp["grids"] == [["Final ranking", "Rounds"], ["Top 10 damage dealers", "Top 10 tanks"], ["Most improved DPS", "Most improved tanks"], ["Personal bests", "Top healers"]], str(sp["grids"]))
+        check("recap image: Weekly MVPs table right after the headline numbers, with target badges", "Weekly MVPs" in sp["heads"] or "Weekly MVPs (so far)" in sp["heads"], str(sp["heads"]))
         check("recap image: lane MVPs table, no officer-only sections", any(h.startswith("Lane MVPs") for h in sp["heads"]) and not any(h in ("Anchor check", "Watch list") for h in sp["heads"]), str(sp["heads"]))
         segs = (sp["lanes"] or {}).get("segs") or []
         check("recap image: rounds' lanes colored (green won, red lost)", len(segs) == 3 and all(x["color"] in ("good", "bad", "muted") for x in segs) and any(x["color"] != "muted" for x in segs), str(segs))
@@ -94,7 +99,7 @@ async def main():
         path = await (await dl.value).path(); data = open(path, "rb").read()
         import openpyxl
         wb = openpyxl.load_workbook(io.BytesIO(data))
-        check("recap .xlsx opens with 11 sheets (no officer-only ones)", wb.sheetnames == ["Summary", "Ranking", "Rounds", "Top damage dealers", "Top tanks", "Top healers", "Personal bests", "Lane MVPs", "Most improved tanks", "Most improved DPS", "Takeaways"], str(wb.sheetnames))
+        check("recap .xlsx opens with 12 sheets (no officer-only ones)", wb.sheetnames == ["Summary", "Ranking", "Rounds", "Weekly MVPs", "Top damage dealers", "Top tanks", "Top healers", "Personal bests", "Lane MVPs", "Most improved tanks", "Most improved DPS", "Takeaways"], str(wb.sheetnames))
         check("…with data and a bold header row", wb["Rounds"].max_row >= 2 and wb["Rounds"]["A1"].font.b, str(wb["Rounds"].max_row))
         # picker changes week
         if len(opts) > 1:
@@ -258,7 +263,7 @@ async def main():
         h3s = await pc.eval_on_selector_all("#rep-trend-top-h .h3sub, #rep-trend-tanks-h .h3sub", "s=>s.map(x=>[x.textContent, getComputedStyle(x).display])")
         check("trends: headings put the (note) on its own line", h3s == [["(avg DPS, 3+ battles)", "block"], ["(time alive vs lane-mates, 3+ battles)", "block"]], str(h3s))
         nts = await pc.eval_on_selector_all("#rep-body .notes", "n=>n.map(x=>[x.id, x.querySelectorAll('p').length])")
-        check("trends: notes split and placed by section", [n[0] for n in nts] == ["rep-trend-note-weeks", "rep-trend-note-dps", "rep-trend-note-tanks"] and all(n[1] >= 1 for n in nts), str(nts))
+        check("trends: notes split and placed by section", [n[0] for n in nts] == ["rep-trend-note-weeks", "rep-trend-note-mvp", "rep-trend-note-dps", "rep-trend-note-tanks"] and all(n[1] >= 1 for n in nts), str(nts))
         # phones: the battle count starts a second line (Daby 12/19)
         tl = await pc.evaluate("(()=>{const r=document.querySelector('#rep-trend-tanks .tankline'); const a=r.querySelector('.l1').getBoundingClientRect(), b=r.querySelector('.l2').getBoundingClientRect(); return [b.top >= a.bottom - 1, getComputedStyle(r.querySelector('.l2'),'::before').content]})()")
         check("tanks (phone): battle count starts a second line, no stray ·", tl == [True, 'none'], str(tl))
