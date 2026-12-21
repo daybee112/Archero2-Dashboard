@@ -76,6 +76,7 @@ remove them from this list.
 - **v12.1.1:** same for `dashboard/releases/v12.1.1/` (`index.html`, `changelog.json`).
 - **v12.1.2:** same for `dashboard/releases/v12.1.2/` (`index.html`, `changelog.json`).
 - **v12.2.0:** same for `dashboard/releases/v12.2.0/` (`index.html`, `changelog.json`).
+- **v12.2.1:** same for `dashboard/releases/v12.2.1/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -170,7 +171,28 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.2.0 — 2026-12-21 — live
+### v12.2.1 — 2026-12-21 — live
+- **Type:** patch (per Daby). Branch `feature/week-labels`; its commit cherry-picked onto `release/v12.2.1`, cut from `main`,
+  so the held `fix/result-name-snap` stays out → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.2.0 (platform version `1797836434-af61`, `index.html` sha matched).
+- **Headless test before publish:** full suite on `release/v12.2.1`, all passed except the known offline "no JS errors" check
+  in `run`; `newweek` expected the old "Week of" label, updated to the new format and rerun (28/28).
+- **Changes:** week pickers in the recap and Expedition match: grouped by season, "Week 11 · Dec 15–21" (Daby picked option C,
+  week number first); Expedition's list no longer tags "(in progress)" (the page says it); recap Copy as image titled
+  "Season 5 · Week 11 recap" with the dates underneath; loading % no longer flickers 97/98.
+- **Note:** the session's workspace was replaced mid-change; the first (unpushed) version of this branch was lost and redone.
+  Branches are now pushed as soon as they reach staging.
+- **Platform version:** `1797879121-4879`
+- **Files** (23; 2 changed):
+  - `index.html` · 808802 bytes · `425abf844be2d57ab3751b00ac3eeaa6cf3a81070582c69b1de8930ae41bf533`
+  - `changelog.json` · 51495 bytes · `ae71c33de316db8ecfad515808e79da24ff991ebcde35ef20e25c2e9cde53443`
+  - the other 21 unchanged from v12.2.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Data after publishing:** none.
+- **Archive:** GitHub `main`, release branch `release/v12.2.1`.
+
+### v12.2.0 — 2026-12-21
 - **Type:** minor (expands the recap; per Daby). Branches `feature/recap-tanks`, `feature/recap-extras`, `feature/weekly-mvp`,
   `feature/loading-mvp-table`: their 8 commits cherry-picked onto `release/v12.2.0`, cut from `main`, so the held
   `fix/result-name-snap` stays out → `main`.
