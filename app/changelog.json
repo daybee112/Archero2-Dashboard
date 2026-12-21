@@ -6,6 +6,17 @@
  },
  "releases": [
   {
+   "id": "v12.2.1",
+   "date": "2026-12-21",
+   "by": "Daby",
+   "title": "Matching week pickers",
+   "changes": [
+    "The week pickers in the weekly recap and the Expedition tab now match: weeks are grouped by season and read like \"Week 11 · Dec 15–21\".",
+    "The recap's Copy as image is titled by season and week (\"Season 5 · Week 11 recap\") with the dates underneath.",
+    "Loading screen: the % no longer flickers between 97 and 98 just before it finishes."
+   ]
+  },
+  {
    "id": "v12.2.0",
    "date": "2026-12-21",
    "by": "Daby",
