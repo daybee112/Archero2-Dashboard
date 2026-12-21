@@ -8470,8 +8470,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     document.body.append(ov);
   }
   // Copy for Discord (Daby 12/21): the text and the image in one place, since a page can't post to Discord itself (the host's
-  // security rules block it). Text over Discord's 2,000-character limit splits into parts at blank lines. On a phone, Share
-  // sends the image and text together through the share sheet when the browser allows it.
+  // security rules block it). Text over Discord's 2,000-character limit splits into parts at blank lines. No Share button:
+  // the claude.ai frame refuses the share sheet (12/21), and iPhones give no way to check for that first.
   function discordParts(text, n = 1900) {
     const out = []; let cur = "";
     for (const para of String(text).split("\n\n")) {
@@ -8498,20 +8498,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       tb.addEventListener("click", async () => { try { await navigator.clipboard.writeText(t); done(tb, label); status.textContent = "Text copied. Paste it in Discord."; } catch { status.textContent = "Your browser didn't allow copying. Select the text below and copy it."; } }); return tb; });
     const imgB = spec ? el("button", { type: "button", class: "btn", text: "Copy image" }) : null;
     if (imgB) imgB.addEventListener("click", async () => { await shareImage(spec, imgB); status.textContent = "Image copied. Paste it in Discord."; });
-    let shareB = null;
-    if (spec && navigator.canShare) {
-      const name = String(spec.title || "archacademy").replace(/[^\w-]+/g, "-").toLowerCase().slice(0, 60) + ".png";
-      shareB = el("button", { type: "button", class: "btn ghost", text: "Share image + text…" });
-      shareB.addEventListener("click", async () => {
-        try { const cv = renderImage(spec), blob = await new Promise(r => cv.toBlob(r, "image/png")), file = new File([blob], name, { type: "image/png" });
-          if (!navigator.canShare({ files: [file] })) throw new Error("no file share");
-          await navigator.share({ files: [file], text: parts[0] }); status.textContent = "Shared."; }
-        catch (e) { if (e && e.name === "AbortError") return; status.textContent = "Sharing isn't available here. Use the copy buttons instead."; } });
-    }
     ov.append(el("div", { class: "imgbox stack" },
       el("div", { class: "row", style: "justify-content:space-between;align-items:center" }, el("b", { text: "Copy for Discord" }), el("button", { type: "button", class: "btn ghost", text: "Close", onclick: close })),
       el("p", { class: "small muted", style: "margin:0" }, spec ? "Two pastes into the week's post: the text, then the image." : "Paste it into the week's post.", parts.length > 1 ? ` Discord allows 2,000 characters a message, so the text comes in ${parts.length} parts.` : ""),
-      el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, ...textBtns, imgB, shareB), status,
+      el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, ...textBtns, imgB), status,
       el("pre", { class: "discordpre", tabindex: "0", "aria-label": "The text that gets copied", text: text })));
     ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
     document.addEventListener("keydown", esc);

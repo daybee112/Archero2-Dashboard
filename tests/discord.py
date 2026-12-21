@@ -44,6 +44,7 @@ async def main():
             await p2.click("#rep-discord"); await p2.wait_for_timeout(300)
             dlg = await p2.evaluate("(()=>{const d=document.getElementById('discord-dlg'); return d && {btns:[...d.querySelectorAll('button')].map(b=>b.textContent), pre:d.querySelector('pre').textContent.slice(0,80), focus: document.activeElement && document.activeElement.textContent}})()")
             check("recap: Copy for Discord opens with Copy text + Copy image and a preview", dlg and any(x.startswith("Copy text") for x in dlg["btns"]) and "Copy image" in dlg["btns"] and dlg["pre"].startswith("🏁"), str(dlg))
+            check("…no Share button (the claude.ai frame refuses the share sheet)", not any("Share" in x for x in dlg["btns"]), str(dlg["btns"]))
             check("…focus starts on the first Copy text", dlg and dlg["focus"].startswith("Copy text"), str(dlg and dlg["focus"]))
             if len([x for x in dlg["btns"] if x.startswith("Copy text")]) > 1: check("…long text comes as numbered parts", "Copy text, part 1 of 2" in dlg["btns"], str(dlg["btns"]))
             await p2.click("#discord-dlg button:has-text('Copy text') >> nth=0"); await p2.wait_for_timeout(200)
