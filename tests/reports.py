@@ -25,9 +25,16 @@ async def main():
         check("officer sees all six report tiles", tiles == ["📰 Weekly recap", "🪪 Player cards", "📈 Trends", "🟩 DPS by week", "📝 Sign-ups", "🧩 Presets"], str(tiles))
         # seasons
         opts = await pg.eval_on_selector_all("#rep-week option", "o=>o.map(x=>x.textContent)")
-        check("week picker: short one-line labels like 'Dec 15 · S5 week 11', no status tags", len(opts) >= 1 and all(" · S5 week " in o and len(o) <= 20 and "(" not in o for o in opts), str(opts))
-        sw = [o for o in opts if o.startswith("Nov 17")]
-        check("Week of Nov 16 (stored Monday) is Season 5 week 7", sw and sw[0].endswith("S5 week 7"), str(opts))
+        grp = await pg.eval_on_selector_all("#rep-week optgroup", "g=>g.map(x=>x.label)")
+        import re as _re0
+        check("week picker (Daby 12/21, option C): 'Week 11 · Dec 15–21', grouped by season, no status tags", len(opts) >= 1 and all(_re0.fullmatch(r"Week \d{1,2} · [A-Z][a-z]{2} \d{1,2}–([A-Z][a-z]{2} )?\d{1,2}", o) for o in opts) and grp and all(g.startswith("Season ") for g in grp), str(opts[:3]) + str(grp))
+        sw = [o for o in opts if "Nov 17" in o]
+        check("Week of Nov 16 (stored Monday) is Nov 17–23, Season 5 week 7", sw and sw[0] == "Week 7 · Nov 17–23", str(opts))
+        await pg.click("#tab-expedition"); await pg.wait_for_timeout(300)
+        eo = await pg.eval_on_selector_all("#exp-week option", "o=>o.map(x=>x.textContent)")
+        eg = await pg.eval_on_selector_all("#exp-week optgroup", "g=>g.map(x=>x.label)")
+        check("Expedition's week picker matches the recap's exactly", eo == opts and eg == grp, str(eo[:3]))
+        await pg.click("#tab-reports"); await pg.wait_for_timeout(300)
         # snapshot saved by the officer's visit
         await pg.wait_for_timeout(800)
         when = await pg.inner_text("#rep-body .row span.small.muted")
@@ -85,7 +92,7 @@ async def main():
         # image
         await pg.click("#rep-body .imgbtn"); await pg.wait_for_timeout(600)
         sp = await pg.evaluate("(()=>{const s=window.__lastImgSpec; return {t:s.title, sub:s.subtitle, heads:s.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).map(x=>x.heading||'').filter(Boolean), grids:s.sections.filter(x=>x.grid).map(x=>x.grid.filter(Boolean).map(g=>g.heading)), first:(s.sections[0].grid?s.sections[0].grid[0]:s.sections[0]).heading, lanes:(s.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).find(x=>x.heading==='Rounds')||{table:{rows:[[0,{}]]}}).table.rows[0][1]}})()")
-        check("recap image: title, season, final ranking first", "recap" in sp["t"] and "Season 5" in sp["sub"] and "Takeaways" in sp["heads"] and sp["first"] in ("Final ranking", "Ranking so far"), str(sp)[:300])
+        check("recap image: title, season, final ranking first", "recap" in sp["t"] and "Season 5" in sp["t"] and "–" in sp["sub"] and "Takeaways" in sp["heads"] and sp["first"] in ("Final ranking", "Ranking so far"), str(sp)[:300])
         check("recap image: ranking beside rounds, player tables two to a row", sp["grids"] == [["Final ranking", "Rounds"], ["Top 10 damage dealers", "Top 10 tanks"], ["Most improved DPS", "Most improved tanks"], ["Personal bests", "Top healers"]], str(sp["grids"]))
         check("recap image: Weekly MVPs table right after the headline numbers, with target badges", "Weekly MVPs" in sp["heads"] or "Weekly MVPs (so far)" in sp["heads"], str(sp["heads"]))
         check("recap image: lane MVPs table, no officer-only sections", any(h.startswith("Lane MVPs") for h in sp["heads"]) and not any(h in ("Anchor check", "Watch list") for h in sp["heads"]), str(sp["heads"]))

@@ -531,7 +531,7 @@ body.env-staging .envbar { display: block; }
 window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got = 0, idle = 0; const t0 = Date.now();
   const $l = (id) => document.getElementById(id);
   const draw = () => { const v = Math.round(shown); $l("aa-load-fill").style.width = v + "%"; $l("aa-load-pct").textContent = v + "%"; $l("aa-load").setAttribute("aria-valuenow", v); };
-  const tick = setInterval(() => { if (fin) return; const cap = Math.min(97, target + 6);
+  const tick = setInterval(() => { if (fin) return; const cap = Math.max(target, Math.min(97, target + 6));   // never below the real progress (it flickered 97/98 when that passed 97)
     shown = shown < target ? shown + Math.max(0.6, (target - shown) * 0.25) : Math.min(cap, shown + 0.15); draw();
     if (Date.now() - t0 > 20000) api.done(); }, 60);
   const api = {
@@ -2472,7 +2472,17 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const k = Math.round((weekTuesday(id) - SEASON0.start) / 6048e5);
     return { season: SEASON0.n + Math.floor(k / 12), week: ((k % 12) + 12) % 12 + 1 };
   }
-  const seasonLabel = (id) => { const s = seasonOf(id); return `Season ${s.season} · week ${s.week}`; };
+  const seasonLabel = (id) => { const s = seasonOf(id); return `Season ${s.season} · Week ${s.week}`; };
+  // week pickers (Daby 12/21, option C, week number first): the same in Reports and Expedition, grouped by season, "Week 11 · Dec 15–21"
+  function weekRange(id) { const a = weekTuesday(id), z = new Date(a.getTime() + 6 * 864e5), m = (d) => d.toLocaleDateString("en-US", { month: "short" });
+    return `${m(a)} ${a.getDate()}–${m(z) === m(a) ? "" : m(z) + " "}${z.getDate()}`; }
+  const weekPickLabel = (id) => `Week ${seasonOf(id).week} · ${weekRange(id)}`;
+  function weekOptions(weeks) {   // newest first; one <optgroup> per season (iPhones show it as a section title)
+    const out = []; let g = null, cur = null;
+    for (const x of weeks) { const sn = seasonOf(x.id).season;
+      if (sn !== cur) { cur = sn; g = el("optgroup", { label: `Season ${sn}` }); out.push(g); }
+      g.append(el("option", { value: x.id, text: weekPickLabel(x.id) })); }
+    return out; }
   let repFilter = null;
   let reportsDb = {}, repSub = "recap", repWeek = null, repEdit = false, repRebuildArmed = false;
   const autoSaved = new Set();
@@ -2743,8 +2753,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     try { ({ presets: renderPresetsReport, card: renderPlayerCard, trends: renderTrends, signups: renderSignups, heat: renderHeatmap }[repSub] || renderRecap)(box); }
     catch (e) { box.replaceChildren(el("p", { class: "small err", text: "Couldn't show this report: " + (e && e.message || e) })); console.error(e); }
   }
-  // short option text so every week fits on one line in the phone's picker: "Dec 15 · S5 week 11"
-  function recapOptLabel(x) { const sn = seasonOf(x.id); return `${x.label.replace(/^Week of /, "")} · ${sn.season ? `S${sn.season} week ${sn.week}` : seasonLabel(x.id)}`; }
+
   // emb: { w, md } when the recap is drawn on the Expedition tab's Results section (same layout, per Daby): no week
   // picker, no takeaway editing or rebuild there (those stay in Reports), and the Discord text keeps a Copy text button
   function renderRecap(box, emb) {
@@ -2754,7 +2763,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const w = emb ? emb.w : weeks.find(x => x.id === repWeek);
     if (emb && !hasResults(w)) return false;
     const ID = (k) => (emb ? "exp-" : "rep-") + k;
-    const pick = el("select", { id: "rep-week", "aria-label": "Week" }, ...weeks.map(x => el("option", { value: x.id, text: recapOptLabel(x) })));
+    const pick = el("select", { id: "rep-week", "aria-label": "Week" }, ...weekOptions(weeks));
     pick.value = w.id; pick.addEventListener("change", () => { repWeek = pick.value; repEdit = false; repRebuildArmed = false; renderReports(); });
     if (!hasResults(w)) {
       box.append(el("h2", { text: "Weekly recap" }), el("div", { class: "field", style: "max-width:420px" }, el("label", { for: "rep-week", text: "Week" }), pick),
@@ -2820,7 +2829,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const seasonTxt = R.season ? `${R.season.w}–${R.season.l} rounds${R.season.streak >= 2 ? ` · ${R.season.streak} wins in a row` : ""}` : null;
     const tUp = R.improved.length ? { heading: "Most improved DPS", table: { columns: [{ label: "Player", w: 1.9 }, { label: "This week", align: "right" }, { label: "Change", align: "right" }], rows: R.improved.map(p => [p.ign, fmtRate(p.avg), { text: "▲ " + Math.round(p.gain * 100) + "%", color: "good" }]) } } : null;
     const tTankUp = R.tanksUp.length ? { heading: "Most improved tanks", table: { columns: [{ label: "Player", w: 1.9 }, { label: "This week", align: "right", w: 2.1 }, { label: "Usually", align: "right", w: 1.1 }], rows: R.tanksUp.map(p => [anc(p.ign), { text: aliveTxt(p.v), color: "good" }, Math.round(p.prior * 100) ? lm(p.prior) : "the same"]) } } : null;
-    const spec = () => ({ title: `ArchAcademy · ${w.label} recap`, subtitle: `${seasonLabel(w.id)}${R.final ? " · final" : " · in progress"}`, sections: [
+    const spec = () => ({ title: `ArchAcademy · ${seasonLabel(w.id)} recap`, subtitle: `${weekRange(w.id)}${R.final ? " · final" : " · in progress"}`, sections: [
       { grid: [R.standings.length ? { heading: R.final ? "Final ranking" : "Ranking so far", table: { columns: [{ label: "Place", w: 0.6 }, { label: "Guild", w: 2 }, { label: "Points", align: "right", w: 0.8 }, { label: "Flags", align: "right", w: 0.7 }, { label: "Damage", align: "right", w: 1.1 }], rows: R.standings.map((g, i) => [PLACE[i] || (i + 1) + "th", { text: g.guild, bold: g.guild === "ArchAcademy" }, String(g.pts), String(g.flags), g.dmg != null ? g.dmg.toFixed(2) + "M" : "—"]) } } : null, { heading: "Rounds", table: { columns: [{ label: "Round", w: 2 }, { label: "Lanes" }, { label: "Result", align: "right" }], rows: R.rounds.map(r => [`R${r.n} vs ${r.opponent}`, laneSegs(r), r.result === "W" ? { text: `Won ${r.score.replace("-", "–")}`, color: "good" } : r.result === "L" ? { text: `Lost ${r.score.replace("-", "–")}`, color: "bad" } : "—"]) } }] },
       { table: { columns: [{ label: "Record" }, { label: "Guild Avg DPS", w: 0.9 }, { label: "Survivability", w: 0.9 }, { label: "Power rank", w: 0.8 }, ...(seasonTxt ? [{ label: `Season ${R.season.n} so far`, w: 1.5 }] : [])], rows: [[`${R.wins}–${R.losses} · ${R.lanesWon}/${R.played * 3} lanes`, fmtRate(R.avgDps), R.surv.n ? `${pctTxt(R.surv.avg)} alive` : "—", R.power.rank ? `#${R.power.rank} of ${R.power.of}` : "—", ...(seasonTxt ? [seasonTxt] : [])]] } },
       // two to a row (Daby 12/20): damage beside tanks, improved DPS beside improved tanks, healers beside personal bests
@@ -2867,7 +2876,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     box.append(...(emb ? [el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h3", { style: "margin:0", text: R.final ? "Final results" : "Week so far" }), el("span", { class: "small muted", text: when }))]
         : [el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Weekly recap" }), el("span", { class: "small muted", text: when })),
       el("div", { class: "field noprint", style: "max-width:420px" }, el("label", { for: "rep-week", text: "Week" }), pick),
-      el("div", { class: "printonly small muted", text: `${w.label} · ${seasonLabel(w.id)}` })]),
+      el("div", { class: "printonly small muted", text: `${seasonLabel(w.id)} · ${weekRange(w.id)}` })]),
       ...(weekIsFinal(w) ? [] : [el("p", { class: "small partial", id: ID("partial") }, el("b", { text: `Partial results: ${R.played} of 3 rounds in.` }), " This week is still in progress, so the numbers below change as the rest come in.")]),
       btns,
       ...(standBox ? [el("h3", { text: R.final ? "Final ranking" : "Ranking so far" }), standBox] : []),
@@ -6378,7 +6387,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     // until someone picks a week, keep showing the newest one: weeks arrive from the database a few at a time at load,
     // so the first draw can see only older weeks (it stuck on Nov 24 once the dashboard opened on this tab)
     if (!expWeekPicked || !expWeekId || !weekById(expWeekId)) expWeekId = weeks[0] && weeks[0].id;
-    const sel = $("exp-week"); sel.replaceChildren(...weeks.map(w => el("option", { value: w.id, text: w.label + (weekIsFinal(w) ? "" : " (in progress)") }))); sel.value = expWeekId || "";
+    // same labels as the recap (Daby 12/21), no status tag: the page says when a week is in progress
+    const sel = $("exp-week"); sel.replaceChildren(...weekOptions(weeks)); sel.value = expWeekId || "";
     $("exp-new-week").hidden = !isEditor;
     { const cw = weekById(expWeekId); $("exp-del-week").hidden = !(isEditor && cw && weekDeletable(cw)); if ($("exp-del-week").hidden) $("exp-del-week-box").hidden = true; }
     for (const b of $("exp-sub").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.sub === expSub));
