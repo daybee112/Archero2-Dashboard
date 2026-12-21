@@ -75,6 +75,7 @@ remove them from this list.
 - **v12.1.0:** same for `dashboard/releases/v12.1.0/` (`index.html`, `changelog.json`).
 - **v12.1.1:** same for `dashboard/releases/v12.1.1/` (`index.html`, `changelog.json`).
 - **v12.1.2:** same for `dashboard/releases/v12.1.2/` (`index.html`, `changelog.json`).
+- **v12.2.0:** same for `dashboard/releases/v12.2.0/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -169,7 +170,34 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.1.2 — 2026-12-19 — live
+### v12.2.0 — 2026-12-21 — live
+- **Type:** minor (expands the recap; per Daby). Branches `feature/recap-tanks`, `feature/recap-extras`, `feature/weekly-mvp`,
+  `feature/loading-mvp-table`: their 8 commits cherry-picked onto `release/v12.2.0`, cut from `main`, so the held
+  `fix/result-name-snap` stays out → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.1.2 (platform version `1797743422-33bc`, `index.html` sha matched); permission rules unchanged.
+- **Headless test before publish:** full suite on `release/v12.2.0`, all passed except the known offline "no JS errors"
+  check in `run`. New suites: `mvp` 15/15, `loading` 19/19 (includes a frozen database like the real one); `reports` 101/101.
+- **Changes:** weekly recap / Expedition results: Top 10 damage dealers, Most improved DPS (5), Top 10 tanks (Alive x% longer,
+  or Absorbed Nx damage when everyone survived; taken + healed context), Most improved tanks (5), Top healers, Personal bests,
+  Lane MVPs (anchors counted), Season so far; Copy as image with ranking first and tables two to a row, colored lanes;
+  officers-only Anchor check and Watch list; weekly MVPs (points: lane MVP 1, top 3 damage/tanks/healers 3/2/1, personal best 1)
+  as rank chevrons on player cards, the recap, Copy text, .xlsx and a Trends leaderboard; loading screen with %. Fixes: phone
+  overflow in the recap, image renderer freeze on very narrow columns.
+- **Incident during development (staging only):** the first loading screen patched the database object, which is frozen
+  in the real host; it stopped sign-in and every subscription on staging (officer tabs and post-Nov-24 data missing).
+  Fixed with a proxy before release; the `loading` suite now uses a frozen database.
+- **Platform version:** `1797836434-af61`
+- **Files** (23; 2 changed):
+  - `index.html` · 808120 bytes · `09649cde9cdb032c29c8cb22ee57a3d1c02a036a97c24398a070d795374d97d8`
+  - `changelog.json` · 51007 bytes · `2cc089c4eb92e78eb4ff8b47062d5fde11d0e8c85b2403012186f2e21e51dda0`
+  - the other 21 unchanged from v12.1.2
+- **Permission rules:** unchanged from v7.0.0.
+- **Data after publishing:** none needed (MVPs and recap lists are worked out from existing rounds). Same session: added
+  `roadmap/r-seasonrecap` ("Season recap", idea) per Daby, logged in the Activity log.
+- **Archive:** GitHub `main`, release branch `release/v12.2.0`.
+
+### v12.1.2 — 2026-12-19
 - **Type:** patch (per Daby). Branch: `feature/lanes-by-power` (its one commit cherry-picked onto `release/v12.1.2`, cut
   from `main`, so the held `fix/result-name-snap` stays out) → `main`.
 - **Requested by:** Daby · **Published by:** Claude
