@@ -2627,8 +2627,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // ----- weekly MVPs (v12.2, Daby 12/20): top 3 of a points tally from the recap's lists, so tanks and healers can win it
   // too (by DPS vs lane-mates alone, the carry-lane anchor won 4 weeks of 5). Lane MVP 1 each (was 3 until Daby, 12/20: anchors banked 9 a week); top 3 damage, tanks and
   // healers 3/2/1; a personal best 1. Ties: more lane MVPs, then higher avg DPS. Worked out live, never saved.
-  const MVP_PTS = [3, 2, 1], MVP_METAL = ["#e8b84a", "#c3c9d4", "#c88a55"], MVP_PLACE = ["1st", "2nd", "3rd"];
-  const MVP_HIT = [[26, 38], [35.2, 28.8], [42.3, 21.7]];   // where the arrow lands (64-unit box, target at 26,38): bullseye, middle ring, outer ring
+  const MVP_PTS = [3, 2, 1], MVP_METAL = ["#e8b84a", "#a9b1bf", "#c88a55"], MVP_PLACE = ["1st", "2nd", "3rd"];
+  const MVP_CHEV = [[10, 18, 26], [14, 22], [18]];   // chevron tops (40-unit box), centered for each place
   function weekMvps(w, R) {
     R = R || (hasResults(w) ? buildRecap(w) : null);
     if (!R || !(R.mvps || []).length) return null;   // needs DPS stats
@@ -2650,20 +2650,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   const anc0 = (ign) => ign;
   // all weeks' MVPs, newest first (player cards, Trends)
   function allMvps() { return allWeeks().map(w => weekMvps(w)).filter(Boolean); }
-  // the badge (Daby picked the archery target): rings in the place's metal, an arrow in the outer ring, place number in the middle
+  // the badge: rank chevrons (Daby picked them 12/21, after trying an archery target)
   function mvpBadge(place, size, title) {
     const NS = "http://www.w3.org/2000/svg", m = MVP_METAL[place - 1], svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 0 64 64"); svg.setAttribute("width", size); svg.setAttribute("height", size); svg.setAttribute("class", "mvpbadge");
     svg.setAttribute("role", "img"); svg.setAttribute("aria-label", title || `Weekly MVP, ${MVP_PLACE[place - 1]}`);
     const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); svg.append(e); return e; };
-    // Daby 12/21: no number; the arrow's accuracy shows the place (bullseye 1st, middle ring 2nd, outer ring 3rd) with the
-    // metal color. Gaps and arrow follow the theme (surface / ink), so it reads in light and dark.
-    // all three arrows fly in on the same line from the upper right; only how deep they land changes, so it never crosses the bullseye
-    [[25, m], [20, "var(--surface)"], [15, m], [10, "var(--surface)"], [5, m]].forEach(([r, f]) => mk("circle", { cx: 26, cy: 38, r, fill: f }));
-    const [tx, ty] = MVP_HIT[place - 1], ex = tx + 17, ey = ty - 17;
-    mk("line", { x1: tx + 2, y1: ty - 2, x2: ex, y2: ey, stroke: "var(--ink)", "stroke-width": 3.2, "stroke-linecap": "round" });
-    mk("path", { d: `M${tx} ${ty} L${tx + 7.5} ${ty - 2.5} L${tx + 2.5} ${ty - 7.5} Z`, fill: "var(--ink)" });
-    mk("path", { d: `M${ex - 3} ${ey - 3} L${ex} ${ey} L${ex + 4} ${ey - 4} M${ex - 6} ${ey} L${ex} ${ey} M${ex} ${ey} L${ex} ${ey + 6}`, stroke: "var(--ink)", "stroke-width": 2.6, "stroke-linecap": "round", fill: "none" });
+    // Daby 12/21: rank chevrons in the place's metal, three for 1st, two for 2nd, one for 3rd (shape and color both tell it)
+    svg.setAttribute("viewBox", "0 0 40 40");
+    const sw = size <= 24 ? 5 : 4;
+    for (const y of MVP_CHEV[place - 1]) mk("path", { d: `M8 ${y + 8} L20 ${y} L32 ${y + 8}`, fill: "none", stroke: m, "stroke-width": sw, "stroke-linecap": "round", "stroke-linejoin": "round" });
     if (title) { const t = document.createElementNS(NS, "title"); t.textContent = title; svg.append(t); }
     return svg;
   }
@@ -8359,12 +8355,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
               return;
             }
             if (o.badge) {   // weekly MVP target (rings in the place's metal, number in the middle)
-              const mt = MVP_METAL[o.badge - 1], cx = xs[i] + 8 + 11, cy = yy + rowH / 2 + 3, ring = (r, f) => { c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = f; c.fill(); };
-              const k = 10.5 / 25; ring(10.5, mt); ring(20 * k, C.bg); ring(15 * k, mt); ring(10 * k, C.bg); ring(5 * k, mt);
-              const [hx, hy] = MVP_HIT[o.badge - 1], tx = cx + (hx - 26) * k, ty = cy + (hy - 38) * k, L = 17 * k;   // arrow lands by place, as on the page
-              c.strokeStyle = C.ink; c.lineWidth = 2; c.lineCap = "round"; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + L, ty - L); c.stroke();
-              c.beginPath(); c.moveTo(tx + L, ty - L); c.lineTo(tx + L, ty - L + 4); c.moveTo(tx + L, ty - L); c.lineTo(tx + L - 4, ty - L); c.stroke();
-              c.fillStyle = C.ink; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx + 3.6, ty - 1.2); c.lineTo(tx + 1.2, ty - 3.6); c.closePath(); c.fill();
+              const mt = MVP_METAL[o.badge - 1], cx = xs[i] + 8 + 13, cy = yy + rowH / 2;
+              const k = 26 / 40; c.strokeStyle = mt; c.lineWidth = 3; c.lineCap = "round"; c.lineJoin = "round";   // rank chevrons, as on the page
+              for (const y of MVP_CHEV[o.badge - 1]) { c.beginPath(); c.moveTo(cx + (8 - 20) * k, cy + (y + 8 - 20) * k); c.lineTo(cx, cy + (y - 20) * k); c.lineTo(cx + (32 - 20) * k, cy + (y + 8 - 20) * k); c.stroke(); }
               return;
             }
             if (o.segs) {   // colored pieces side by side, e.g. lane results ✓L ✗M ✓R in green/red
