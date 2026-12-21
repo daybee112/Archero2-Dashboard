@@ -51,7 +51,7 @@ async def main():
         opps = await pg.evaluate("Object.values(Object.fromEntries(window.__store)).filter(v=>v&&['Unity','그랑','용기사'].includes(v.name)).map(v=>[v.name,v.weeks,v.power])")
         check("each new guild gets a record with this week", sorted(o[0] for o in opps) == sorted(["Unity", "그랑", "용기사"]) and all(o[1] == ["2026-11-24"] for o in opps), str(opps))
         sel = await pg.eval_on_selector("#exp-week", "s=>s.options[s.selectedIndex].text")
-        check("the new week is selected and labeled by its Tuesday", sel.startswith("Week of Nov 24"), sel)
+        check("the new week is selected and labeled by its Tuesday (Week N · Nov 24–30 since 12/21)", sel.endswith("· Nov 24–30"), sel)
         # deleting: only an empty week
         check("an empty new week can be deleted", await pg.is_visible("#exp-del-week"))
         await pg.select_option("#exp-week", "2026-11-16"); await pg.wait_for_timeout(300)
