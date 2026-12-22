@@ -470,7 +470,7 @@ thead { position: relative; z-index: 2; }
 th { position: relative; z-index: 2; }
 thead.floating th { background: var(--surface); box-shadow: inset 0 -1px 0 var(--line), 0 4px 8px -6px rgba(0,0,0,.35); }
 th { white-space: nowrap; }   /* column headings stay on one line */
-td.num { white-space: nowrap; }   /* numbers like "92 K/s" never break */
+td.num { white-space: nowrap; }   /* numbers never break (STYLE.md §4) */
 .lanehist td .hp { white-space: nowrap; line-height: 1.5; }
 .roundcards { display: flex; gap: 8px; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
 .roundcards button.roundcard { flex: 0 0 220px; width: 220px; border-radius: 10px; padding: 7px 10px; text-align: left; display: grid; grid-template-rows: auto 1fr auto; gap: 3px; font-weight: 400; background: var(--surface); }   /* same size whatever the round's state */
@@ -2835,7 +2835,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const dDelta = R.avgDps != null && R.prevAvg ? R.avgDps / R.prevAvg - 1 : null;
     const kpis = el("div", { class: "kpis", id: ID("kpis") },
       stat("Record", `${R.wins}–${R.losses} rounds`, `${R.lanesWon} of ${R.played * 3} lanes won${R.place ? ` · ${ord(R.place)} place` : ""}`),
-      stat("Guild Avg DPS", fmtRate(R.avgDps), dDelta == null ? "" : `${dDelta >= 0 ? "▲" : "▼"} ${Math.round(Math.abs(dDelta) * 100)}% vs ${R.prevLabel.replace("Week of ", "")}`),
+      stat("Guild Avg DPS", fmtK(R.avgDps), dDelta == null ? "" : `${dDelta >= 0 ? "▲" : "▼"} ${Math.round(Math.abs(dDelta) * 100)}% vs ${R.prevLabel.replace("Week of ", "")}`),
       stat("Survivability", R.surv.n ? `${pctTxt(R.surv.avg)} of fight` : "—", R.surv.n ? `avg time alive · ${R.surv.end} of ${R.surv.n} lasted to the end` : "no survival times saved"),
       stat("Power rank in group", R.power.rank ? `#${R.power.rank} of ${R.power.of}` : "—", R.power.ours != null ? `${R.power.ours}M${R.power.min != null ? ` vs ${R.power.min === R.power.max ? R.power.min : R.power.min + " to " + R.power.max}M` : ""}` : ""));
     const rows = (list) => el("div", { class: "replist" }, ...list);
@@ -2862,16 +2862,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     // image (Daby 12/20): final ranking first, then the week's numbers, rounds with colored lanes, and the player tables two
     // to a row so they aren't stretched across the whole image
     const laneSegs = (r) => ({ segs: LANES.map((l, i) => ({ text: (r.lanes[i] === "won" ? "✓" : r.lanes[i] === "lost" ? "✗" : "·") + LANE_LABEL[l][0], color: r.lanes[i] === "won" ? "good" : r.lanes[i] === "lost" ? "bad" : "muted" })) });
-    const tDmg = R.top.length ? { heading: "Top 10 damage dealers", table: { columns: [{ label: "#", w: 0.35 }, { label: "Player", w: 1.9 }, { label: "Avg DPS", align: "right" }, { label: "Rounds", align: "right", w: 0.8 }], rows: R.top.map((t, i) => [String(i + 1), anc(t.ign), fmtRate(t.avg), String(t.n)]) } } : null;
+    const tDmg = R.top.length ? { heading: "Top 10 damage dealers", table: { columns: [{ label: "#", w: 0.35 }, { label: "Player", w: 1.9 }, { label: "Avg DPS", align: "right" }, { label: "Rounds", align: "right", w: 0.8 }], rows: R.top.map((t, i) => [String(i + 1), anc(t.ign), fmtK(t.avg), String(t.n)]) } } : null;
     const tTank = R.tanks.length ? { heading: "Top 10 tanks", note: "Taken and healed are vs lane-mates. Lanes where everyone survived rank by damage absorbed.", table: { columns: [{ label: "#", w: 0.38 }, { label: "Player", w: 1.45 }, { label: "vs lane-mates", align: "right", w: 2.25 }, { label: "Taken", align: "right", w: 0.58 }, { label: "Healed", align: "right", w: 0.66 }, { label: "Battles", align: "right", w: 0.7 }], rows: R.tanks.map((t, i) => [String(i + 1), anc(t.ign), tankHead(t), xf(t.taken), xf(t.heal), String(t.n)]) } } : null;
-    const tHeal = R.healers.length ? { heading: "Top healers", table: { columns: [{ label: "Player", w: 1.9 }, { label: "vs lane-mates", align: "right" }, { label: "Healing/s", align: "right" }, { label: "Battles", align: "right", w: 0.7 }], rows: R.healers.map(p => [anc(p.ign), xf(p.rel), fmtRate(p.hps), String(p.n)]) } } : null;
-    const tPb = R.pbs.length ? { heading: "Personal bests", table: { columns: [{ label: "Player", w: 1.9 }, { label: "Best round", align: "right" }, { label: "Old best", align: "right" }, { label: "Where", align: "right" }], rows: R.pbs.map(p => [anc(p.ign), { text: fmtRate(p.dps), color: "good" }, fmtRate(p.old), `R${p.round} ${LANE_LABEL[p.lane]}`]) } } : null;
+    const tHeal = R.healers.length ? { heading: "Top healers", table: { columns: [{ label: "Player", w: 1.9 }, { label: "vs lane-mates", align: "right" }, { label: "Healing/s", align: "right" }, { label: "Battles", align: "right", w: 0.7 }], rows: R.healers.map(p => [anc(p.ign), xf(p.rel), fmtK(p.hps), String(p.n)]) } } : null;
+    const tPb = R.pbs.length ? { heading: "Personal bests", table: { columns: [{ label: "Player", w: 1.9 }, { label: "Best round", align: "right" }, { label: "Old best", align: "right" }, { label: "Where", align: "right" }], rows: R.pbs.map(p => [anc(p.ign), { text: fmtK(p.dps), color: "good" }, fmtK(p.old), `R${p.round} ${LANE_LABEL[p.lane]}`]) } } : null;
     const tMvp = R.mvps.length ? { heading: "Lane MVPs (most DPS vs lane-mates)", table: { columns: [{ label: "Round", w: 1.2 }, ...LANES.map(l => ({ label: LANE_LABEL[l], w: 1.3 }))], rows: R.mvps.map(m => [`R${m.n} vs ${m.opponent}`, ...m.lanes.map(c => c ? { light: true, segs: [{ text: c.ign }, { text: xf(c.idx), color: "muted" }] } : "—")]) } } : null;
     const MV = weekMvps(w), mvSo = MV && !MV.final ? " (so far)" : "";
     const tMvp3 = MV && MV.top.length ? { heading: `Weekly MVPs${mvSo}`, note: "Points: lane MVP 1 each · top 3 damage, tanks and healers 3/2/1 · personal best 1.", table: { columns: [{ label: "", w: 0.45 }, { label: "Player", w: 1.6 }, { label: "Points", align: "right", w: 0.7 }, { label: "How", w: 3.6 }],
       rows: MV.top.map(p => [{ badge: p.place }, anc(p.ign), String(p.pts), p.how]) } } : null;
     const seasonTxt = R.season ? `${R.season.w}–${R.season.l} rounds${R.season.streak >= 2 ? ` · ${R.season.streak} wins in a row` : ""}` : null;
-    const tUp = R.improved.length ? { heading: "Most improved DPS", table: { columns: [{ label: "Player", w: 1.9 }, { label: "This week", align: "right" }, { label: "Change", align: "right" }], rows: R.improved.map(p => [p.ign, fmtRate(p.avg), { text: "▲ " + Math.round(p.gain * 100) + "%", color: "good" }]) } } : null;
+    const tUp = R.improved.length ? { heading: "Most improved DPS", table: { columns: [{ label: "Player", w: 1.9 }, { label: "This week", align: "right" }, { label: "Change", align: "right" }], rows: R.improved.map(p => [p.ign, fmtK(p.avg), { text: "▲ " + Math.round(p.gain * 100) + "%", color: "good" }]) } } : null;
     const tTankUp = R.tanksUp.length ? { heading: "Most improved tanks", table: { columns: [{ label: "Player", w: 1.9 }, { label: "This week", align: "right", w: 2.1 }, { label: "Usually", align: "right", w: 1.1 }], rows: R.tanksUp.map(p => [anc(p.ign), { text: aliveTxt(p.v), color: "good" }, Math.round(p.prior * 100) ? lm(p.prior) : "the same"]) } } : null;
     const spec = () => ({ title: `ArchAcademy · ${seasonLabel(w.id)} recap`, subtitle: `${weekRange(w.id)}${R.final ? " · final" : " · in progress"}`, sections: [
       { grid: [R.standings.length ? { heading: R.final ? "Final ranking" : "Ranking so far", table: { columns: [{ label: "Place", w: 0.6 }, { label: "Guild", w: 2 }, { label: "Points", align: "right", w: 0.8 }, { label: "Flags", align: "right", w: 0.7 }, { label: "Damage", align: "right", w: 1.1 }], rows: R.standings.map((g, i) => [PLACE[i] || (i + 1) + "th", { text: g.guild, bold: g.guild === "ArchAcademy" }, String(g.pts), String(g.flags), g.dmg != null ? g.dmg.toFixed(2) + "M" : "—"]) } } : null, { heading: "Rounds", table: { columns: [{ label: "Round", w: 2 }, { label: "Lanes" }, { label: "Result", align: "right" }], rows: R.rounds.map(r => [`R${r.n} vs ${r.opponent}`, laneSegs(r), r.result === "W" ? { text: `Won ${r.score.replace("-", "–")}`, color: "good" } : r.result === "L" ? { text: `Lost ${r.score.replace("-", "–")}`, color: "bad" } : "—"]) } }] },
@@ -2957,7 +2957,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         R.tanksUp.length ? el("div", { class: "rg-tanksup" }, el("h3", { id: ID("tanksup-h") }, "Most improved tanks", el("span", { class: "h3sub", text: "(vs their own last 6 battles)" })),
           rows(R.tanksUp.map(p => row(anc(p.ign), el("span", { class: "good", text: `▲ ${aliveTxt(p.v)} · usually ${Math.round(p.prior * 100) ? lm(p.prior) : "the same"}` }))))) : null,
         R.healers.length ? el("div", { class: "rg-heal" }, el("h3", { id: ID("heal-h") }, "Top healers", el("span", { class: "h3sub", text: "(healing per second vs lane-mates)" })),
-          rows(R.healers.map((p, i) => row(`${i + 1}. ${anc(p.ign)}`, `${xf(p.rel)} lane-mates · ${fmtRate(p.hps)} · ${nb(p.n)}`)))) : null,
+          rows(R.healers.map((p, i) => row(`${i + 1}. ${anc(p.ign)}`, `${xf(p.rel)} lane-mates · ${fmtK(p.hps)} healing/s · ${nb(p.n)}`)))) : null,
         R.pbs.length ? el("div", { class: "rg-pb" }, el("h3", { id: ID("pb-h") }, "Personal bests", el("span", { class: "h3sub", text: "(best round ever recorded)" })),
           rows(R.pbs.map(p => el("div", { class: "reprow tankrow" }, el("span", {}, anc(p.ign)), el("span", { class: "tankline" }, el("span", { class: "l1 good", text: fmtRate(p.dps) }), el("span", { class: "l2", text: `old best ${fmtRate(p.old)} · R${p.round} ${LANE_LABEL[p.lane]}` })))))) : null,
         R.season ? el("div", { class: "rg-season" }, el("h3", { id: ID("season-h"), text: `Season ${R.season.n} so far` }),
@@ -3202,10 +3202,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const gm = (v, f) => v == null ? "" : `guild median ${f(v)}`;
     const prevS = repScope === "season" ? seasonDps(m.ign, sn - 1) : null;   // last season's average, for reference
     const kpis = el("div", { class: "kpis", id: "rep-card-kpis" },
-      (() => { const t = stat2("Avg DPS", fmtRate(S.avg), [S.idx != null ? `${S.idx.toFixed(1)}× their lane's median` : "", gm(G.avg, fmtRate)].filter(Boolean).join(" · ") || `${S.counted} rounds counted`, "rep-card-avg");
+      (() => { const t = stat2("Avg DPS", fmtK(S.avg), [S.idx != null ? `${S.idx.toFixed(1)}× their lane's median` : "", gm(G.avg, fmtRate)].filter(Boolean).join(" · ") || `${S.counted} rounds counted`, "rep-card-avg");
         if (prevS && S.avg != null) t.append(el("span", { class: "small prevs", title: `Season ${sn - 1}: ${prevS.n} counted round${prevS.n === 1 ? "" : "s"}`, text: `Season ${sn - 1}: ${fmtRate(prevS.avg)} (${vsPrev(S.avg, prevS.avg)} now)` }));   // last season, own line
         return t; })(),
-      stat2("Best round", S.best ? fmtRate(S.best.dps) : "—", S.best ? `${S.best.date} R${S.best.round} vs ${S.best.opponent}` : ""),
+      stat2("Best round", S.best ? fmtK(S.best.dps) : "—", S.best ? `${S.best.date} R${S.best.round} vs ${S.best.opponent}` : ""),
       stat2("Lanes won", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—", S.anchored ? `anchored ${S.anchored}` : ""),
       (() => { const t = stat2("Time alive", pctOr(S.alive), S.endN ? `lasted to the end ${S.end} of ${S.endN}${G.alive != null ? ` · ${gm(G.alive, pctOr)}` : ""}` : "", "rep-card-alive");
         if (S.aliveRelN >= 3 && S.aliveRel != null) { const v = Math.round(S.aliveRel * 100);   // needs 3+ battles to mean anything
@@ -3230,7 +3230,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const head = `${m.ign}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`;
     const spec = () => ({ title: `${m.ign}: Expedition report card`, subtitle: `${scopeTxt} · ${S.n} round${S.n === 1 ? "" : "s"}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`, w: 760,
       sections: [{ heading: "Damage", table: { columns: [{ label: "Avg DPS" }, { label: "Best round" }, { label: "vs lane median", align: "right" }, { label: "Lanes won", align: "right" }],
-          rows: [[fmtRate(S.avg), S.best ? `${fmtRate(S.best.dps)} (${S.best.date} R${S.best.round})` : "—", S.idx != null ? S.idx.toFixed(1) + "×" : "—", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—"]] } },
+          rows: [[fmtK(S.avg), S.best ? `${fmtK(S.best.dps)} (${S.best.date} R${S.best.round})` : "—", S.idx != null ? S.idx.toFixed(1) + "×" : "—", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—"]] } },
         { heading: "Survivability", table: { columns: [{ label: "Time alive" }, { label: "Lasted to end" }, { label: "Taken / s", align: "right" }, { label: "Healing / s", align: "right" }, { label: "Sustain", align: "right" }, { label: "Trade", align: "right" }],
           rows: [[pctOr(S.alive), S.endN ? `${S.end} of ${S.endN}` : "—", S.takenPs != null ? fmtK(S.takenPs) : "—", S.healPs != null ? fmtK(S.healPs) : "—", fmtX(S.sustain), S.trade != null ? S.trade.toFixed(1) + "×" : "—"],
             [{ text: "guild median", color: "muted" }, "", G.takenPs != null ? fmtK(G.takenPs) : "", G.healPs != null ? fmtK(G.healPs) : "", G.sustain != null ? G.sustain.toFixed(2) : "", G.trade != null ? G.trade.toFixed(1) + "×" : ""]] } },
@@ -3311,7 +3311,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const kpis = el("div", { class: "kpis", id: "rep-trend-kpis" },
       stat2("Record", played.length ? `${wins}–${losses} rounds` : "—", ln ? `${lw} of ${ln} lanes won · ${played.length} week${played.length === 1 ? "" : "s"}` : ""),
       stat2(allT ? "Avg rank all time" : "Avg rank this season", places.length ? `${(meanOf(places)).toFixed(1)} of 4` : "—", places.length ? placeCount.map(([n, c]) => `${ord(n)} ×${c}`).join(" · ") : ""),
-      stat2("Guild Avg DPS", fmtRate(meanOf(played.map(x => x.R.avgDps).filter(v => v != null))), dpsFL != null ? `${dpsFL >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(dpsFL * 100))}% first to latest week` : ""),
+      stat2("Guild Avg DPS", fmtK(meanOf(played.map(x => x.R.avgDps).filter(v => v != null))), dpsFL != null ? `${dpsFL >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(dpsFL * 100))}% first to latest week` : ""),
       stat2("Survivability", pctOr(meanOf(played.map(x => x.R.surv.avg).filter(v => v != null))), "avg time alive"));
     const regTxt = (x) => x.su.full ? String(x.su.ids.size) + (x.su.assumed ? "*" : "") : "—";
     const tb = el("tbody");
@@ -3324,7 +3324,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       sections: [{ heading: "Week by week", table: { columns: [{ label: "Week", w: 1.2 }, { label: "Record" }, { label: "Lanes" }, { label: "Rank" }, { label: "Avg DPS", align: "right" }, { label: "Alive", align: "right" }, { label: "Registered", align: "right" }],
           rows: W.map(x => [`${wkDate(x.w.id)} (${wkTag(x)})`, x.R ? `${x.R.wins}–${x.R.losses}` : "—", x.R ? `${x.R.lanesWon}/${x.R.played * 3}` : "—", x.R && x.R.place ? ord(x.R.place) : "—", x.R && x.R.avgDps != null ? fmtK(x.R.avgDps) : "—", x.R ? pctOr(x.R.surv.avg) : "—", regTxt(x)]) } },
         top.length ? { heading: "Top 10 damage dealers (avg DPS, 3+ battles)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "Avg DPS", align: "right" }, { label: "Battles", align: "right" }, { label: "Alive", align: "right" }],
-          rows: top.map((p, i) => [String(i + 1), p.m.ign, fmtRate(p.avg), String(p.n), pctOr(p.alive)]) } } : null,
+          rows: top.map((p, i) => [String(i + 1), p.m.ign, fmtK(p.avg), String(p.n), pctOr(p.alive)]) } } : null,
         tanks.length ? { heading: "Top 10 tanks (time alive vs lane-mates, 3+ battles)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "vs lane-mates", align: "right" }, { label: "Battles", align: "right" }, { label: "Taken / round", align: "right" }, { label: "Heal / s", align: "right" }],
           rows: tanks.map((p, i) => [String(i + 1), p.m.ign, lmTxt(p.longer), String(p.nb), p.takenR != null ? fmtBig(p.takenR) : "—", p.healPs != null ? fmtK(p.healPs) : "—"]) } } : null].filter(Boolean) });
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
@@ -3358,7 +3358,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       el("h3", { id: "rep-trend-tanks-h" }, "Top 10 tanks", el("span", { class: "h3sub", text: "(time alive vs lane-mates, 3+ battles)" })),
       // two parts so phones can break before the battle count (Daby 12/19): "% vs lane-mates" beside the rank, the rest beside the name
       (l => (l && l.querySelectorAll(".reprow").forEach(r => r.classList.add("tankrow")), l))(rankList("rep-trend-tanks", tanks, (p) => el("span", { class: "tankline" }, el("span", { class: "l1", text: Math.round(p.longer * 100) ? `${lmTxt(p.longer)} than lane-mates` : "same as lane-mates" }),
-        el("span", { class: "l2", text: [`${p.nb} battle${p.nb === 1 ? "" : "s"}`, p.takenR != null ? `${fmtBig(p.takenR)} taken/round` : "", p.healPs != null ? `${fmtK(p.healPs)} heal/s` : ""].filter(Boolean).join(" · ") })))) || el("p", { class: "small muted", text: "No one has 3 battles to compare yet." }),
+        el("span", { class: "l2", text: [`${p.nb} battle${p.nb === 1 ? "" : "s"}`, p.takenR != null ? `${fmtBig(p.takenR)} taken/round` : "", p.healPs != null ? `${fmtK(p.healPs)} healing/s` : ""].filter(Boolean).join(" · ") })))) || el("p", { class: "small muted", text: "No one has 3 battles to compare yet." }),
       noteList(["Ranked by how much longer they stay alive than the others in their lane, the same number as on the player cards. A lost lane doesn't count against anyone.",
         "Only battles of 8+ seconds with 4+ players count.",
         "Damage taken and healing are there for context only. Damage taken mostly depends on who you're fighting, so it isn't used to rank."], { id: "rep-trend-note-tanks" }));
@@ -3401,7 +3401,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const cols = allWeeks().filter(w => (allT || seasonOf(w.id).season === repHeatSeason) && (w.rounds || []).some(r => (r.stats || []).length));   // newest first (Daby, 12/19), weeks with results
     box.append(el("div", { class: "field noprint", style: "max-width:220px" }, el("label", { for: "rep-heatseason", text: "Season" }), pick));
     if (!cols.length) { box.append(el("p", { class: "small muted", text: `No results yet for ${scopeTxt}.` })); return; }
-    const ps = allT ? null : repHeatSeason - 1, rows = heatRows(cols, ps), k = (v) => fmtRate(v).replace("/s", "");
+    const ps = allT ? null : repHeatSeason - 1, rows = heatRows(cols, ps), k = (v) => fmtK(v);
     const hasPrev = rows.some(r => r.prev);
     const cellTitle = (r, w, c) => !c ? `${wkDate(w.id)}: not deployed` : c.v == null ? `${wkDate(w.id)}: played ${c.played} round${c.played === 1 ? "" : "s"}, no results recorded that count toward DPS (missing or partial stats, or left out)`
       : `${wkDate(w.id)}: ${fmtRate(c.v)} average over ${c.n} counted round${c.n === 1 ? "" : "s"}`;
@@ -3960,8 +3960,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     { key: "art", label: ["Mythic / Leg", "Artifacts"], num: true, val: m => (m.artifacts?.mythic ?? -1) * 100 + (m.artifacts?.leg ?? 0), img: { w: 0.9, align: "right", label: "Mythic / Leg" }, cell: m => el("td", { class: "num", text: artTxt(m) }), imgCell: artTxt },
     { key: "atk", label: ["ATK", "bonus"], num: true, calc: true, val: m => calcAtk(m) ?? -1, img: { w: 0.8, align: "right", label: "ATK bonus" }, cell: m => el("td", { class: "num", text: atkTxt(m) }), imgCell: atkTxt },
     { key: "hp", label: ["Lane HP", "(if anchor)"], num: true, calc: true, val: m => calcHp(m) ?? -1, img: { w: 0.8, align: "right", label: "Lane HP" }, cell: m => el("td", { class: "num", text: hpTxt(m) }), imgCell: hpTxt },
-    { key: "dps", label: "Avg DPS", num: true, calc: true, val: m => rosterDps(m) ?? -1, img: { w: 0.8, align: "right" }, cell: m => el("td", { class: "num", text: rosterDps(m) != null ? rosterDps(m) + " K/s" : "—" }), imgCell: m => rosterDps(m) != null ? rosterDps(m) + " K/s" : "—" },
-    { key: "best", label: "Best DPS", num: true, calc: true, title: "Best round using their current build preset", val: m => perfStats(m.ign).best ?? -1, img: { w: 0.8, align: "right" }, cell: m => el("td", { class: "num", text: perfStats(m.ign).best != null ? fmtRate(perfStats(m.ign).best) : "—" }), imgCell: m => perfStats(m.ign).best != null ? fmtRate(perfStats(m.ign).best) : "—" },
+    { key: "dps", label: "Avg DPS", num: true, calc: true, val: m => rosterDps(m) ?? -1, img: { w: 0.8, align: "right" }, cell: m => el("td", { class: "num", text: rosterDps(m) != null ? rosterDps(m) + "K" : "—" }), imgCell: m => rosterDps(m) != null ? rosterDps(m) + "K" : "—" },
+    { key: "best", label: "Best DPS", num: true, calc: true, title: "Best round using their current build preset", val: m => perfStats(m.ign).best ?? -1, img: { w: 0.8, align: "right" }, cell: m => el("td", { class: "num", text: perfStats(m.ign).best != null ? fmtK(perfStats(m.ign).best) : "—" }), imgCell: m => perfStats(m.ign).best != null ? fmtK(perfStats(m.ign).best) : "—" },
     { key: "perf", label: ["DPS history", "last 6 played rounds"], nosort: true, img: { w: 1.6, label: "DPS history" }, cell: m => el("td", { class: "perfcell" }, perfChart(perfStats(m.ign).last6)), imgCell: m => sparkImg(perfStats(m.ign).last6) },
     { key: "builds", label: "Builds", sub: "Main · Exp", val: m => buildScore(m), img: { w: 1.3 }, cell: m => buildsCell(m), imgCell: m => { const b = buildState(m), t = (k, g) => (g == null ? "✗ " : g.length ? "◐ " : "✓ ") + k; return t("Main", b.main) + "  " + t("Exp", b.exp); } },
     { key: "inv", label: "Inventory", val: m => invFilled(sharedInv(m)) ? 0 : 1, img: { w: 0.9 }, cell: m => invCell(m), imgCell: m => invFilled(sharedInv(m)) ? { text: "✓ Filled", color: "good" } : { text: "Empty", color: "muted" } },
@@ -4314,7 +4314,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       kv("Artifacts (Mythic / Leg ★)", m.artifacts?.mythic != null ? `${m.artifacts.mythic} / ${m.artifacts.leg}` : "—", m.artifacts?.date || ""),
       kv("ATK bonus", atk != null ? atk.toFixed(2) + "%" : "—", "calculated"),
       kv("Lane HP if anchor", hp != null ? "+" + Math.round(hp) + "%" : "—", "calculated"),
-      kv("Avg DPS", rosterDps(m) != null ? `${rosterDps(m)} K/s` : "—", (dpsAvg5(m.ign) || {}).n ? `${dpsAvg5(m.ign).n} matches · calculated` : "no tracked matches")));
+      kv("Avg DPS", rosterDps(m) != null ? `${rosterDps(m)}K` : "—", (dpsAvg5(m.ign) || {}).n ? `${dpsAvg5(m.ign).n} matches · calculated` : "no tracked matches")));
     // builds: one card in the in-game Preset screen's layout, with a picker for which build (per Daby, Dec 18)
     box.append(renderBuildCard(m));
     const pm = playerMatches(m.ign);
@@ -6310,7 +6310,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return out;
   }
   const parseNum = (v) => { const m = String(v ?? "").replace(/[,\s]/g, "").match(/^(\d+(?:\.\d+)?)([kmb])?$/i); return m ? Math.round(parseFloat(m[1]) * ({ k: 1e3, m: 1e6, b: 1e9 }[(m[2] || "").toLowerCase()] || 1)) : null; };
-  const fmtRate = (n) => { if (n == null) return "—"; const t = fmtK(n), m = t.match(/^([\d.]+)([KM])$/); return m ? `${m[1]} ${m[2]}/s` : t + "/s"; };
+  const fmtRate = (n) => n == null ? "—" : `${fmtK(n)} DPS`;   // STYLE.md §5: in sentences "69K DPS"; tables and labeled stats show fmtK alone
   const fmtK = (n) => n == null ? "—" : n >= 999500 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n));
   const median = (a) => { const s = a.filter(x => x != null).sort((x, y) => x - y); if (!s.length) return null; const k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
 
@@ -7222,7 +7222,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         el("td", {}, el("b", { text: p.name }), p.aliases.size ? el("div", { class: "small muted", text: "also read as " + [...p.aliases].join(", ") }) : null),
         el("td", { class: "small", text: p.lanes.join(" · ") || "—" }),
         el("td", { class: "num", text: p.rounds.length ? String(p.rounds.length) + (p.counted < p.rounds.filter(r => r.dps != null).length ? "*" : "") : "—" }),
-        el("td", { class: "num", text: p.avgDps != null ? fmtRate(p.avgDps) : "—" }),
+        el("td", { class: "num", text: p.avgDps != null ? fmtK(p.avgDps) : "—" }),
         el("td", { class: "num", text: p.pct != null ? Math.round(p.pct) + "%" : "—" }),
         el("td", { class: "num", text: p.taken != null ? fmtK(p.taken) : "—" }), el("td", { class: "num", text: p.heal != null ? fmtK(p.heal) : "—" }),
         el("td", { class: "num", text: pr.power != null ? Number(pr.power).toFixed(2) + "M" : "—" }),
@@ -7240,7 +7240,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const t = el("table", { class: "lb" }, el("thead", {}, el("tr", {}, ...["Match", "Lane", "DPS", "Damage", "Survived", "Taken", "Healing"].map((c, i) => el("th", { class: i >= 2 ? "num" : "", text: c })))));
       const tb = el("tbody");
       for (const r of p.rounds) tb.append(el("tr", {}, el("td", { class: "small", text: `${weekById(r.week)?.label || r.week} · R${r.round} vs ${r.vs}${r.leftOut ? " (left out)" : ""}` }),
-        el("td", { class: "small", text: LANE_LABEL[r.lane] + (r.anchor ? " ⚓" : "") }), el("td", { class: "num", text: r.dps != null ? fmtRate(r.dps) : "—" }),
+        el("td", { class: "small", text: LANE_LABEL[r.lane] + (r.anchor ? " ⚓" : "") }), el("td", { class: "num", text: r.dps != null ? fmtK(r.dps) : "—" }),
         el("td", { class: "num", text: r.st?.dmg != null ? fmtK(r.st.dmg) : "—" }), el("td", { class: "num", text: r.pct != null ? Math.round(r.pct) + "%" : r.st?.surv ? r.st.surv + "s" : "—" }),
         el("td", { class: "num", text: r.st?.taken != null ? fmtK(r.st.taken) : "—" }), el("td", { class: "num", text: r.st?.heal != null ? fmtK(r.st.heal) : "—" })));
       t.append(tb); box.append(el("div", { class: "tablewrap" }, t));
@@ -7462,8 +7462,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     { key: "art", label: ["Mythic / Leg", "Artifacts"], num: true, val: r => (r.m.artifacts?.mythic ?? -1) * 100 + (r.m.artifacts?.leg ?? 0), img: { w: 0.9, align: "right", label: "Mythic / Leg" }, cell: r => el("td", { class: "num", text: artTxt(r.m) }), imgCell: r => artTxt(r.m) },
     { key: "atk", label: ["ATK", "bonus"], num: true, val: r => calcAtk(r.m) ?? -1, img: { w: 0.8, align: "right", label: "ATK bonus" }, cell: r => el("td", { class: "num", text: atkTxt(r.m) }), imgCell: r => atkTxt(r.m) },
     { key: "hp", label: ["Lane HP", "(if anchor)"], num: true, val: r => calcHp(r.m) ?? -1, img: { w: 0.8, align: "right", label: "Lane HP" }, cell: r => el("td", { class: "num", text: hpTxt(r.m) }), imgCell: r => hpTxt(r.m) },
-    { key: "dps", label: "Avg DPS", num: true, val: r => r.avg5 ?? -1, img: { w: 0.8, align: "right" }, cell: r => el("td", { class: "num", title: r.avgN ? `Based on last ${r.avgN} played round${r.avgN === 1 ? "" : "s"}` : "No rounds yet", text: r.avg5 != null ? fmtRate(r.avg5) : "—" }), imgCell: r => r.avg5 != null ? fmtRate(r.avg5) : "—" },
-    { key: "best", label: "Best DPS", num: true, title: "Best round using their current build preset", val: r => r.best ?? -1, img: { w: 0.8, align: "right" }, cell: r => el("td", { class: "num", text: r.best != null ? fmtRate(r.best) : "—" }), imgCell: r => r.best != null ? fmtRate(r.best) : "—" },
+    { key: "dps", label: "Avg DPS", num: true, val: r => r.avg5 ?? -1, img: { w: 0.8, align: "right" }, cell: r => el("td", { class: "num", title: r.avgN ? `Based on last ${r.avgN} played round${r.avgN === 1 ? "" : "s"}` : "No rounds yet", text: r.avg5 != null ? fmtK(r.avg5) : "—" }), imgCell: r => r.avg5 != null ? fmtK(r.avg5) : "—" },
+    { key: "best", label: "Best DPS", num: true, title: "Best round using their current build preset", val: r => r.best ?? -1, img: { w: 0.8, align: "right" }, cell: r => el("td", { class: "num", text: r.best != null ? fmtK(r.best) : "—" }), imgCell: r => r.best != null ? fmtK(r.best) : "—" },
     { key: "perf", label: ["DPS history", "last 6 played rounds"], nosort: true, img: { w: 1.6, label: "DPS history" }, cell: r => el("td", { class: "perfcell" }, perfChart(r.last6)), imgCell: r => sparkImg(r.last6) },
     { key: "so", label: "Notable changes", num: true, left: true, sortTitle: "High to low = biggest gains first; low to high = biggest drops first", val: r => notableVal(r), img: { w: 2.1 }, cell: r => el("td", {}, ...r.so.filter(s => s.major).slice(0, 1).map(s => el("span", { class: "so " + s.t, title: s.why, text: s.text }))), imgCell: r => { const s = r.so.filter(x => x.major)[0]; return s ? { text: s.text, color: s.t === "up" ? "good" : "bad" } : ""; } }
   ];
@@ -7572,7 +7572,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const detailSpec = () => ({ title: `${ign}: Expedition history`, subtitle: `Avg DPS ${a ? fmtRate(a.avg) : "—"} · ${c.length} of ${ms.length} rounds counted · gear ${m ? (weaponSet(m) || "—") : "—"}`,
       sections: [tipsForImage.length ? { heading: "What stands out", bullets: tipsForImage } : null,
         { table: { columns: [{ label: "Round", w: 2 }, { label: "Lane" }, { label: "Damage", align: "right" }, { label: "Survived", align: "right" }, { label: "DPS", align: "right" }, { label: "vs lane", align: "right" }],
-          rows: [...ms].reverse().map(x => [`${x.weekLabel} R${x.round} vs ${x.opponent}`, LANE_LABEL[x.lane] + (x.anchor ? " ⚓" : ""), fmtK(x.dmg), x.surv ? x.surv + "s" : "—", { text: x.dps != null ? fmtRate(x.dps) + (x.counts ? "" : " *") : "—", bold: x.counts }, x.index != null ? x.index.toFixed(2) + "×" : "—"]) } },
+          rows: [...ms].reverse().map(x => [`${x.weekLabel} R${x.round} vs ${x.opponent}`, LANE_LABEL[x.lane] + (x.anchor ? " ⚓" : ""), fmtK(x.dmg), x.surv ? x.surv + "s" : "—", { text: x.dps != null ? fmtK(x.dps) + (x.counts ? "" : " *") : "—", bold: x.counts }, x.index != null ? x.index.toFixed(2) + "×" : "—"]) } },
         ms.some(x => !x.counts && x.dps != null) ? { text: "* not counted in averages (different gear set, partial round, or a round left out by an officer)." } : null].filter(Boolean) });
     const tipsForImage = [];
     const back = expBack || { sub: "players" };
@@ -7585,8 +7585,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     panel.append(el("div", { class: "row" }, el("button", { type: "button", class: "btn ghost", id: "player-back", text: "← " + backLabel, onclick: goBack })));
     panel.append(titleRow("h2", ign, copyMenu([{ label: "Copy image", image: detailSpec }], "player-copy")));
     const stat = (k, v) => el("div", { class: "stat" }, el("div", { class: "k", text: k }), el("div", { class: "v", style: "font-size:1.15rem", text: v }));
-    panel.append(el("div", { class: "stats" }, stat("Avg DPS", a ? fmtRate(a.avg) : "—"), stat("Rounds counted", `${c.length} of ${ms.length}`),
-      stat("Best", c.length ? fmtRate(Math.max(...c.map(x => x.dps))) : "—"), stat("vs lane median", c.length ? median(c.map(x => x.index)).toFixed(2) + "×" : "—"),
+    panel.append(el("div", { class: "stats" }, stat("Avg DPS", a ? fmtK(a.avg) : "—"), stat("Rounds counted", `${c.length} of ${ms.length}`),
+      stat("Best DPS", c.length ? fmtK(Math.max(...c.map(x => x.dps))) : "—"), stat("vs lane median", c.length ? median(c.map(x => x.index)).toFixed(2) + "×" : "—"),
       stat("Gear now", m ? (gearMix(m).mixed ? "Mixed: " + gearMix(m).text : (weaponSet(m) || "—")) : "—"), stat("Character now", m?.preset?.chars?.[0]?.name || "—")));
     // insights (rules, plain language)
     const tips = [];
@@ -7610,7 +7610,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const tb = el("tbody");
     for (const x of [...ms].reverse()) tb.append(el("tr", {}, el("td", { class: "small" }, el("b", { text: `${x.weekLabel} R${x.round}` }), el("div", { class: "muted", text: `vs ${x.opponent}` })),
       el("td", { text: LANE_LABEL[x.lane] + (x.anchor ? " ⚓" : "") }), el("td", { class: "num", text: fmtK(x.dmg) }), el("td", { class: "num", text: x.surv ? x.surv + "s" + (x.alive ? " ✓" : "") : "—" }),
-      el("td", { class: "num", text: x.dps != null ? fmtRate(x.dps) : "—" }), el("td", { class: "num", text: x.laneMedian ? fmtRate(x.laneMedian) : "—" }),
+      el("td", { class: "num", text: x.dps != null ? fmtK(x.dps) : "—" }), el("td", { class: "num", text: x.laneMedian ? fmtK(x.laneMedian) : "—" }),
       el("td", { class: "num", text: x.index != null ? x.index.toFixed(2) + "×" : "—" }), el("td", { class: "num", text: x.heal != null ? fmtK(x.heal) : "—" }),
       el("td", { class: "small muted", text: x.offSet ? "other gear set, not averaged" : x.partial ? "partial round, not averaged" : x.leftOut ? "round left out of averages" : "" })));
     t.append(tb);
@@ -7645,7 +7645,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         "DPS = damage ÷ seconds survived. A player alive at the end gets the full fight length.",
         "Avg DPS = plain average of the last 6 counted rounds (raw numbers, so it can differ by about 1K from the tracker sheet, which averaged rounded values).",
         "Not counted: rounds on a different gear set (KatieCarmine's Oracle rounds, Zeuzo on Nov 6) and rounds with partial stats (Nov 7 and Nov 8, no survival times).",
-        "Players with no counted match use an estimate by weapon set: Dragoon 60K/s, Oracle 15K/s, Griffin 15K/s, mixed 30K/s, other or unknown 20-30K/s (from the logged medians). Marked \"estimated\" or \"?\".",
+        "Players with no counted match use an estimate by weapon set: Dragoon 60K DPS, Oracle 15K DPS, Griffin 15K DPS, mixed 30K DPS, other or unknown 20-30K DPS (from the logged medians). Marked \"estimated\" or \"?\".",
         "Opponent DPS = average of every match we saw them in (vs us or vs others). Without a sighting, the same gear-based estimate is used.",
         "Healing-heavy and short fights lower everyone's DPS; the \"vs lane\" score (DPS ÷ the lane's median in the same fight) cancels that out."]],
       ["Lanes and anchors", [
