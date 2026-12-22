@@ -90,7 +90,7 @@ async def main():
         tk3 = await pg.eval_on_selector_all("#rep-takeaways li", "l=>l.map(x=>x.innerText)")
         check("…second tap rebuilds with fresh takeaways", tk3 and tk3[0].startswith("Went "), str(tk3)[:120])
         # image
-        await pg.click("#rep-body .imgbtn"); await pg.wait_for_timeout(600)
+        await pg.click("#rep-discord"); await pg.click(".copylist [role=menuitem]:text-is('Copy image')"); await pg.wait_for_timeout(600)
         sp = await pg.evaluate("(()=>{const s=window.__lastImgSpec; return {t:s.title, sub:s.subtitle, heads:s.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).map(x=>x.heading||'').filter(Boolean), grids:s.sections.filter(x=>x.grid).map(x=>x.grid.filter(Boolean).map(g=>g.heading)), first:(s.sections[0].grid?s.sections[0].grid[0]:s.sections[0]).heading, lanes:(s.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).find(x=>x.heading==='Rounds')||{table:{rows:[[0,{}]]}}).table.rows[0][1]}})()")
         check("recap image: title, season, final ranking first", "recap" in sp["t"] and "Season 5" in sp["t"] and "–" in sp["sub"] and "Takeaways" in sp["heads"] and sp["first"] in ("Final ranking", "Ranking so far"), str(sp)[:300])
         check("recap image: ranking beside rounds, player tables two to a row", sp["grids"] == [["Final ranking", "Rounds"], ["Top 10 damage dealers", "Top 10 tanks"], ["Most improved DPS", "Most improved tanks"], ["Personal bests", "Top healers"]], str(sp["grids"]))
@@ -122,7 +122,7 @@ async def main():
         st = await pg.eval_on_selector_all("#rep-standings .stand", "s=>s.map(x=>[x.querySelector('.splace').innerText, x.querySelector('.sname').innerText, x.querySelector('.sstats').innerText.replace(/\\s+/g,' ')])")
         check("ranking: places, guilds, points, flags, total damage", len(st) == 4 and st[0][0] == "1st" and "points" in st[0][2] and "flags" in st[0][2] , str(st))
         check("…our guild is highlighted", await pg.locator("#rep-standings .stand.us .sname:text-is('ArchAcademy')").count() == 1)
-        await pg.click("#rep-body .imgbtn"); await pg.wait_for_timeout(500)
+        await pg.click("#rep-discord"); await pg.click(".copylist [role=menuitem]:text-is('Copy image')"); await pg.wait_for_timeout(500)
         heads = await pg.evaluate("window.__lastImgSpec.sections.flatMap(x=>x.grid?x.grid.filter(Boolean):[x]).map(x=>x.heading||'')")
         check("…and in the image", any(h in ("Final ranking", "Ranking so far") for h in heads), str(heads))
         await pg.keyboard.press("Escape"); await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")

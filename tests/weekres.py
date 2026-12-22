@@ -92,7 +92,7 @@ async def main():
         await pg.fill("#exp-results textarea", "Holymoly never changes lanes."); await pg.click("#exp-results >> text=Add note"); await pg.wait_for_timeout(400)
         nd = await pg.evaluate("JSON.stringify(window.__store.get('notes/2026-11-16-week'))")
         check("week note saved under notes/<week>-week", nd and "never changes" in nd, str(nd)[:120])
-        r = await pg.evaluate("""async()=>{const b=[...document.querySelectorAll('#exp-results button')].find(x=>x.textContent==='Copy as image'); b.click(); await new Promise(r=>setTimeout(r,800)); return !!document.querySelector('.imgoverlay, .imgprev') || b.textContent}""")
+        r = await pg.evaluate("""async()=>{const b=document.getElementById('exp-copytext'); b.click(); await new Promise(r=>setTimeout(r,100)); [...document.querySelectorAll('.copylist [role=menuitem]')].find(x=>x.textContent==='Copy image').click(); await new Promise(r=>setTimeout(r,800)); return !!document.querySelector('.imgoverlay, .imgprev') || b.textContent}""")
         check("copy as image works", bool(r), str(r))
         # Dec 18: opened on Expedition, the week stuck on an older one that arrived first; newer weeks arriving later
         # move the pick until someone chooses a week themselves

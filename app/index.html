@@ -407,6 +407,10 @@ tr.tampered td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
 .md i { color: var(--muted); }
 .note { border-left: 3px solid var(--line); padding-left: 10px; }
 .imgbtn, .discordbtn { padding: 6px 10px; font-size: .85rem; }
+.copymenu { position: relative; display: inline-block; }
+.copylist { position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; min-width: 200px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.25); padding: 4px; display: flex; flex-direction: column; }
+.copyitem { background: none; border: 0; color: var(--ink); text-align: left; padding: 10px 12px; border-radius: 8px; font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap; }
+.copyitem:hover, .copyitem:focus-visible { background: var(--line); outline: none; }
 /* the video reader's dock: pinned to the screen while a read runs, so you can use other tabs; it holds the video (iPhones stop a video that isn't on screen) */
 #vid-dock { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 60; margin: 0 auto; max-width: 560px; display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 22px rgba(0,0,0,.18); }
 #vid-dock[hidden] { display: none; }
@@ -2857,10 +2861,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       { name: "Takeaways", rows: [["Takeaway"], ...tk.split("\n").map(t => [t.replace(/^\s*[-•]\s*/, "").trim()]).filter(r => r[0])] }]), xlsxBtn));
     const printBtn = el("button", { type: "button", class: "btn ghost", text: "Print / PDF" });
     printBtn.addEventListener("click", () => { document.documentElement.classList.add("print-report"); const off = () => { document.documentElement.classList.remove("print-report"); window.removeEventListener("afterprint", off); }; window.addEventListener("afterprint", off); try { window.print(); } catch { off(); } setTimeout(off, 60000); });
-    const btns = el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, discordBtn(() => weekResultsMd(w, weekResults(w)), spec, "rep-discord"), imgBtn("Copy as image", spec), xlsxBtn, printBtn);
+    const btns = el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, discordBtn(() => weekResultsMd(w, weekResults(w)), spec, "rep-discord"), xlsxBtn, printBtn);
     let edBtn = null;
     if (emb) {
-      btns.replaceChildren(discordBtn(() => emb.md, spec, "exp-copytext"), imgBtn("Copy as image", spec), xlsxBtn);
+      btns.replaceChildren(discordBtn(() => emb.md, spec, "exp-copytext"), xlsxBtn);
       if (isEditor) { edBtn = el("button", { type: "button", class: "btn ghost", id: "exp-edit-tk", text: "Edit in Reports" });
         edBtn.addEventListener("click", () => { repSub = "recap"; repWeek = w.id; repEdit = true; goTo("reports"); }); }
     } else if (isEditor) {
@@ -6567,7 +6571,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const cardSpec = () => ({ title: `R${r.n} vs ${r.opponent}: results`, subtitle: `${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + r.date : ""}`, sections: [{ md }] });
     const full = (r.stats || []).some(s => s.surv) && !r.partialStats;
     card.append(el("div", { class: "row", style: "justify-content:space-between" }, el("h3", { style: "margin:0", text: "Round results" }),
-      el("div", { class: "row" }, discordBtn(() => full ? roundDiscordMd(w, r) : md, full ? () => resultsSpec(w, r) : cardSpec, "res-discord"), imgBtn("Copy as image", cardSpec))));
+      el("div", { class: "row" }, discordBtn(() => full ? roundDiscordMd(w, r) : md, null, "res-discord", full ? [["Copy results image", () => resultsSpec(w, r)], ["Copy card image", cardSpec]] : [["Copy image", cardSpec]]))));
     const body = el("div", { class: "brief-body" }, mdToEl(md));
     card.append(body);
     const b = roundBriefing(w, r);
@@ -8482,31 +8486,57 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (cur) out.push(cur);
     return out;
   }
-  function discordBtn(getText, getSpec, id) {
-    const b = el("button", { type: "button", class: "btn ghost discordbtn", text: "Copy for Discord", title: "The text and the image, ready to paste into Discord", ...(id ? { id } : {}) });
-    b.addEventListener("click", (e) => { e.stopPropagation(); openDiscord(getText(), getSpec ? getSpec() : null); });
-    return b;
+  // One "Copy" button with a small menu (Daby 12/21): Copy text (in parts past 2,000 characters) and Copy image. A paste only takes
+  // one of the two, so they stay separate. images: extra [label, specFn] pairs when a spot has more than one image.
+  function discordBtn(getText, getSpec, id, images) {
+    const imgs = images || (getSpec ? [["Copy image", getSpec]] : []);
+    const wrap = el("span", { class: "copymenu" });
+    const b = el("button", { type: "button", class: "btn ghost discordbtn", text: "Copy ▾", title: "Copy the text or the image to paste into Discord", "aria-haspopup": "menu", "aria-expanded": "false", ...(id ? { id } : {}) });
+    const copied = new Set();
+    let menu = null, text = "";
+    const flash = (msg) => { b.textContent = msg; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = "Copy ▾"; }, 2000); };
+    const close = (refocus) => { if (!menu) return; menu.remove(); menu = null; b.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); document.removeEventListener("keydown", keys); if (refocus) b.focus(); };
+    const outside = (e) => { if (menu && !wrap.contains(e.target)) close(false); };
+    const keys = (e) => {
+      if (!menu) return;
+      const items = [...menu.querySelectorAll("[role=menuitem]")], i = items.indexOf(document.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); close(true); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+      else if (e.key === "Tab") close(false);
+    };
+    const item = (label, fn) => { const it = el("button", { type: "button", class: "copyitem", role: "menuitem", text: label }); it.addEventListener("click", (e) => { e.stopPropagation(); close(false); fn(); }); return it; };
+    const open = () => {
+      text = getText();
+      const parts = discordParts(text);
+      menu = el("div", { class: "copylist", role: "menu", "aria-label": "Copy" },
+        ...parts.map((t, i) => { const label = parts.length > 1 ? `Copy text, part ${i + 1} of ${parts.length}` : "Copy text";
+          return item(label + (copied.has(t) ? " ✓" : ""), async () => {
+            try { await navigator.clipboard.writeText(t); copied.add(t); flash(parts.length > 1 ? `Part ${i + 1} copied ✓` : "Text copied ✓"); }
+            catch { showText(text); } }); }),
+        ...imgs.map(([label, fn]) => item(label, () => shareImage(fn(), b))));
+      wrap.append(menu); b.setAttribute("aria-expanded", "true");
+      const r = menu.getBoundingClientRect();
+      if (r.right > window.innerWidth - 8) { menu.style.left = "auto"; menu.style.right = "0"; }
+      document.addEventListener("click", outside, true); document.addEventListener("keydown", keys);
+      menu.querySelector("[role=menuitem]").focus();
+    };
+    b.addEventListener("click", (e) => { e.stopPropagation(); menu ? close(true) : open(); });
+    wrap.append(b);
+    return wrap;
   }
-  function openDiscord(text, spec) {
-    const parts = discordParts(text);
-    const ov = el("div", { class: "imgov", role: "dialog", "aria-modal": "true", "aria-label": "Copy for Discord", id: "discord-dlg" });
+  // Fallback when the browser refuses the clipboard: show the text so it can be selected and copied by hand.
+  function showText(text) {
+    const ov = el("div", { class: "imgov", role: "dialog", "aria-modal": "true", "aria-label": "Copy the text", id: "discord-dlg" });
     const close = () => { ov.remove(); document.removeEventListener("keydown", esc); };
     const esc = (e) => { if (e.key === "Escape") close(); };
-    const status = el("div", { class: "small muted", "aria-live": "polite", id: "discord-status" });
-    const done = (btn, label) => { btn.textContent = label + " ✓"; btn.classList.add("done"); };
-    const textBtns = parts.map((t, i) => { const label = parts.length > 1 ? `Copy text, part ${i + 1} of ${parts.length}` : "Copy text", tb = el("button", { type: "button", class: "btn", text: label });
-      tb.addEventListener("click", async () => { try { await navigator.clipboard.writeText(t); done(tb, label); status.textContent = "Text copied. Paste it in Discord."; } catch { status.textContent = "Your browser didn't allow copying. Select the text below and copy it."; } }); return tb; });
-    const imgB = spec ? el("button", { type: "button", class: "btn", text: "Copy image" }) : null;
-    if (imgB) imgB.addEventListener("click", async () => { await shareImage(spec, imgB); status.textContent = "Image copied. Paste it in Discord."; });
+    const closeB = el("button", { type: "button", class: "btn ghost", text: "Close", onclick: close });
     ov.append(el("div", { class: "imgbox stack" },
-      el("div", { class: "row", style: "justify-content:space-between;align-items:center" }, el("b", { text: "Copy for Discord" }), el("button", { type: "button", class: "btn ghost", text: "Close", onclick: close })),
-      el("p", { class: "small muted", style: "margin:0" }, spec ? "Two pastes into the week's post: the text, then the image." : "Paste it into the week's post.", parts.length > 1 ? ` Discord allows 2,000 characters a message, so the text comes in ${parts.length} parts.` : ""),
-      el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, ...textBtns, imgB), status,
-      el("pre", { class: "discordpre", tabindex: "0", "aria-label": "The text that gets copied", text: text })));
+      el("div", { class: "row", style: "justify-content:space-between;align-items:center" }, el("b", { text: "Your browser didn't allow copying. Select the text and copy it." }), closeB),
+      el("pre", { class: "discordpre", tabindex: "0", "aria-label": "The text to copy", text: text })));
     ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
     document.addEventListener("keydown", esc);
-    document.body.append(ov);
-    (textBtns[0] || imgB).focus();
+    document.body.append(ov); closeB.focus();
   }
   if (window.__expose) { window.__discordParts = (t, n) => discordParts(t, n); }   // tests only
   const imgBtn = (label, specFn) => { const b = el("button", { type: "button", class: "btn ghost imgbtn", text: label || "Copy as image", title: "Copy an image you can paste into Discord" }); b.addEventListener("click", (e) => { e.stopPropagation(); shareImage(specFn(), b); }); return b; };
