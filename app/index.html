@@ -805,12 +805,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     <div class="panel stack">
       <div class="titlerow">
         <h2 class="ttl">Roster</h2>
-        <div class="row" id="roster-officer" hidden>
-          <button type="button" class="btn ghost" id="btn-add-member">Add member</button>
-          <button type="button" class="btn ghost" id="btn-vid">Import profile video</button>
-          <button type="button" class="btn" id="btn-import">Import preset screenshot</button>
-        </div>
         <span id="roster-img" class="noprint"></span>
+      </div>
+      <div class="row" id="roster-officer" style="gap:8px;flex-wrap:wrap" hidden>
+        <button type="button" class="btn ghost" id="btn-add-member">Add member</button>
+        <button type="button" class="btn ghost" id="btn-vid">Import profile video</button>
+        <button type="button" class="btn" id="btn-import">Import preset screenshot</button>
       </div>
       <div class="controls">
         <div class="field" style="flex:1;min-width:180px"><label for="roster-search">Search</label><input type="text" id="roster-search" placeholder="Name, character, gear…"></div>
