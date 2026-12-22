@@ -6702,8 +6702,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   const guildPow = (m) => m >= 1000 ? (m / 1000).toFixed(2) + "B" : m.toFixed(1) + "M";   // guild power is stored in millions
   const lockText = (at) => at.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
   // Lanes lock at 12:00 UTC on the round's day (4:00 AM PT). Before that we're preparing; after it, locked until results come in.
+  // Deployments lock every Friday at 12:00 UTC for all three rounds (game rules; confirmed by Daby 12/21), so a round's
+  // lock is the Friday of its week, even when it's fought on Saturday or Sunday.
+  function lockAt(date) {
+    const d = new Date(String(date).slice(0, 10) + "T12:00:00Z"); if (isNaN(d)) return null;
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - 5 + 7) % 7));
+    return d;
+  }
+  if (window.__expose) { window.__lockAt = (d) => { const x = lockAt(d); return x && x.toISOString(); }; window.__laneLock = (r) => { const x = laneLockState(r); return { label: x.label, locked: x.locked, at: x.at && x.at.toISOString() }; }; }   // tests only
   function laneLockState(r) {
-    const at = r.date ? new Date(r.date + "T12:00:00Z") : null;
+    const at = r.date ? lockAt(r.date) : null;
     if (r.result) return { label: "Played", locked: true, at };
     if (at && Date.now() >= at.getTime()) return { label: "Locked", locked: true, at };
     if (at) return { label: `Preparing · locks ${lockText(at)}`, locked: false, at };
@@ -7690,7 +7698,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const rows = [1, 2, 3].map(n => ({ n, opp: el("input", { type: "text", placeholder: "Opponent guild", list: "exp-opp-list2", style: "width:150px" }),
       pow: el("input", { type: "text", placeholder: "e.g. 655.42M", style: "width:100px" }), date: el("input", { type: "text", value: addDays(start, n + 2), style: "width:120px" }),
       lock: el("div", { class: "small muted" }) }));
-    const showLock = (r) => { const v = r.date.value.trim(); r.lock.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? "Lanes lock " + lockText(new Date(v + "T12:00:00Z")) : ""; };
+    const showLock = (r) => { const v = r.date.value.trim(); r.lock.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? "Lanes lock " + lockText(lockAt(v)) : ""; };
     rows.forEach(r => { r.date.addEventListener("input", () => showLock(r)); showLock(r); });
     iDate.addEventListener("change", () => { if (/^\d{4}-\d{2}-\d{2}$/.test(iDate.value.trim())) rows.forEach(r => { r.date.value = addDays(iDate.value.trim(), r.n + 2); showLock(r); }); });
     const files = el("input", { type: "file", accept: "image/*", multiple: "", id: "nw-files" });
@@ -7873,7 +7881,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const ms = allMembers().filter(m => m.status !== "left"), vids = ms.map(m => m.power && m.power.src === "profile video" ? m.power.date : null).filter(Boolean).sort();
     const legacyVid = vids.length && inWeek(w, vids[vids.length - 1]) ? vids[vids.length - 1] : null;
     for (const r of (w.rounds || [])) {
-      const day = r.date ? lockText(new Date(r.date + "T12:00:00Z")) : "";
+      const day = r.date ? lockText(lockAt(r.date)) : "";
       const name = r.opponent && r.opponent !== "tbd" ? r.opponent : null;
       const o = name ? allOpponents()[name] : null;
       const scans = (o && o.scans || []).filter(sc => inWeek(w, sc.date));
