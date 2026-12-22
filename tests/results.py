@@ -31,7 +31,7 @@ async def main():
         open("/tmp/shots/results-img.png","wb").write(base64.b64decode(data.split(",")[1]))
         check("image rendered", len(data) > 10000)
         theirs = await pg.locator(".lanecard:not(.ours) .prow").all_inner_texts()
-        check("R3 opponent rows show damage · time · DPS", len(theirs) == 24 and all("s ·" in x and "/s" in x for x in theirs), str(theirs[:3]))
+        check("R3 opponent rows show damage · time · DPS", len(theirs) == 24 and all("s ·" in x and x.endswith("K DPS") for x in theirs), str(theirs[:3]))
         check("no JS errors", not errs, str(errs))
         await b.close()
     print(sum(res), "/", len(res))
