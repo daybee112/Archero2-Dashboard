@@ -67,6 +67,9 @@ async def main():
         check("the threshold is in the heading", "5+ rounds" in h.lower(), h)
         for sid in ["season-kpis", "season-mvps", "season-top", "season-tanks", "season-best", "season-opp", "season-takeaways"]:
             check(f"section #{sid}", await pg.locator("#" + sid).count() == 1)
+        bp = await pg.eval_on_selector_all("#season-best .reprow span:first-child", "s=>s.map(x=>x.innerText.split(' · ')[0].replace(/^\\d+\\. /,''))")
+        check("best rounds: each player once", len(bp) == len(set(bp)) and len(bp) >= 3, str(bp))
+        check("…the .xlsx keeps the top 10 rounds", len(S["bestAll"]) >= len(S["best"]) and S["bestAll"][0]["dps"] == S["best"][0]["dps"], "")
         opp = await pg.eval_on_selector_all("#season-opp .reprow", "r=>r.map(x=>x.innerText.replace(/\\n/g,' | '))")
         check("record vs each opponent", len(opp) >= 3 and any("Happiness" in x for x in opp), str(opp[:3]))
         await pg.click("#season-copy"); items = await pg.eval_on_selector_all(".copylist [role=menuitem]", "l=>l.map(x=>x.textContent)")
