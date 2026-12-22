@@ -25,7 +25,7 @@ async def main():
         await pg.click(".briefing.results summary"); await pg.wait_for_timeout(200)
         check("plan message available folded", "R3 vs Holymoly: any win clinches" in await pg.inner_text(".briefing.results details"))
         await pg.locator(".briefing.results").screenshot(path="/tmp/shots/results-card.png")
-        await pg.click(".briefing.results #res-discord"); await pg.click(".copylist [role=menuitem]:has-text('image') >> nth=-1"); await pg.wait_for_timeout(800)
+        await pg.click("#round-copy"); await pg.click(".copylist [role=menuitem]:text-is('Copy results image')"); await pg.wait_for_timeout(800)
         data = await pg.evaluate("""async () => { const img = document.querySelector('.imgov img'); const b = await (await fetch(img.src)).blob();
           return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); }""")
         open("/tmp/shots/results-img.png","wb").write(base64.b64decode(data.split(",")[1]))

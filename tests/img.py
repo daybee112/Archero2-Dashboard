@@ -8,8 +8,9 @@ srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8772), functools.partial(htt
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 res=[]
 def check(n,c,x=""): res.append(c); print("PASS" if c else "FAIL", n, x)
-async def grab(pg, btn_selector, out):
+async def grab(pg, btn_selector, out, item=None):
     await pg.click(btn_selector)
+    if item: await pg.click(f".copylist [role=menuitem]:text-is('{item}')")
     for _ in range(80):
         await pg.wait_for_timeout(100)
         if await pg.locator(".imgov img").count(): break
@@ -28,8 +29,10 @@ async def main():
         await pg.click("#exp-rounds .buildtabs button:nth-child(1)"); await pg.wait_for_timeout(200)
         t = await pg.inner_text("#exp-rounds")
         check("R1 shows round results", "round results" in t.lower() and "WON 2–1" in t)
-        r = await grab(pg, "#exp-rounds >> text=Lineup image", "/tmp/shots/img-lineup.png"); check("lineup image", r in ("overlay","copied"), r)
-        r = await grab(pg, "#exp-rounds >> text=Results image", "/tmp/shots/img-results.png"); check("results image", r in ("overlay","copied"), r)
+        items = (await pg.locator("#round-copy").count()) and (await pg.click("#round-copy") or await pg.eval_on_selector_all(".copylist [role=menuitem]", "l=>l.map(x=>x.textContent)"))
+        await pg.keyboard.press("Escape")
+        check("a played round's one Copy menu: plan, results text, results image (no lineup image)", items and [x for x in items if not x.startswith("Copy plan")] == ["Copy results text", "Copy results image"], str(items))
+        r = await grab(pg, "#round-copy", "/tmp/shots/img-results.png", "Copy results image"); check("results image", r in ("overlay","copied"), r)
         # officer posts a new message + a note on R3
         await pg.click("#exp-rounds .buildtabs button:nth-child(3)"); await pg.wait_for_timeout(200)
         await pg.click("#exp-rounds details.notes > summary"); await pg.click("#exp-rounds .notes summary >> text=Add a note"); await pg.fill("#exp-rounds .notes textarea", "From the strategy chat: keep Hansi218 in Middle as the Dragoon control.")
@@ -41,11 +44,11 @@ async def main():
         await pg.click("#exp-sub button[data-sub=players]"); await pg.wait_for_timeout(200)
         so = await pg.locator("#exp-players .so").count(); check("notable badges are rare", so <= 12, str(so))
         print("   notes shown:", await pg.eval_on_selector_all("#exp-players .so", "s=>s.map(x=>x.closest('tr').children[0].innerText+': '+x.innerText)"))
-        r = await grab(pg, "#exp-players >> text=Copy as image", "/tmp/shots/img-players.png"); check("players image", r in ("overlay","copied"), r)
+        r = await grab(pg, "#players-copy", "/tmp/shots/img-players.png"); check("players image", r in ("overlay","copied"), r)
         await pg.click("#exp-players tbody tr:first-child"); await pg.wait_for_timeout(200)
-        r = await grab(pg, "#exp-players >> text=Copy as image", "/tmp/shots/img-player.png"); check("player detail image", r in ("overlay","copied"), r)
+        r = await grab(pg, "#player-copy", "/tmp/shots/img-player.png"); check("player detail image", r in ("overlay","copied"), r)
         await pg.click("#tab-roster"); await pg.wait_for_timeout(300)
-        r = await grab(pg, "#roster-img >> text=Copy as image", "/tmp/shots/img-roster.png"); check("roster image", r in ("overlay","copied"), r)
+        r = await grab(pg, "#roster-copy", "/tmp/shots/img-roster.png"); check("roster image", r in ("overlay","copied"), r)
         await pg.click("#tab-expedition"); await pg.click("#exp-sub button[data-sub=rounds]"); await pg.wait_for_timeout(200)
         t = await pg.inner_text("#exp-week-head")
         check("standings not links", await pg.locator("#exp-week-head .chip .linkbtn").count() == 0)

@@ -48,7 +48,7 @@ async def main():
         await pg.select_option("#rep-heatseason", "all"); await pg.wait_for_timeout(300)
         check("All time works", await pg.locator("#rep-heat-table tbody tr").count() >= len(rows))
         # image + xlsx
-        await pg.click("#rep-body .imgbtn"); await pg.wait_for_timeout(500)
+        await pg.click("#rep-heat-copy"); await pg.wait_for_timeout(500)
         sp = await pg.evaluate("(()=>{const s=window.__lastImgSpec; return {t:s.title, cols:s.sections[0].table.columns.map(c=>c.label)}})()")
         check("Copy as image: title and week columns", sp["t"].startswith("DPS by week") and sp["cols"][:3] == ["Player", "Avg", "Trend"], str(sp))
         await pg.keyboard.press("Escape"); await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
@@ -75,7 +75,7 @@ async def main():
         hago = await ps.evaluate("""(()=>{const tr=[...document.querySelectorAll('#rep-heat-table tbody tr')].find(r=>r.cells[0].textContent==='Hago26'); return [tr.cells[1].title, tr.querySelector('.prevs').textContent]})()""")
         exp5 = await ps.evaluate("(()=>{const a=window.__weeks(); return null})()")
         check("Hago26: S5 = average of Nov 3 and Nov 10 counted rounds, hover shows the change", hago[1] in ("S5 308K", "S5 309K") and "Season 5:" in hago[0] and "now)" in hago[0], str(hago))
-        await ps.click("#rep-body .imgbtn"); await ps.wait_for_timeout(400)
+        await ps.click("#rep-heat-copy"); await ps.wait_for_timeout(400)
         cols6 = await ps.evaluate("window.__lastImgSpec.sections[0].table.columns.map(c=>c.label)")
         check("image gets an S5 avg column", cols6[:4] == ["Player", "Avg", "S5 avg", "Trend"], str(cols6))
         await ps.keyboard.press("Escape"); await ps.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")

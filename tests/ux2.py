@@ -73,7 +73,7 @@ async def main():
         await pg.fill("#players-search", ""); await pg.wait_for_timeout(200)
         # Copy as image = the table on screen (per Daby)
         await pg.evaluate("window.__expose = true")
-        await pg.click("#exp-players .imgbtn"); await pg.wait_for_timeout(600)
+        await pg.click("#players-copy"); await pg.wait_for_timeout(600)
         sp = await pg.evaluate("(()=>{const t=window.__lastImgSpec.sections[0].table; return {cols:t.columns.map(c=>c.label), n:t.rows.length, w:t.rows[0].length, spark:t.rows.some(r=>r.some(c=>c&&c.spark)), wide:window.__lastImgSpec.w}})()")
         vis = await pg.eval_on_selector_all("#players-table tbody tr", "t=>t.length")
         check("roster image has the table's columns in order", sp["cols"] == ["Player", "Power", "Character", "Gear", "Runes", "Mythic / Leg", "ATK bonus", "Lane HP", "Avg DPS", "Best DPS", "DPS history", "Notable changes"] and sp["w"] == 12, str(sp))
