@@ -28,7 +28,7 @@ async def main():
             check(f"{name}: R3 shows Won 3-0", hdr.startswith("Won 3-0"), hdr)
             ls = await pg.evaluate("(() => { const now = Date.now(); return [now, 0]; })()")
             ours = await pg.locator(".lanecard.ours .prow").all_inner_texts()
-            check(f"{name}: played round shows real stats", sum("/s" in x and "· 9s ·" in x or "· 11s ·" in x for x in ours) == len(ours) == 24, str(ours[:3]))
+            check(f"{name}: played round shows real stats", sum(x.endswith("K DPS") and ("· 9s ·" in x or "· 11s ·" in x) for x in ours) == len(ours) == 24, str(ours[:3]))
             check(f"{name}: Terminus323 in middle", any("Terminus323" in x for x in ours) and not any("DrFuko" in x for x in ours))
             col = pg.locator(".lanecol").first
             boxes = [await c.bounding_box() for c in await col.locator(".lanecard").all()]
