@@ -439,11 +439,6 @@ tr.tampered td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
 .ladchip.q, .ladchip.est { border-style: dashed; } .ladchip.q { color: var(--muted); }
 .ladedit summary { display: inline-block; cursor: pointer; list-style: none; }
 .ladlab.tierlab.nexttier { transform: translateY(-115%); }
-.pickmenu { display: block; }
-.pickbtn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.pickbtn .pickval { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pickbtn .pickcaret { color: var(--muted); }
-.picklist { left: 0; right: 0; min-width: 100%; }
 .ladedit summary::-webkit-details-marker { display: none; }
 @media (max-width: 560px) { .ladinner { min-width: 744px; } .ladchip .lw, .ladchip .lt { font-size: .82rem; } .ladlab { font-size: .82rem; } }
 /* one button size everywhere (STYLE-GUIDE.md §8); a bit smaller only on phones, where rows need the room */
@@ -3490,7 +3485,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const sns = seasonIds();
     if (!sns.length) { box.append(titleRow("h2", "Season recap"), el("p", { class: "small muted", text: "No weeks on record yet. The season recap fills in as rounds are played." })); return; }
     const sn = repSeason2 && sns.includes(repSeason2) ? repSeason2 : sns[0], S = buildSeason(sn), L = S.ladder, doc = seasonDoc(sn);
-    const pick = pickMenu(sns.map(n => ({ value: n, label: `Season ${n} · ${seasonRange(n)}` })), sn, (v) => { repSeason2 = v; seasonEdit = false; renderReports(); }, "rep-season2");
+    const pick = el("select", { id: "rep-season2" }, ...sns.map(n => el("option", { value: String(n), text: `Season ${n} · ${seasonRange(n)}` })));
+    pick.value = String(sn); pick.addEventListener("change", () => { repSeason2 = +pick.value; seasonEdit = false; renderReports(); });
     const title = S.final ? "Season recap" : "Season so far", sub = `Season ${sn} · ${seasonRange(sn)} · ${weekSpan(S.weeks)}`;
     const tk = doc && doc.takeaways ? doc.takeaways : seasonTakeaways(S).map(t => "- " + t).join("\n");
     const spec = () => seasonSpec(S, tk);
@@ -3506,7 +3502,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const empty = (t) => el("p", { class: "small muted", text: t });
     const kpi = (k, v, s2) => el("div", { class: "kpi" }, el("span", { class: "small muted", text: k }), el("b", { text: v }), el("span", { class: "small muted", text: s2 || "" }));
     box.append(titleRow("h2", title, copy, sub, { id: "season-head" }),
-      el("div", { class: "field noprint", style: "max-width:420px" }, el("label", { id: "rep-season2-lab", text: "Season" }), pick),
+      el("div", { class: "field noprint", style: "max-width:420px" }, el("label", { for: "rep-season2", text: "Season" }), pick),
       el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, xlsx, printBtn),
       h3("season-ladder-h", "Season ladder"), ladderEl(L, { scrollEnd: true }), isEditor ? ladderEditor(L) : null,
       h3("season-glance-h", "Season at a glance"),
@@ -8990,29 +8986,6 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     });
     wrap.append(b);
     return wrap;
-  }
-  // A picker drawn by the page, not the phone (Daby 12/22: iPhone's own list for a <select> is narrow and wraps longer
-  // labels, and a page can't widen it). Same look as the Copy menu; arrow keys, Enter and Escape work.
-  function pickMenu(options, value, onPick, id) {
-    const wrap = el("span", { class: "copymenu pickmenu" });
-    const cur = options.find(o => o.value === value) || options[0];
-    const b = el("button", { type: "button", class: "pickbtn", id, "aria-haspopup": "listbox", "aria-expanded": "false", "aria-labelledby": id + "-lab " + id },
-      el("span", { class: "pickval", text: cur ? cur.label : "" }), el("span", { class: "pickcaret", "aria-hidden": "true", text: "▾" }));
-    let menu = null;
-    const close = (refocus) => { if (!menu) return; menu.remove(); menu = null; b.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); document.removeEventListener("keydown", keys); if (refocus) b.focus(); };
-    const outside = (e) => { if (menu && !wrap.contains(e.target)) close(false); };
-    const keys = (e) => { if (!menu) return; const its = [...menu.querySelectorAll("[role=option]")], i = its.indexOf(document.activeElement);
-      if (e.key === "Escape") { e.preventDefault(); close(true); } else if (e.key === "ArrowDown") { e.preventDefault(); its[(i + 1) % its.length].focus(); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); its[(i - 1 + its.length) % its.length].focus(); } else if (e.key === "Tab") close(false); };
-    b.addEventListener("click", (e) => {
-      e.stopPropagation(); if (menu) return close(true);
-      menu = el("div", { class: "copylist picklist", role: "listbox", "aria-labelledby": id + "-lab" }, ...options.map(o => { const it = el("button", { type: "button", class: "copyitem", role: "option", "aria-selected": String(o.value === value), text: (o.value === value ? "✓ " : "") + o.label });
-        it.addEventListener("click", (ev) => { ev.stopPropagation(); close(true); if (o.value !== value) onPick(o.value); }); return it; }));
-      wrap.append(menu); b.setAttribute("aria-expanded", "true");
-      document.addEventListener("click", outside, true); document.addEventListener("keydown", keys);
-      (menu.querySelector("[aria-selected=true]") || menu.querySelector("[role=option]")).focus();
-    });
-    wrap.append(b); return wrap;
   }
   // A title row (STYLE-GUIDE.md §4, §9): the title cut off with "…" when it's too long, the copy button at the right end, an optional gray line under it.
   function titleRow(tag, title, copy, sub, attrs) {

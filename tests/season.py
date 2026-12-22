@@ -54,9 +54,7 @@ async def main():
         check("the chart has a dot per known total plus the start", await pg.locator("#season-ladder .laddot").count() == 8)
         tl = await pg.eval_on_selector_all("#season-ladder .tierlab", "l=>l.map(x=>x.textContent)")
         check("dotted lines: the current tier's floor and the next tier up", tl == ["900 Thunderbound", "1200 Dragonbound"], str(tl))
-        await pg.click("#rep-season2"); opts = await pg.eval_on_selector_all(".picklist [role=option]", "l=>l.map(x=>[x.textContent, x.getAttribute('aria-selected'), getComputedStyle(x).whiteSpace])")
-        check("season picker: our own list, the current season ticked, one line each", opts and opts[0][0] == "✓ Season 5 · Oct 6–Dec 28" and opts[0][1] == "true" and opts[0][2] == "nowrap", str(opts))
-        await pg.keyboard.press("Escape"); check("Escape closes the picker", await pg.locator(".picklist").count() == 0)
+        check("season picker: the phone's own list, with dates", await pg.eval_on_selector("#rep-season2", "e=>e.tagName+' '+e.options[0].text") == "SELECT Season 5 · Oct 6–Dec 28")
         # points that can't add up
         pg, e5 = await page(b, L(start=1000, places={"1": 1, "2": 1, "3": 1, "4": 1}, totals={"7": 1000})); errs += e5
         l = await pg.evaluate("window.__seasonLadder(5)")
