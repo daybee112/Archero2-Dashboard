@@ -3478,7 +3478,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const sns = seasonIds();
     if (!sns.length) { box.append(titleRow("h2", "Season recap"), el("p", { class: "small muted", text: "No weeks on record yet. The season recap fills in as rounds are played." })); return; }
     const sn = repSeason2 && sns.includes(repSeason2) ? repSeason2 : sns[0], S = buildSeason(sn), L = S.ladder, doc = seasonDoc(sn);
-    const pick = el("select", { id: "rep-season2" }, ...sns.map(n => el("option", { value: String(n), text: `Season ${n} · ${seasonRange(n)}` })));
+    const pick = el("select", { id: "rep-season2" }, ...sns.map(n => el("option", { value: String(n), text: `Season ${n}` })));   // short: iPhone's picker can't be widened (Daby 12/22); the dates are under the title
     pick.value = String(sn); pick.addEventListener("change", () => { repSeason2 = +pick.value; seasonEdit = false; renderReports(); });
     const title = S.final ? "Season recap" : "Season so far", sub = `Season ${sn} · ${seasonRange(sn)} · ${weekSpan(S.weeks)}`;
     const tk = doc && doc.takeaways ? doc.takeaways : seasonTakeaways(S).map(t => "- " + t).join("\n");
@@ -3510,7 +3510,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         S.mvps.length > 3 ? rows("season-mvps-more", S.mvps.slice(3).map((p, i) => row(`${i + 4}. ${p.ign}`, `${p.pts} pts${p.weeks ? ` · MVP ×${p.weeks}` : ""}`))) : null) : empty("No weekly MVPs yet (they need round stats)."),
       el("div", { class: "recapgrid" },
         el("div", {}, h3("season-top-h", "Top 10 damage dealers", `avg DPS, ${thrTxt}`), S.top.length ? rows("season-top", S.top.map((p, i) => row(`${i + 1}. ${p.ign}`, `${fmtK(p.avg)} · ${p.n} rounds`))) : empty(`No one has ${thrTxt} with stats yet.`)),
-        el("div", {}, h3("season-up-h", "Most improved DPS", `first half vs second half, ${thrTxt}`), S.improved.length ? rows("season-up", S.improved.map(p => row(p.ign, `▲ ${Math.round(p.gain * 100)}% · ${fmtK(p.early)} → ${fmtK(p.late)}`, "good"))) : empty("Shows up once there are rounds in both halves of the season."))),
+        el("div", {}, h3("season-up-h", "Most improved DPS", `first half vs second half, ${thrTxt}`), S.improved.length ? rows("season-up", S.improved.map(p => row(p.ign, `▲ ${Math.round(p.gain * 100)}% · ${fmtK(p.early)} → ${fmtK(p.late)}`))) : empty("Shows up once there are rounds in both halves of the season."))),
       el("div", { class: "recapgrid" },
         el("div", {}, h3("season-tanks-h", "Top 10 tanks", `time alive vs lane-mates, ${thrTxt}`), S.tanks.length ? rows("season-tanks", S.tanks.map((p, i) => row(`${i + 1}. ${p.ign}`, `alive ${Math.round(p.longer * 100)}% longer · ${p.nb} battles`))) : empty(`No one has ${thrTxt} of tank data yet.`)),
         el("div", {}, h3("season-heal-h", "Top healers", `healing vs lane-mates, ${thrTxt}`), S.healers.length ? rows("season-heal", S.healers.map((p, i) => row(`${i + 1}. ${p.ign}`, `${p.rel.toFixed(1)}x lane-mates · ${fmtK(p.hps)} healing/s`))) : empty("No healing stats yet."))),
@@ -3557,7 +3557,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         { grid: [tbl("Season MVPs", [{ label: "#", w: 0.35 }, { label: "Player", w: 1.9 }, { label: "Points", align: "right" }], S.mvps.slice(0, 5).map((p, i) => [String(i + 1), p.ign, String(p.pts)])),
           tbl("Best rounds", [{ label: "Player", w: 1.5 }, { label: "Where", w: 1.2 }, { label: "DPS", align: "right" }], S.best.slice(0, 5).map(b => [b.ign, `W${b.k} R${b.round} ${LANE_SHORT[b.lane]}`, fmtK(b.dps)]))] },
         { grid: [tbl(`Top 10 damage dealers (${S.thr}+ rounds)`, [{ label: "#", w: 0.35 }, { label: "Player", w: 1.9 }, { label: "Avg DPS", align: "right" }], S.top.map((p, i) => [String(i + 1), p.ign, fmtK(p.avg)])),
-          tbl("Most improved DPS", [{ label: "Player", w: 1.9 }, { label: "1st → 2nd half", align: "right", w: 1.3 }], S.improved.map(p => [p.ign, { text: `${fmtK(p.early)} → ${fmtK(p.late)}`, color: "good" }]))] },
+          tbl("Most improved DPS", [{ label: "Player", w: 1.9 }, { label: "1st → 2nd half", align: "right", w: 1.3 }], S.improved.map(p => [p.ign, `${fmtK(p.early)} → ${fmtK(p.late)}`]))] },
         { grid: [tbl("Top 10 tanks", [{ label: "#", w: 0.35 }, { label: "Player", w: 1.9 }, { label: "vs lane-mates", align: "right" }], S.tanks.map((p, i) => [String(i + 1), p.ign, `${Math.round(p.longer * 100)}% longer`])),
           tbl("Top healers", [{ label: "Player", w: 1.9 }, { label: "vs lane-mates", align: "right" }], S.healers.map(p => [p.ign, `${p.rel.toFixed(1)}x`]))] },
         { grid: [tbl("Record vs each opponent", [{ label: "Guild", w: 1.8 }, { label: "Record", align: "right" }, { label: "Lanes", align: "right" }], S.opponents.map(o => [o.guild, { text: `${o.w}–${o.l}${o.d ? "–" + o.d : ""}`, color: o.w > o.l ? "good" : o.l > o.w ? "bad" : null }, `${o.lw}/${o.ln}`])),
