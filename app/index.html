@@ -406,15 +406,15 @@ tr.tampered td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
 .md-dot { color: var(--muted); min-width: 12px; flex: none; }
 .md i { color: var(--muted); }
 .note { border-left: 3px solid var(--line); padding-left: 10px; }
-/* title rows (STYLE.md §4, §9): title cut off with "…", the copy button at the right end */
+/* title rows (STYLE-GUIDE.md §4, §9): title cut off with "…", the copy button at the right end */
 .titlewrap { display: grid; gap: 2px; min-width: 0; }
 .titlerow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .titlerow > .ttl, h2.ttl, h3.ttl { flex: 1 1 auto; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .titlerow > :not(.ttl) { flex: 0 0 auto; }
 .dlseg { white-space: nowrap; }
-/* one button size everywhere (STYLE.md §8); a bit smaller only on phones, where rows need the room */
+/* one button size everywhere (STYLE-GUIDE.md §8); a bit smaller only on phones, where rows need the room */
 @media (max-width: 560px) { .btn { padding: 6px 10px; font-size: .9rem; } }
-/* titles in a row with buttons get cut off with "…" rather than pushing the buttons around (STYLE.md §4) */
+/* titles in a row with buttons get cut off with "…" rather than pushing the buttons around (STYLE-GUIDE.md §4) */
 .row > h2, .row > h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .copymenu { position: relative; display: inline-block; }
 .copylist { position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; min-width: 200px; background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.45), 0 0 0 4px rgba(0,0,0,.12); padding: 4px; display: flex; flex-direction: column; }
@@ -470,7 +470,7 @@ thead { position: relative; z-index: 2; }
 th { position: relative; z-index: 2; }
 thead.floating th { background: var(--surface); box-shadow: inset 0 -1px 0 var(--line), 0 4px 8px -6px rgba(0,0,0,.35); }
 th { white-space: nowrap; }   /* column headings stay on one line */
-td.num { white-space: nowrap; }   /* numbers never break (STYLE.md §4) */
+td.num { white-space: nowrap; }   /* numbers never break (STYLE-GUIDE.md §4) */
 .lanehist td .hp { white-space: nowrap; line-height: 1.5; }
 .roundcards { display: flex; gap: 8px; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
 .roundcards button.roundcard { flex: 0 0 220px; width: 220px; border-radius: 10px; padding: 7px 10px; text-align: left; display: grid; grid-template-rows: auto 1fr auto; gap: 3px; font-weight: 400; background: var(--surface); }   /* same size whatever the round's state */
@@ -1110,7 +1110,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     for (const [k, v] of Object.entries(props)) {
       if (v == null) continue;
       if (k === "class") n.className = v;
-      else if (k === "text") { if (typeof v === "string" && v.includes(" · ") && !/^(OPTION|BUTTON|TEXTAREA|TITLE|H1|H2|H3|PRE|CODE)$/.test(n.tagName)) n.append(...dlParts(v)); else n.textContent = v; }   // STYLE.md §4: break only at " · "
+      else if (k === "text") { if (typeof v === "string" && v.includes(" · ") && !/^(OPTION|BUTTON|TEXTAREA|TITLE|H1|H2|H3|PRE|CODE)$/.test(n.tagName)) n.append(...dlParts(v)); else n.textContent = v; }   // STYLE-GUIDE.md §4: break only at " · "
       else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
       else n.setAttribute(k, v);
     }
@@ -2496,7 +2496,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   const seasonLabel = (id) => { const s = seasonOf(id); return `Season ${s.season} · Week ${s.week}`; };
   // week pickers (Daby 12/21, option C, week number first): the same in Reports and Expedition, grouped by season, "Week 11 · Dec 15–21"
-  // A single day, the same for players everywhere (STYLE.md §6): "Sun, Nov 22"; the year only when it isn't this year
+  // A single day, the same for players everywhere (STYLE-GUIDE.md §6): "Sun, Nov 22"; the year only when it isn't this year
   function dayLabel(iso) {
     if (!iso) return "";
     const d = new Date(String(iso).slice(0, 10) + "T12:00:00Z"); if (isNaN(d)) return String(iso);
@@ -2504,7 +2504,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (d.getUTCFullYear() !== new Date().getFullYear()) o.year = "numeric";
     return d.toLocaleDateString("en-US", o);
   }
-  // A moment (STYLE.md §6): "Sun, Dec 21, 7:40 PM CST" in the viewer's own time; the year only when it isn't this year
+  // A moment (STYLE-GUIDE.md §6): "Sun, Dec 21, 7:40 PM CST" in the viewer's own time; the year only when it isn't this year
   function whenLabel(t) {
     const d = new Date(t); if (isNaN(d)) return "";
     const o = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" };
@@ -3735,7 +3735,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const q = qs.length && qs.every(x => x === "Chaotic") ? "all Chaotic" : qs.some(x => /Mythic/.test(x)) ? "some Mythic" : qs.filter(Boolean).length ? "mixed" : "";
     return [ws, q].filter(Boolean).join(" · ");
   }
-  const shortDate = (s) => s ? dateLabel(String(s).slice(0, 10) + "T12:00:00") : "";   // "Nov 22" (STYLE.md §6), not "11-22"
+  const shortDate = (s) => s ? dateLabel(String(s).slice(0, 10) + "T12:00:00") : "";   // "Nov 22" (STYLE-GUIDE.md §6), not "11-22"
   // DPS Avg (K/s): last 6 counted matches from the Expedition data; falls back to the seeded tracker value
   // only from saved round results, same as the Expedition roster (the old hand-compiled November number is no longer used)
   const rosterDps = (m) => { const a = dpsAvg5(m.ign); return a ? Math.round(a.avg / 1000) : null; };
@@ -6310,7 +6310,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return out;
   }
   const parseNum = (v) => { const m = String(v ?? "").replace(/[,\s]/g, "").match(/^(\d+(?:\.\d+)?)([kmb])?$/i); return m ? Math.round(parseFloat(m[1]) * ({ k: 1e3, m: 1e6, b: 1e9 }[(m[2] || "").toLowerCase()] || 1)) : null; };
-  const fmtRate = (n) => n == null ? "—" : `${fmtK(n)} DPS`;   // STYLE.md §5: in sentences "69K DPS"; tables and labeled stats show fmtK alone
+  const fmtRate = (n) => n == null ? "—" : `${fmtK(n)} DPS`;   // STYLE-GUIDE.md §5: in sentences "69K DPS"; tables and labeled stats show fmtK alone
   const fmtK = (n) => n == null ? "—" : n >= 999500 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n));
   const median = (a) => { const s = a.filter(x => x != null).sort((x, y) => x - y); if (!s.length) return null; const k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
 
@@ -8495,7 +8495,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (cur) out.push(cur);
     return out;
   }
-  // Copy buttons (Daby 12/21, docs/STYLE.md §9): one per report, round or card, at the right end of its title row.
+  // Copy buttons (Daby 12/21, docs/STYLE-GUIDE.md §9): one per report, round or card, at the right end of its title row.
   // items: { label, text: fn } (Discord text, split into parts past 2,000 characters) or { label, image: specFn }; falsy items are skipped.
   // One item that copies in one go → a plain button named for it; anything more → "Copy ▾" with a menu.
   function copyMenu(items, id) {
@@ -8545,12 +8545,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     wrap.append(b);
     return wrap;
   }
-  // A title row (STYLE.md §4, §9): the title cut off with "…" when it's too long, the copy button at the right end, an optional gray line under it.
+  // A title row (STYLE-GUIDE.md §4, §9): the title cut off with "…" when it's too long, the copy button at the right end, an optional gray line under it.
   function titleRow(tag, title, copy, sub, attrs) {
     const t = typeof title === "string" ? el(tag, { class: "ttl", text: title, title }) : (title.classList.add("ttl"), title);
     return el("div", { class: "titlewrap", ...(attrs || {}) }, el("div", { class: "titlerow" }, t, copy || null), sub ? el("div", { class: "small muted dl" }, ...dlParts(sub)) : null);
   }
-  // Delimited text only breaks at a delimiter (STYLE.md §4): each piece between " · " stays whole.
+  // Delimited text only breaks at a delimiter (STYLE-GUIDE.md §4): each piece between " · " stays whole.
   function dlParts(text) {
     const segs = String(text).split(" · ");
     // a piece longer than ~40 characters (a sentence) may still wrap inside itself, or it would run off a phone screen
