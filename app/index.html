@@ -1043,7 +1043,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
               <tr><td><b>Lane</b></td><td>One of the three Expedition routes: Left, Middle, Right. Up to 8 deployed players each. Win 2 of 3 to win the round.</td></tr>
               <tr><td><b>Deployed players</b></td><td>The 24 players placed in lanes for a round.</td></tr>
               <tr><td><b>Subs</b></td><td>Members not deployed that round. It's about matching gear to the mode, not a judgment on anyone.</td></tr>
-              <tr><td><b>Anchor</b></td><td>The player in a lane with the most artifact stars. Their artifacts set the lane's HP bonus for everyone in it.</td></tr>
+              <tr><td><b>Anchor</b></td><td>The player in a lane with the most Mythic artifact stars (the game calls it Artifact Power). Their Mythic and Legendary stars set the lane's HP bonus for everyone in it.</td></tr>
               <tr><td><b>Lane HP</b></td><td>The anchor's HP bonus: 18% per Mythic artifact star plus 1.8% per Legendary star.</td></tr>
               <tr><td><b>ATK bonus</b></td><td>Your personal artifact attack bonus: 0.25% per Mythic star plus 0.025% per Legendary star.</td></tr>
               <tr><td><b>DPS</b></td><td>Damage per second in Expedition: your damage divided by the seconds you survived.</td></tr>
@@ -3802,7 +3802,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   function closeGearPop() { const p = $("gear-pop"); if (p) p.remove(); }
   document.addEventListener("click", closeGearPop);
   // Top 5 anchors: highest Lane HP (if anchor) among active members.
-  const topAnchors = (all) => all.filter(m => (m.status || "active") === "active" && calcHp(m) != null).sort((a, z) => calcHp(z) - calcHp(a)).slice(0, 5).map(m => m.id);
+  // game rule (Daby 12/21): a lane's anchor is the player with the most Mythic artifact stars (Legendary breaks a tie); their
+  // Mythic and Legendary stars then set the lane HP bonus. So the top 5 are ranked by Mythic stars, not by lane HP.
+  const topAnchors = (all) => all.filter(m => (m.status || "active") === "active" && calcHp(m) != null).sort((a, z) => (z.artifacts.mythic - a.artifacts.mythic) || (z.artifacts.leg - a.artifacts.leg)).slice(0, 5).map(m => m.id);
   // Keep every table's column headings just under the pinned top bar (and the pinned round buttons) while the page scrolls.
   // Tables sit in side-scrolling wrappers, which break CSS sticky, so the heading row is shifted with a transform instead.
   let headsQueued = false;
@@ -3931,7 +3933,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
 
   // Roster columns, in Daby's order (Dec 17). Each column builds its own table cell and its own cell in the
   // "Copy as image" picture, so the picture always matches the table on screen.
-  const nameCell = (m, anchors, extra) => el("td", {}, anchors.includes(m.id) ? el("span", { title: `Top 5 anchor (#${anchors.indexOf(m.id) + 1} by Lane HP)`, "aria-label": "Top 5 anchor", text: "⚓ " }) : null, el("b", { text: m.ign }), extra || null);
+  const nameCell = (m, anchors, extra) => el("td", {}, anchors.includes(m.id) ? el("span", { title: `Top 5 anchor (#${anchors.indexOf(m.id) + 1} by Mythic artifact stars)`, "aria-label": "Top 5 anchor", text: "⚓ " }) : null, el("b", { text: m.ign }), extra || null);
   const imgName = (m, anchors) => ({ text: (anchors.includes(m.id) ? "⚓ " : "") + m.ign, bold: true });
   const powerTxt = (m) => m.power?.m != null ? `${m.power.m.toFixed(2)}M` : "—";
   const charTxt = (m) => m.preset?.chars?.[0]?.name ? m.preset.chars[0].name + ((m.preset.chars || []).slice(1).filter(Boolean).length ? " · " + m.preset.chars.slice(1).filter(Boolean).map(c => c.name).join(", ") : "") : "—";
