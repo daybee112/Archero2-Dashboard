@@ -3331,8 +3331,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     }
     const healers = Object.entries(H).map(([ign, a]) => ({ ign, rel: meanOf(a.map(x => x.rel)), hps: meanOf(a.map(x => x.hps)), n: a.length }))
       .filter(p => p.n >= thr && p.hps > 0 && Math.round(p.rel * 10) > 10).sort((a, z) => z.rel - a.rel).slice(0, 5);
-    const best = per.flatMap(p => p.rows.filter(x => x.counts).map(x => ({ ign: p.ign, dps: x.dps, k: seasonOf(x.week).week, round: x.round, lane: x.lane, opponent: x.opponent })))
-      .sort((a, z) => z.dps - a.dps).slice(0, 10);
+    const allRounds = per.flatMap(p => p.rows.filter(x => x.counts).map(x => ({ ign: p.ign, dps: x.dps, k: seasonOf(x.week).week, round: x.round, lane: x.lane, opponent: x.opponent })))
+      .sort((a, z) => z.dps - a.dps);
+    const bestAll = allRounds.slice(0, 10);   // the season's 10 biggest rounds (the .xlsx)
+    // each player's single best round, top 10 (Daby 12/22: one carry would fill the whole list otherwise)
+    const seenB = new Set(), best = allRounds.filter(x => !seenB.has(x.ign) && seenB.add(x.ign)).slice(0, 10);
     // season MVPs: every week's MVP points added up; "MVP ×n" = weeks in that week's top 3
     const M = {};
     for (const x of W) { const wm = weekMvps(x.w, x.R); if (!wm) continue;
@@ -3355,7 +3358,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const lastWeek = weeks.find(w => seasonOf(w.id).week === SEASON_WEEKS);
     return { sn, thr, weeks: W.map(x => x.k), rounds: rounds.length, wins, losses, draws, lanesWon, placements, bestWeek: bestWeek ? { k: bestWeek.k, wins: bestWeek.R.wins, losses: bestWeek.R.losses, lanesWon: bestWeek.R.lanesWon, played: bestWeek.R.played, place: bestWeek.R.place } : null,
       avgDps: meanOf(dpsW.map(x => x.R.avgDps)), dpsChange: e.length && l2.length ? meanOf(l2.map(x => x.R.avgDps)) / meanOf(e.map(x => x.R.avgDps)) - 1 : null,
-      final: !!(lastWeek && weekIsFinal(lastWeek) && hasResults(lastWeek)), top, improved, tanks, healers, best, mvps, opponents, ladder: seasonLadder(sn) };
+      final: !!(lastWeek && weekIsFinal(lastWeek) && hasResults(lastWeek)), top, improved, tanks, healers, best, bestAll, mvps, opponents, ladder: seasonLadder(sn) };
   }
   const ordN = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
   const weekSpan = (ks) => !ks.length ? "no weeks on record" : ks.length === 1 ? `Week ${ks[0]} on record` : `Weeks ${ks[0]}–${ks[ks.length - 1]} on record`;
@@ -3478,7 +3481,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const sns = seasonIds();
     if (!sns.length) { box.append(titleRow("h2", "Season recap"), el("p", { class: "small muted", text: "No weeks on record yet. The season recap fills in as rounds are played." })); return; }
     const sn = repSeason2 && sns.includes(repSeason2) ? repSeason2 : sns[0], S = buildSeason(sn), L = S.ladder, doc = seasonDoc(sn);
-    const pick = el("select", { id: "rep-season2" }, ...sns.map(n => el("option", { value: String(n), text: `Season ${n}` })));   // short: iPhone's picker can't be widened (Daby 12/22); the dates are under the title
+    const pick = el("select", { id: "rep-season2" }, ...sns.map(n => el("option", { value: String(n), text: `Season ${n} · ${seasonRange(n)}` })));
     pick.value = String(sn); pick.addEventListener("change", () => { repSeason2 = +pick.value; seasonEdit = false; renderReports(); });
     const title = S.final ? "Season recap" : "Season so far", sub = `Season ${sn} · ${seasonRange(sn)} · ${weekSpan(S.weeks)}`;
     const tk = doc && doc.takeaways ? doc.takeaways : seasonTakeaways(S).map(t => "- " + t).join("\n");
@@ -3515,7 +3518,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         el("div", {}, h3("season-tanks-h", "Top 10 tanks", `time alive vs lane-mates, ${thrTxt}`), S.tanks.length ? rows("season-tanks", S.tanks.map((p, i) => row(`${i + 1}. ${p.ign}`, `alive ${Math.round(p.longer * 100)}% longer · ${p.nb} battles`))) : empty(`No one has ${thrTxt} of tank data yet.`)),
         el("div", {}, h3("season-heal-h", "Top healers", `healing vs lane-mates, ${thrTxt}`), S.healers.length ? rows("season-heal", S.healers.map((p, i) => row(`${i + 1}. ${p.ign}`, `${p.rel.toFixed(1)}x lane-mates · ${fmtK(p.hps)} healing/s`))) : empty("No healing stats yet."))),
       el("div", { class: "recapgrid" },
-        el("div", {}, h3("season-best-h", "Best rounds of the season"), S.best.length ? rows("season-best", S.best.map((b, i) => row(`${i + 1}. ${b.ign} · W${b.k} R${b.round} · ${LANE_LABEL[b.lane]}`, `${fmtK(b.dps)} DPS`))) : empty("No rounds with stats yet.")),
+        el("div", {}, h3("season-best-h", "Best rounds of the season", "each player's best"), S.best.length ? rows("season-best", S.best.map((b, i) => row(`${i + 1}. ${b.ign} · W${b.k} R${b.round} · ${LANE_LABEL[b.lane]}`, `${fmtK(b.dps)} DPS`))) : empty("No rounds with stats yet.")),
         el("div", {}, h3("season-opp-h", "Record vs each opponent"), S.opponents.length ? rows("season-opp", S.opponents.map(o => row(`${o.guild} · ${o.n} round${o.n === 1 ? "" : "s"}`, `${o.w}–${o.l}${o.d ? "–" + o.d : ""} · ${o.lw} of ${o.ln} lanes`, o.w > o.l ? "good" : o.l > o.w ? "err" : ""))) : empty("No rounds played yet."))));
     // takeaways (officers edit them, like the weekly recap's)
     if (seasonEdit && isEditor) {
@@ -3555,7 +3558,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         tbl("Season at a glance", [{ label: "Record" }, { label: "Placements", w: 1.4 }, { label: "Guild Avg DPS" }, { label: "Best week" }],
           [[`${S.wins}–${S.losses}${S.draws ? "–" + S.draws : ""}`, S.placements.map((n, i) => n ? `${ordN(i + 1)} ×${n}` : "").filter(Boolean).join(", ") || "—", S.avgDps != null ? fmtK(S.avgDps) : "—", S.bestWeek ? `Week ${S.bestWeek.k}` : "—"]]),
         { grid: [tbl("Season MVPs", [{ label: "#", w: 0.35 }, { label: "Player", w: 1.9 }, { label: "Points", align: "right" }], S.mvps.slice(0, 5).map((p, i) => [String(i + 1), p.ign, String(p.pts)])),
-          tbl("Best rounds", [{ label: "Player", w: 1.5 }, { label: "Where", w: 1.2 }, { label: "DPS", align: "right" }], S.best.slice(0, 5).map(b => [b.ign, `W${b.k} R${b.round} ${LANE_SHORT[b.lane]}`, fmtK(b.dps)]))] },
+          tbl("Each player's best round", [{ label: "Player", w: 1.5 }, { label: "Where", w: 1.2 }, { label: "DPS", align: "right" }], S.best.slice(0, 5).map(b => [b.ign, `W${b.k} R${b.round} ${LANE_SHORT[b.lane]}`, fmtK(b.dps)]))] },
         { grid: [tbl(`Top 10 damage dealers (${S.thr}+ rounds)`, [{ label: "#", w: 0.35 }, { label: "Player", w: 1.9 }, { label: "Avg DPS", align: "right" }], S.top.map((p, i) => [String(i + 1), p.ign, fmtK(p.avg)])),
           tbl("Most improved DPS", [{ label: "Player", w: 1.9 }, { label: "1st → 2nd half", align: "right", w: 1.3 }], S.improved.map(p => [p.ign, `${fmtK(p.early)} → ${fmtK(p.late)}`]))] },
         { grid: [tbl("Top 10 tanks", [{ label: "#", w: 0.35 }, { label: "Player", w: 1.9 }, { label: "vs lane-mates", align: "right" }], S.tanks.map((p, i) => [String(i + 1), p.ign, `${Math.round(p.longer * 100)}% longer`])),
@@ -3574,7 +3577,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       { name: "Most improved DPS", rows: [["Player", "First half avg DPS", "Second half avg DPS", "Change %"], ...S.improved.map(p => [p.ign, Math.round(p.early), Math.round(p.late), Math.round(p.gain * 100)])] },
       { name: "Top tanks", rows: [["Rank", "Player", "Time alive vs lane-mates %", "Battles"], ...S.tanks.map((p, i) => [i + 1, p.ign, Math.round(p.longer * 100), p.nb])] },
       { name: "Top healers", rows: [["Player", "Healing vs lane-mates (x)", "Healing per second", "Battles"], ...S.healers.map(p => [p.ign, +p.rel.toFixed(2), Math.round(p.hps), p.n])] },
-      { name: "Best rounds", rows: [["Player", "Week", "Round", "Lane", "Opponent", "DPS"], ...S.best.map(b => [b.ign, b.k, b.round, LANE_LABEL[b.lane], b.opponent, Math.round(b.dps)])] },
+      { name: "Best rounds", rows: [["Player", "Week", "Round", "Lane", "Opponent", "DPS"], ...S.bestAll.map(b => [b.ign, b.k, b.round, LANE_LABEL[b.lane], b.opponent, Math.round(b.dps)])] },
+      { name: "Each player's best", rows: [["Player", "Week", "Round", "Lane", "Opponent", "DPS"], ...S.best.map(b => [b.ign, b.k, b.round, LANE_LABEL[b.lane], b.opponent, Math.round(b.dps)])] },
       { name: "Opponents", rows: [["Guild", "Rounds", "Won", "Lost", "Draw", "Lanes won", "Lanes played"], ...S.opponents.map(o => [o.guild, o.n, o.w, o.l, o.d, o.lw, o.ln])] },
       { name: "Takeaways", rows: [["Takeaway"], ...tk.split("\n").map(t => [t.replace(/^\s*[-•]\s*/, "").trim()]).filter(r => r[0])] }];
   }
