@@ -406,7 +406,14 @@ tr.tampered td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
 .md-dot { color: var(--muted); min-width: 12px; flex: none; }
 .md i { color: var(--muted); }
 .note { border-left: 3px solid var(--line); padding-left: 10px; }
-.imgbtn, .discordbtn { padding: 6px 10px; font-size: .85rem; }
+.imgbtn { padding: 6px 10px; font-size: .85rem; }
+/* title rows (STYLE.md §4, §9): title cut off with "…", the copy button at the right end */
+.titlewrap { display: grid; gap: 2px; min-width: 0; }
+.titlerow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.titlerow > .ttl, h2.ttl, h3.ttl { flex: 1 1 auto; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.titlerow > :not(.ttl) { flex: 0 0 auto; }
+.dlseg { white-space: nowrap; }
+@media (max-width: 560px) { .copybtn { padding: 6px 10px; font-size: .85rem; } }
 .copymenu { position: relative; display: inline-block; }
 .copylist { position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; min-width: 200px; background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.45), 0 0 0 4px rgba(0,0,0,.12); padding: 4px; display: flex; flex-direction: column; }
 .copyitem { background: none; border: 0; color: var(--ink); text-align: left; padding: 10px 12px; border-radius: 8px; font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap; }
@@ -789,13 +796,14 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
 
   <section id="view-roster" class="stack" hidden>
     <div class="panel stack">
-      <div class="row" style="justify-content:space-between">
-        <h2>Roster</h2>
+      <div class="titlerow">
+        <h2 class="ttl">Roster</h2>
         <div class="row" id="roster-officer" hidden>
           <button type="button" class="btn ghost" id="btn-add-member">Add member</button>
           <button type="button" class="btn ghost" id="btn-vid">Import profile video</button>
           <button type="button" class="btn" id="btn-import">Import preset screenshot</button>
         </div>
+        <span id="roster-img" class="noprint"></span>
       </div>
       <div class="controls">
         <div class="field" style="flex:1;min-width:180px"><label for="roster-search">Search</label><input type="text" id="roster-search" placeholder="Name, character, gear…"></div>
@@ -805,7 +813,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       </div>
       <p class="small" style="margin:0" id="roster-summary"></p>
       <div id="roster-key"></div>
-      <div class="row" style="justify-content:space-between"><p class="small muted" style="margin:0" id="roster-sort"></p><span id="roster-img"></span></div>
+      <p class="small muted" style="margin:0" id="roster-sort"></p>
       <div id="add-member-box" class="hintbox" hidden>
         <div class="controls">
           <div class="field" style="flex:1;min-width:180px"><label for="new-ign">New member's in-game name</label><input type="text" id="new-ign" maxlength="40"></div>
@@ -946,14 +954,14 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           <p><b>Who can change what:</b></p>
           <ul>
             <li><b>Everyone:</b> your own Inventory, builds and Training Ground results, plus your own Expedition preset. Your inventory and Expedition preset are visible to the whole guild; your other builds stay private.</li>
-            <li><b>Officers:</b> everything shared. That means any roster profile, any player's inventory, gear pieces on the Roster, lineups for unplayed rounds, opponents, messages to the officers and notes. Officers are also editors of the dashboard page itself.</li>
+            <li><b>Officers:</b> everything shared. That means any roster profile, any player's inventory, gear pieces on the Roster, lineups for unplayed rounds, opponents, round plans and notes. Officers are also editors of the dashboard page itself.</li>
           </ul>
           <p><b>Nothing changes until you press a save button.</b> Tapping a gear piece on the Roster, opening <b>Edit lineup</b> or opening a message box only opens an editor. Press <b>Cancel</b>, or just leave without saving, and nothing changes.</p>
           <p><b>Tips to avoid accidental edits:</b></p>
           <ul>
             <li>Officers: be careful tapping gear pieces on the Roster while scrolling on a phone. If an editor pops open, tap <b>Cancel</b>.</li>
             <li>Check the player's name at the top of an editor before you press <b>Save</b>.</li>
-            <li><b>Notes and messages to the officers can't be edited or deleted after posting.</b> Read them over first. To correct one, post a new message or a note that fixes it.</li>
+            <li><b>Notes and round plans can't be edited or deleted after posting.</b> Read them over first. To correct one, post a new plan or a note that fixes it.</li>
             <li><b>Played rounds are locked.</b> Round results come from the Details screenshots, so if something looks wrong, tell Daby instead of working around it.</li>
             <li><b>Don't edit or republish the dashboard page itself</b> from claude.ai, even though officers have editor access. Ask Daby, so every version stays logged and can be rolled back.</li>
           </ul>
@@ -969,7 +977,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
               <tr><td><b>Inventory</b></td><td>Everything you own, entered once: in-game name, characters, gear, runes, mystlings with stars</td><td>Add and update your items. Your builds only offer what's in here. The whole guild can see your inventory; only you and officers can change it</td></tr>
               <tr><td><b>Builds</b></td><td>Your saved builds: Main build, Expedition preset, and any custom builds</td><td>Edit and save builds, see warnings and synergies, ask for a suggested build</td></tr>
               <tr><td><b>Roster</b></td><td>Every guild member: rank, power, character with resonance under it, gear by slot, runes, artifacts, lane HP, Expedition DPS, whether they've linked their account, and whether their inventory is filled in</td><td>Sort by any column (tap more headings to break ties), search, open a profile, link your account, edit your own preset, open anyone's inventory (Inventory column), copy the table as an image. Officers: import a screen recording of players' profile screens (power, artifact stars, gear, runes, mystling) to update the roster, each player's main build and inventory, or to scan an opponent</td></tr>
-              <tr><td><b>Expedition</b></td><td>Guild Expedition planning and results</td><td>See lineups, officer messages, the week's results, opponents and your damage history</td></tr>
+              <tr><td><b>Expedition</b></td><td>Guild Expedition planning and results</td><td>See lineups, round plans, the week's results, opponents and your damage history</td></tr>
               <tr><td><b>Training Ground</b></td><td>A standard Training Dummy test (3 runs of 1 minute)</td><td>Test a build, post results to the guild leaderboard, keep a private tracker</td></tr>
               <tr><td><b>What's next</b></td><td>Upcoming work for the dashboard and the guild's testing, and everyone's ideas and bug reports</td><td>See what's planned, send an idea or report a bug, edit or withdraw your own until an officer replies, see officers' replies</td></tr>
               <tr><td><b>Version number</b> (top right)</td><td>Two tabs: <b>Change log</b> (what's new in each version) and <b>Activity log</b> (every change to shared data)</td><td>See what changed in the dashboard; see who changed what, filter by person or type, search, export to CSV</td></tr>
@@ -977,7 +985,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           </table></div>
           <p><b>Inside the Expedition tab:</b> pick a week at the top, then one of five views.</p>
           <ul>
-            <li><b>Rounds:</b> each round's lanes for us and the opponent, the <b>Message to the officers</b> explaining the plan, notes and reasoning, and <b>Round details</b> with lane results, fight lengths and damage. Pick a round from the round cards at the top (date, opponent, which lanes we won, result); they stay pinned as you scroll. It opens on the current round, or the last one once the week is over. Played rounds are read-only.</li>
+            <li><b>Rounds:</b> each round's lanes for us and the opponent, the <b>Round plan</b> explaining it, notes and reasoning, and <b>Round details</b> with lane results, fight lengths and damage. Pick a round from the round cards at the top (date, opponent, which lanes we won, result); they stay pinned as you scroll. It opens on the current round, or the last one once the week is over. Played rounds are read-only.</li>
             <li><b>Week results:</b> the week so far after each round (record, standings, each round's key notes, top DPS), then the final results and what we learned once Round 3 is in.</li>
             <li><b>Roster:</b> everyone's gear set (<b>Mixed</b> means pieces from more than one set: hover it on a computer, or open the player's page, to see which), character with resonance under it, Avg DPS, best round, and a graph of their last 6 rounds (hover a dot for the week and round). Search by name, character, resonance or gear, and tap a column heading to sort. Tap a name for full round-by-round history; <b>← Back</b> at the top returns you to where you were.</li>
             <li><b>Opponents:</b> the three guilds we face in the selected week (tap <b>Show all guilds</b> to list the other weeks below it, newest first, each in the order we faced them). Each tile is one guild in one week, so a guild we met in several weeks gets a tile per week. Tiles show their roster scans, lane history, each player's damage and seconds survived, and habits for that week.</li>
@@ -991,8 +999,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         <div class="help-body">
           <p><b>Update your Expedition preset.</b> Change it on the Builds tab, or on the Builds card in your Roster profile: tap anything to change it, and it saves right away. The card can also fill it from screenshots (your preset screen, plus a second after swiping the gear row). Your main build is there too: pick Main build and use your profile's Gear and Runes tabs. The Builds tab and your profile stay in sync, and whichever you changed last wins. Do this whenever you change your in-game preset, since officers plan lanes from it.</p>
           <p><b>Check how you did in Expedition.</b> Go to Expedition, then Roster, and tap your name. You'll see your damage, seconds survived and DPS for every round, plus your average over your last 6 rounds using your current build preset. <b>← Back</b> at the top returns to the roster.</p>
-          <p><b>Read the plan for a round.</b> Go to Expedition, then Rounds, and pick the round. The <b>Message to the officers</b> at the top explains the lineup. Tap <b>Show the full message</b> if it's cut off.</p>
-          <p><b>Share something on Discord.</b> Look for the <b>Copy as image</b> buttons on the lineup, round results, officer message, player history, the Expedition roster table and the main Roster. The picture goes to your clipboard, ready to paste. If your browser blocks that, a preview opens with a <b>Download</b> button instead. On the officer message, <b>Copy text</b> copies it with its Discord formatting.</p>
+          <p><b>Read the plan for a round.</b> Go to Expedition, then Rounds, and pick the round. The <b>Round plan</b> at the top explains the lineup. Tap <b>Show the full plan</b> if it's cut off.</p>
+          <p><b>Share something on Discord.</b> Every report, round and table has one copy button at the right end of its title. Where there's more than one thing to copy it says <b>Copy ▾</b> and opens a menu (for a round: <b>Copy plan</b>, then <b>Copy results text</b> and <b>Copy results image</b> once it's played); otherwise it says what it copies, like <b>Copy image</b>. Text keeps its Discord formatting and comes in parts when it's past Discord's 2,000-character limit. If your browser blocks copying, the text or picture opens so you can copy or save it yourself.</p>
           <p><b>See who changed something.</b> Tap the version number at the top right, then <b>Activity log</b>. Filter by person or type of change, or search for a player or field. Each entry shows what changed, before → after. Members' entries say "(member)", and results Claude adds from screenshots say "by Claude". <b>Export (CSV)</b> downloads everything.</p>
           <p><b>Send an idea or report a bug.</b> Go to <b>What's next</b>, then <b>Ideas &amp; bug reports</b>. Pick Idea or Bug, give it a short title and details, and press <b>Send</b>. Everyone can see it, and officers reply right on it. You can edit or withdraw it until an officer replies.</p>
           <p><b>Test a build.</b> On Training Ground, pick a saved build, run the Training Dummy 3 times for 1 minute each, and enter your results. Post them to the leaderboard or keep them private.</p>
@@ -1010,7 +1018,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
             <li><b>Reading takes a while?</b> Use other tabs while a video is read: the bar pinned to the bottom of the screen shows how it's going, and its <b>Open</b> or <b>Review</b> button takes you back. Leaving the app pauses the read until you come back.</li>
             <li><b>One player's builds:</b> on their Roster page, tap <b>Edit</b>, pick Expedition preset or Main build, and use <b>Fill from screenshots</b>: a preset screen (plus one after swiping the gear row) or the profile's Gear and Runes tabs. The fields fill in with anything unsure outlined in red; check them, then Save.</li>
             <li><b>Lineups:</b> edit the lineup of a round that hasn't been played yet, slot by slot, or copy the previous round. Played rounds are locked.</li>
-            <li><b>Message to the officers:</b> post a new message for a round. Pasting a Discord message keeps its formatting. Older messages move into the notes.</li>
+            <li><b>Round plan:</b> post a new plan for a round. Pasting a Discord message keeps its formatting. Older messages move into the notes.</li>
             <li><b>Notes and reasoning:</b> add decisions or logic worth keeping, like why a player moved lanes. Notes can be added but not edited.</li>
             <li><b>What's next:</b> add, edit or remove items on <b>Upcoming features</b>, and reply to ideas and bug reports with a status (the reply is public). <b>Add to Upcoming features</b> turns an idea or bug report into a planned item, credited to whoever sent it; <b>Remove from Upcoming features</b> takes it back off.</li>
             <li><b>Suggested lineups:</b> ask for a suggested lineup for an upcoming round and apply it with one tap.</li>
@@ -2481,6 +2489,14 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   const seasonLabel = (id) => { const s = seasonOf(id); return `Season ${s.season} · Week ${s.week}`; };
   // week pickers (Daby 12/21, option C, week number first): the same in Reports and Expedition, grouped by season, "Week 11 · Dec 15–21"
+  // A single day, the same for players everywhere (STYLE.md §6): "Sun, Nov 22"; the year only when it isn't this year
+  function dayLabel(iso) {
+    if (!iso) return "";
+    const d = new Date(String(iso).slice(0, 10) + "T12:00:00Z"); if (isNaN(d)) return String(iso);
+    const o = { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" };
+    if (d.getUTCFullYear() !== new Date().getFullYear()) o.year = "numeric";
+    return d.toLocaleDateString("en-US", o);
+  }
   function weekRange(id) { const a = weekTuesday(id), z = new Date(a.getTime() + 6 * 864e5), m = (d) => d.toLocaleDateString("en-US", { month: "short" });
     return `${m(a)} ${a.getDate()}–${m(z) === m(a) ? "" : m(z) + " "}${z.getDate()}`; }
   const weekPickLabel = (id) => `Week ${seasonOf(id).week} · ${weekRange(id)}`;
@@ -2862,10 +2878,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       { name: "Takeaways", rows: [["Takeaway"], ...tk.split("\n").map(t => [t.replace(/^\s*[-•]\s*/, "").trim()]).filter(r => r[0])] }]), xlsxBtn));
     const printBtn = el("button", { type: "button", class: "btn ghost", text: "Print / PDF" });
     printBtn.addEventListener("click", () => { document.documentElement.classList.add("print-report"); const off = () => { document.documentElement.classList.remove("print-report"); window.removeEventListener("afterprint", off); }; window.addEventListener("afterprint", off); try { window.print(); } catch { off(); } setTimeout(off, 60000); });
-    const btns = el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, discordBtn(() => weekResultsMd(w, weekResults(w)), spec, "rep-discord"), xlsxBtn, printBtn);
+    const btns = el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, xlsxBtn, printBtn);
     let edBtn = null;
     if (emb) {
-      btns.replaceChildren(discordBtn(() => emb.md, spec, "exp-copytext"), xlsxBtn);
+      btns.replaceChildren(xlsxBtn);
       if (isEditor) { edBtn = el("button", { type: "button", class: "btn ghost", id: "exp-edit-tk", text: "Edit in Reports" });
         edBtn.addEventListener("click", () => { repSub = "recap"; repWeek = w.id; repEdit = true; goTo("reports"); }); }
     } else if (isEditor) {
@@ -2878,8 +2894,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       });
       btns.append(rb); edBtn = ed;
     }
-    box.append(...(emb ? [el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h3", { style: "margin:0", text: R.final ? "Final results" : "Week so far" }), el("span", { class: "small muted", text: when }))]
-        : [el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Weekly recap" }), el("span", { class: "small muted", text: when })),
+    const recapCopy = emb ? copyMenu([{ label: "Copy text", text: () => emb.md }, { label: "Copy image", image: spec }], "exp-copytext")
+      : copyMenu([{ label: "Copy text", text: () => weekResultsMd(w, weekResults(w)) }, { label: "Copy image", image: spec }], "rep-discord");
+    box.append(...(emb ? [titleRow("h3", R.final ? "Final results" : "Week so far", recapCopy, when)]
+        : [titleRow("h2", "Weekly recap", recapCopy, when),
       el("div", { class: "field noprint", style: "max-width:420px" }, el("label", { for: "rep-week", text: "Week" }), pick),
       el("div", { class: "printonly small muted", text: `${seasonLabel(w.id)} · ${weekRange(w.id)}` })]),
       ...(weekIsFinal(w) ? [] : [el("p", { class: "small partial", id: ID("partial") }, el("b", { text: `Partial results: ${R.played} of 3 rounds in.` }), " This week is still in progress, so the numbers below change as the rest come in.")]),
@@ -2981,11 +2999,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const missTxt = (x) => x.none ? "no preset saved" : x.miss.join(", ");
     const pw = (m) => m.power?.m != null ? ` (${m.power.m.toFixed(2)}M)` : "";
     const today = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    const copyNames = el("button", { type: "button", class: "btn ghost", text: "Copy names" });
-    copyNames.addEventListener("click", () => copyTo(copyNames, inc.map(x => x.m.ign).join(", ")));
-    const copyTable = el("button", { type: "button", class: "btn ghost", text: "Copy table" });
-    copyTable.addEventListener("click", () => copyTo(copyTable, [`Incomplete Expedition presets (${today})${fx ? ", " + fx[1] : ""}: ${inc.length} of ${act.length} players`, ...inc.map(x => `- ${x.m.ign}${pw(x.m)}: ${missTxt(x)}${x.locked ? " (3rd etched slot not unlocked yet)" : ""}`),
-      ...(lockedOnly.length ? ["", `3rd etched slot not unlocked yet (nothing to fill in): ${lockedOnly.map(x => x.m.ign).join(", ")}`] : [])].join("\n")));
+    const presetTable = () => [`Incomplete Expedition presets (${today})${fx ? ", " + fx[1] : ""}: ${inc.length} of ${act.length} players`, ...inc.map(x => `- ${x.m.ign}${pw(x.m)}: ${missTxt(x)}${x.locked ? " (3rd etched slot not unlocked yet)" : ""}`),
+      ...(lockedOnly.length ? ["", `3rd etched slot not unlocked yet (nothing to fill in): ${lockedOnly.map(x => x.m.ign).join(", ")}`] : [])].join("\n");
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-incomplete-presets-${localDate(Date.now())}.xlsx`, makeXlsx([{ name: "Incomplete presets", rows: [["Player", "Power (M)", "Characters (of 3)", "Gear (of 6)", "Runes", "Rune slots", "Mystling", "Behavior", "Missing", "3rd etched slot locked"],
       ...[...inc, ...lockedOnly].map(x => [x.m.ign, x.m.power?.m ?? "", x.chars, x.gear, x.runes, x.cap, x.myst ? "yes" : "no", x.beh ? "yes" : "no", x.miss.length ? missTxt(x) : "", x.locked ? "yes" : ""])] }]), xlsxBtn));
@@ -3003,10 +3018,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     }
     const chip = ([k, label, f]) => { const n = [...incAll, ...lockedAll].filter(f).length, b = el("button", { type: "button", class: "chip fchip", "aria-pressed": String(repFilter === k), "data-f": k, text: `${n} ${label}` });
       b.addEventListener("click", () => { repFilter = repFilter === k ? null : k; renderReports(); }); return b; };
-    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline" }, el("h2", { text: "Incomplete presets" }), el("span", { class: "small muted", text: "Officers only · live" })),
+    box.append(titleRow("h2", "Incomplete presets", copyMenu([{ label: "Copy names", text: () => inc.map(x => x.m.ign).join(", ") }, { label: "Copy table", text: () => presetTable() }], "rep-presets-copy"), "Officers only · live"),
       el("p", { class: "small", style: "margin:0", id: "rep-presets-summary" }, el("b", { text: `${incAll.length} of ${act.length} players have gaps in their Expedition preset.` }), fx ? ` Showing ${inc.length + lockedOnly.length} with ${fx[1]}.` : " Sorted by power."),
       el("div", { class: "row", style: "gap:6px;flex-wrap:wrap", role: "group", "aria-label": "Filter" }, ...FILTERS.map(chip), fx ? (() => { const c = el("button", { type: "button", class: "linkbtn small", text: "Show everyone", id: "rep-filter-clear" }); c.addEventListener("click", () => { repFilter = null; renderReports(); }); return c; })() : null),
-      el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, copyNames, copyTable, xlsxBtn),
+      el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" }, xlsxBtn),
       inc.length || lockedOnly.length ? el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-presets-table" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col"), el("col")), el("thead", {}, el("tr", {}, ...[["Player"], ["Chars"], ["Gear"], ["Runes"], ["Myst", "Mystling"], ["Behav", "Behavior"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)) : el("p", { class: "small good", text: fx ? "No one matches this filter." : "Every active player's preset is complete." }),
       noteList(["Tap a name to open their Expedition preset.", "Red = something they can fill in now.",
         "🔒 = the 3rd etched rune slot isn't unlocked in the game for them yet. It's tracked but never counted as missing (officers set it on the player's profile, under Runes)."], { id: "rep-presets-notes" }));
@@ -3210,11 +3225,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         ["Trade ratio (damage ÷ taken)", S.trade != null ? +S.trade.toFixed(2) : "", G.trade != null ? +G.trade.toFixed(2) : ""]] },
       { name: "Rounds", rows: [["Week", "Round", "Opponent", "Lane", "Anchor", "Lane result", "Damage", "Seconds alive", "Alive %", "DPS", "In average", "× lane median", "Damage taken", "Healing"],
         ...rows.map(x => [x.date, x.round, x.opponent, LANE_LABEL[x.lane], x.anchor ? "yes" : "", x.laneRes || "", x.dmg ?? "", x.t ?? "", x.pct != null ? +x.pct.toFixed(1) : "", x.dps != null ? Math.round(x.dps) : "", x.counts ? "yes" : "no", x.idx != null ? +x.idx.toFixed(2) : "", x.taken ?? "", x.heal ?? ""])] }]), xlsxBtn));
-    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Player report card" }), el("span", { class: "small muted", text: scopeTxt })),
+    box.append(titleRow("h2", "Player report card", copyMenu([{ label: "Copy image", image: spec }], "rep-card-copy"), scopeTxt),
       el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, el("div", { class: "field", style: "flex:2 1 160px;min-width:0" }, el("label", { for: "rep-player", text: "Player" }), pick),
         el("div", { class: "field", style: "flex:1 1 120px;min-width:0" }, el("label", { for: "rep-scope", text: "Rounds" }), scope)),
       el("p", { class: "small muted", style: "margin:0", text: head }),
-      el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn));
+      el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, xlsxBtn));
     // weekly MVP badges (Daby 12/20): one target per week won in this scope, newest first; tap one for the week and points
     { const won = allMvps().filter(W => W.final && (repScope !== "season" || seasonOf(W.week).season === sn)).flatMap(W => W.top.filter(p => p.ign === m.ign).map(p => ({ ...p, week: W.week, label: W.label })));
       if (won.length) {
@@ -3297,9 +3312,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         ...W.map(x => [wkDate(x.w.id), x.season, x.sn, x.R ? x.R.wins : "", x.R ? x.R.losses : "", x.R ? x.R.lanesWon : "", x.R ? x.R.played * 3 : "", x.R && x.R.place ? x.R.place : "", x.R ? (x.R.final ? "yes" : "no") : "", x.R && x.R.avgDps != null ? Math.round(x.R.avgDps) : "", x.R && x.R.surv.avg != null ? Math.round(x.R.surv.avg) : "", x.R ? x.R.surv.end : "", x.su.full ? x.su.ids.size : ""])] },
       { name: "Top 10 damage", rows: [["Rank", "Player", "Avg DPS", "Counted battles", "Avg time alive %"], ...top.map((p, i) => [i + 1, p.m.ign, Math.round(p.avg), p.n, p.alive != null ? Math.round(p.alive) : ""])] },
       { name: "Top 10 tanks", rows: [["Rank", "Player", "Time alive vs lane-mates %", "Battles counted", "Damage taken per round", "Rounds with damage taken", "Healing per second"], ...tanks.map((p, i) => [i + 1, p.m.ign, Math.round(p.longer * 100), p.nb, p.takenR != null ? Math.round(p.takenR) : "", p.nt, p.healPs != null ? Math.round(p.healPs) : ""])] }]), xlsxBtn));
-    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Guild trends" }), el("span", { class: "small muted", text: allT ? "Every week on record" : `Season ${repSeason} · 12 weeks, Tue to Mon` })),
+    box.append(titleRow("h2", "Guild trends", copyMenu([{ label: "Copy image", image: spec }], "rep-trend-copy"), allT ? "Every week on record" : `Season ${repSeason} · 12 weeks, Tue to Mon`),
       el("div", { class: "field noprint", style: "max-width:220px" }, el("label", { for: "rep-season", text: "Season" }), pick),
-      el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn));
+      el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, xlsxBtn));
     if (!played.length) { box.append(el("p", { class: "small", id: "rep-trend-empty" }, el("b", { text: `No round results in ${scopeTxt} yet.` }))); return; }
     const rankList = (id, list, line) => list.length ? el("div", { class: "replist", id }, ...list.map((p, i) => el("div", { class: "reprow" }, el("span", {}, el("span", { class: "muted", text: `${i + 1}. ` }), el("b", { text: p.m.ign })), (() => { const v = line(p); return typeof v === "string" ? el("span", { text: v }) : v; })()))) : null;
     box.append(kpis,
@@ -3354,7 +3369,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     }).filter(Boolean).sort((a, z) => z.avg - a.avg);
   }
   function renderHeatmap(box) {
-    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "DPS by week" }), el("span", { class: "small muted", text: "live" })));
+    const heatCopy = el("span", { class: "noprint" });   // filled once the table is built
+    box.append(titleRow("h2", "DPS by week", heatCopy, "live"));
     const seasons = seasonIds();
     if (!seasons.length) { box.append(el("p", { class: "small muted", text: "No weeks yet." })); return; }
     if (repHeatSeason !== "all" && !seasons.includes(repHeatSeason)) repHeatSeason = seasons[0];
@@ -3388,7 +3404,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         ki(el("span", { class: "heatkey", style: `background:${heatColor(HEAT.hi)}` }), "120K+")),
       el("div", { class: "heatrow" }, ki(el("span", { class: "heatkey blank" }), "not deployed")),
       el("div", { class: "heatrow" }, ki(el("b", { class: "heatdash", text: "–" }), "played, no results recorded")));
-    box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), xlsxBtn), key,
+    heatCopy.replaceChildren(...[copyMenu([{ label: "Copy image", image: spec }], "rep-heat-copy")].filter(Boolean));
+    box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, xlsxBtn), key,
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid heatgrid", id: "rep-heat-table", style: `min-width:${200 + cols.length * 44}px` },
         el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: `width:${hasPrev ? 54 : 44}px` }), el("col", { style: "width:38px" }), ...cols.map(() => el("col"))),
         el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { text: "Avg", title: `Average DPS over ${scopeTxt.toLowerCase()}'s counted rounds` }), el("th", { text: "Trend" }), ...cols.map(w => el("th", { title: seasonLabel(w.id), text: wkDate(w.id) })))), tb)),
@@ -3399,7 +3416,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   let repSignSeason = null;
   function renderSignups(box) {
-    box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:baseline;gap:8px" }, el("h2", { text: "Sign-ups" }), el("span", { class: "small muted", text: "Officers only · live" })));
+    const signCopy = el("span", { class: "noprint" });   // filled once the lists are worked out
+    box.append(titleRow("h2", "Sign-ups", signCopy, "Officers only · live"));
     const seasons = seasonIds();
     if (!seasons.length) { box.append(el("p", { class: "small muted", text: "No weeks yet." })); return; }
     if (repSignSeason !== "all" && !seasons.includes(repSignSeason)) repSignSeason = seasons[0];
@@ -3422,8 +3440,6 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     }).sort((a, z) => (!a.of) - (!z.of) || z.miss.length - a.miss.length || a.rounds - z.rounds || a.m.ign.localeCompare(z.m.ign, undefined, { sensitivity: "base" }));
     const missedAny = rows.filter(r => r.miss.length);
     const cellTxt = (c) => c.k === "yes" ? "✓" : c.k === "no" ? "✗" : c.k === "lineup" ? (c.n ? String(c.n) : "") : "–";   // – = not in the guild that week
-    const copyNames = el("button", { type: "button", class: "btn ghost", text: "Copy names" });
-    copyNames.addEventListener("click", () => copyTo(copyNames, nm(lMiss).join(", ")));
     const spec = () => ({ title: `Registration · ${scopeTxt}`, subtitle: latest ? `${lHere.length - lMiss.length} of ${lHere.length} registered for ${latest.label}` : "", w: Math.max(640, 300 + cols.length * 70),
       sections: [latest ? { heading: `Not registered for ${wkDate(latest.id)} (${lMiss.length})`, text: nm(lMiss).join(", ") || "Everyone registered." } : null,
         { heading: "Week by week", table: { columns: [{ label: "Player", w: 1.6 }, { label: "Weeks registered" }, { label: "Rounds deployed" }, ...cols.map(w => ({ label: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") }))],
@@ -3445,7 +3461,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (latest) box.append(el("h3", { text: `Not registered for ${wkDate(latest.id)} (${lMiss.length})` }),
       lMiss.length ? el("div", { class: "row", id: "rep-sign-missing", style: "gap:6px;flex-wrap:wrap" }, ...nm(lMiss).map(n => el("span", { class: "chip err", text: n }))) : el("p", { class: "small good", text: "Everyone registered." }));
     if (lsu && lsu.unknown.length) box.append(el("p", { class: "small muted", text: `Names on the registration list that don't match a player: ${lsu.unknown.join(", ")}.` }));
-    box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, imgBtn("Copy as image", spec), lMiss.length ? copyNames : null, xlsxBtn),
+    signCopy.replaceChildren(copyMenu([{ label: "Copy image", image: spec }, lMiss.length ? { label: "Copy names", text: () => nm(lMiss).join(", ") } : null], "rep-sign-copy"));
+    box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, xlsxBtn),
       el("h3", { text: "Week by week" }),
       noteList(["✓ registered · ✗ not registered", "faded ✓ = assumed", "– = not in the guild that week"], { id: "rep-sign-legend" }),
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${234 + cols.length * 30}px` },
@@ -4005,8 +4022,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     });
     const sortNames = sortStack.map(s => { const c = COLS.find(k => k.key === s.key); return (Array.isArray(c.label) ? c.label.join(" ") : c.label) + (s.dir < 0 ? " ↓" : " ↑"); });
     const rosterRows = rows;
-    $("roster-img").replaceChildren(imgBtn("Copy as image", () => ({ title: "ArchAcademy roster", subtitle: `${rosterRows.length} players · ${`Sorted by ${sortNames.join(", then ")}`}`, w: imgWidth(COLS),
-      sections: [{ table: { columns: imgCols(COLS), rows: rosterRows.map(m => COLS.map(c => c.imgCell(m, anchors))) } }] })));
+    $("roster-img").replaceChildren(copyMenu([{ label: "Copy image", image: () => ({ title: "ArchAcademy roster", subtitle: `${rosterRows.length} players · ${`Sorted by ${sortNames.join(", then ")}`}`, w: imgWidth(COLS),
+      sections: [{ table: { columns: imgCols(COLS), rows: rosterRows.map(m => COLS.map(c => c.imgCell(m, anchors))) } }] }) }], "roster-copy"));
     const isDefault = sortStack.length === 1 && sortStack[0].key === "power" && sortStack[0].dir === -1;
     $("roster-sort").replaceChildren("Sorted by ",
       ...sortStack.map((s, i) => el("span", { class: "sortchip" }, sortNames[i],
@@ -6419,7 +6436,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     else if (expSub === "uploads") renderUploads(w);
     else renderFindings();
   }
-  // ----- Discord-style markdown (the officer messages): **bold**, *italic*, "- " bullets (2 spaces = nested), emoji section headers -----
+  // ----- Discord-style markdown (the round plans): **bold**, *italic*, "- " bullets (2 spaces = nested), emoji section headers -----
   function mdRuns(s) {
     const out = []; const re = /\*\*(.+?)\*\*|\*(.+?)\*/g; let last = 0, m;
     while ((m = re.exec(s))) { if (m.index > last) out.push({ t: s.slice(last, m.index) }); out.push(m[1] != null ? { t: m[1], b: true } : { t: m[2], i: true }); last = re.lastIndex; }
@@ -6459,8 +6476,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     }
     return box;
   }
-  // ----- message to the officers + notes & reasoning (notes/<week>-r<n>) -----
-  // The latest "briefing" entry is the round's message to the officers (falls back to the one in the seed).
+  // ----- round plan + notes & reasoning (notes/<week>-r<n>) -----
+  // The latest "briefing" entry is the round's plan (falls back to the one in the seed).
   // Notes keep the reasoning from conversations (in the tool or with Claude in chat). Officers and Claude can add; nothing is edited in place.
   let notesDb = {};
   const notesKey = (w, r) => r.n === "week" ? `${w.id}-week` : `${w.id}-r${r.n}`;
@@ -6469,21 +6486,28 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const b = roundNotes(w, r).filter(e => e.kind === "briefing").pop();
     return b ? { text: b.text, by: b.byName || "an officer", at: localDate(b.at) } : r.briefing || null;
   }
+  // The round's one Copy button (Daby 12/21): the plan before the round; after it, the results text and image too
+  function roundCopy(w, r) {
+    const b = roundBriefing(w, r);
+    const played = !!r.result;
+    const full = (r.stats || []).some(s => s.surv) && !r.partialStats;
+    const cardSpec = () => ({ title: `R${r.n} vs ${r.opponent}: results`, subtitle: `${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + dayLabel(r.date) : ""}`, sections: [{ md: resultsMd(w, r) }] });
+    return copyMenu([
+      b ? { label: "Copy plan", text: () => b.text } : null,
+      played ? { label: "Copy results text", text: () => full ? roundDiscordMd(w, r) : resultsMd(w, r) } : null,
+      played ? { label: "Copy results image", image: full ? () => resultsSpec(w, r) : cardSpec } : null], "round-copy");
+  }
   function briefingCard(w, r) {
     const b = roundBriefing(w, r);
     if (!b && !isEditor) return null;
     const card = el("div", { class: "briefing stack" });
-    const copyBtn = b ? el("button", { type: "button", class: "btn ghost imgbtn", text: "Copy text", title: "Copies the message with its Discord formatting", onclick: async () => {
-      try { await navigator.clipboard.writeText(b.text); copyBtn.textContent = "Copied ✓"; } catch { copyBtn.textContent = "Couldn't copy"; }
-      setTimeout(() => { copyBtn.textContent = "Copy text"; }, 1800); } }) : null;
-    card.append(el("div", { class: "row", style: "justify-content:space-between" }, el("div", {}, el("h3", { style: "margin:0", text: "Message to the officers" }), b ? el("div", { class: "small muted", text: `${b.by}${b.at ? " · " + b.at : ""}` }) : null),
-      b ? el("div", { class: "row" }, copyBtn, imgBtn("Copy as image", () => ({ title: `R${r.n} vs ${r.opponent}: message to the officers`, subtitle: `${w.label} · ${b.by}${b.at ? " · " + b.at : ""}`, sections: [{ md: b.text }] }))) : null));
+    card.append(el("div", { class: "row", style: "justify-content:space-between" }, el("div", {}, el("h3", { style: "margin:0", text: "Round plan" }), b ? el("div", { class: "small muted dl" }, ...dlParts(`${b.by}${b.at ? " · " + b.at : ""}`)) : null)));
     if (b) {
       const body = el("div", { class: "brief-body" }, mdToEl(b.text));
       card.append(body);
       if (b.text.split("\n").length > 28) {
         body.classList.add("clamped");
-        const more = el("button", { type: "button", class: "linkbtn small", text: "Show the full message ▾", onclick: () => { const c = body.classList.toggle("clamped"); more.textContent = c ? "Show the full message ▾" : "Show less ▴"; } });
+        const more = el("button", { type: "button", class: "linkbtn small", text: "Show the full plan ▾", onclick: () => { const c = body.classList.toggle("clamped"); more.textContent = c ? "Show the full plan ▾" : "Show less ▴"; } });
         card.append(more);
       }
     }
@@ -6492,11 +6516,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return card;
   }
   function noteForm(w, r, kind) {
-    const wrap = el("details", {}, el("summary", { class: "small", text: kind === "briefing" ? (roundBriefing(w, r) ? "Write a new message" : "Write the message") : "Add a note" }));
-    const ta = el("textarea", { maxlength: "3000", placeholder: kind === "briefing" ? "Paste the officer message (Discord formatting works: **bold**, *italic*, - bullets, emoji headers). Why the lanes are deployed this way, what we expect, any asks." : "A decision, a finding, or reasoning worth keeping (e.g. from a strategy chat)" });
+    const wrap = el("details", {}, el("summary", { class: "small", text: kind === "briefing" ? (roundBriefing(w, r) ? "Write a new plan" : "Write the plan") : "Add a note" }));
+    const ta = el("textarea", { maxlength: "3000", placeholder: kind === "briefing" ? "Paste the round plan (Discord formatting works: **bold**, *italic*, - bullets, emoji headers). Why the lanes are deployed this way, what we expect, any asks." : "A decision, a finding, or reasoning worth keeping (e.g. from a strategy chat)" });
     const msg = el("span", { class: "small" });
     wrap.append(el("div", { class: "stack", style: "margin-top:6px" }, ta, el("div", { class: "row" },
-      el("button", { type: "button", class: "btn", text: kind === "briefing" ? "Post message" : "Add note", onclick: async () => {
+      el("button", { type: "button", class: "btn", text: kind === "briefing" ? "Post plan" : "Add note", onclick: async () => {
         const text = ta.value.trim(); if (!text) return;
         msg.textContent = "Saving…";
         try { await addNote(w, r, kind, text); ta.value = ""; wrap.open = false; msg.textContent = ""; renderExpedition(); }
@@ -6512,7 +6536,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     entries.push({ at: Date.now(), by: myId, byName: myName || "an officer", kind, text: text.slice(0, 3000) });
     await ref.set({ week: w.id, round: r.n, entries: entries.slice(-200), v: 1 });
     notesDb[key] = { entries };
-    logEvent("expedition", `${kind === "briefing" ? "posted the message to the officers" : "added a note"} for ${r.n === "week" ? "the week" : "R" + r.n} (${w.label})`, { changes: [`text: ${shortVal(text.replace(/\s+/g, " "))}`] });
+    logEvent("expedition", `${kind === "briefing" ? "posted the round plan" : "added a note"} for ${r.n === "week" ? "the week" : "R" + r.n} (${w.label})`, { changes: [`text: ${shortVal(text.replace(/\s+/g, " "))}`] });
   }
   function notesSection(w, r) {
     const ns = roundNotes(w, r).filter(e => e.kind !== "briefing" || roundNotes(w, r).filter(x => x.kind === "briefing").pop() !== e);
@@ -6559,7 +6583,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   function roundDiscordMd(w, r) {
     const x = (weekResults(w).rounds || []).find(q => q.r.n === r.n); if (!x) return resultsMd(w, r);
     const res = r.result === "W" ? "✅ won" : r.result === "L" ? "❌ lost" : "draw";
-    const lines = [`**R${r.n} vs ${r.opponent} · ${res} ${(r.score || "").replace("-", "–")}**`, `*${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + r.date : ""}*`,
+    const lines = [`**R${r.n} vs ${r.opponent} · ${res} ${(r.score || "").replace("-", "–")}**`, `*${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + dayLabel(r.date) : ""}*`,
       [x.won.length ? `Won ${x.won.join(", ")}` : "No lanes won", x.hasDmg ? `${x.ourDmg.toFixed(2)}M vs ${x.theirDmg.toFixed(2)}M damage` : ""].filter(Boolean).join(" · ")];
     const notes = (r.keyNotes && r.keyNotes.length ? r.keyNotes : r.notes ? noteLines(r.notes) : []).slice(0, 3);
     for (const n of notes) lines.push(`- ${n}`);
@@ -6568,11 +6592,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   function resultsCard(w, r) {
     const md = resultsMd(w, r);
     const card = el("div", { class: "briefing results stack" });
-    // Copy for Discord (Daby 12/21): a short summary + the Results table image when the round has full stats, else this card as an image
-    const cardSpec = () => ({ title: `R${r.n} vs ${r.opponent}: results`, subtitle: `${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + r.date : ""}`, sections: [{ md }] });
-    const full = (r.stats || []).some(s => s.surv) && !r.partialStats;
-    card.append(el("div", { class: "row", style: "justify-content:space-between" }, el("h3", { style: "margin:0", text: "Round results" }),
-      el("div", { class: "row" }, discordBtn(() => full ? roundDiscordMd(w, r) : md, null, "res-discord", full ? [["Copy results image", () => resultsSpec(w, r)], ["Copy card image", cardSpec]] : [["Copy image", cardSpec]]))));
+    card.append(el("h3", { style: "margin:0", text: "Round results" }));
     const body = el("div", { class: "brief-body" }, mdToEl(md));
     card.append(body);
     const b = roundBriefing(w, r);
@@ -6846,13 +6866,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const editing = expEditing === "lineup";
     // Played rounds are read-only (Claude keeps that data); officers can edit the lineup of a round not yet played.
     const canLineup = isEditor && !r.result && r.status !== "done";
-    panel.append(el("div", { class: "row", style: "justify-content:space-between" },
-      el("div", {}, el("h2", {}, `Round ${r.n} vs `, r.opponent ? guildLink(r.opponent) : "?"), el("div", { class: "small muted" }, r.date || "", " ", statusChip, r.noDps ? " · our DPS left out of averages" : "", r.theirNoDps ? ` · ${r.opponent || "their"} DPS left out` : "")),
-      el("div", { class: "row" },
-        canLineup && !editing ? el("button", { type: "button", class: "btn ghost", text: "Edit lineup", onclick: () => { expEditing = "lineup"; renderExpedition(); } }) : null,
-        (r.our && LANES.some(l => (r.our[l]?.players || []).length)) ? imgBtn("Lineup image", () => lineupSpec(w, r, r.their && LANES.some(l => (r.their[l]?.players || []).length) ? r.their : (predictTheirLanes(r.opponent, w.id, r.n) || {}).lanes)) : null,
-        (r.stats || []).some(s => s.surv) && !r.partialStats ? imgBtn("Results image", () => resultsSpec(w, r)) : null,
-        el("button", { type: "button", class: "btn ghost", text: expEditing === "info" ? "Hide round details" : "Round details", "aria-expanded": String(expEditing === "info"), onclick: () => { expEditing = expEditing === "info" ? null : "info"; renderExpedition(); } }))));
+    const rdBtn = el("button", { type: "button", class: "btn ghost", text: expEditing === "info" ? "Hide round details" : "Round details", "aria-expanded": String(expEditing === "info"), onclick: () => { expEditing = expEditing === "info" ? null : "info"; renderExpedition(); } });
+    panel.append(el("div", { class: "titlewrap" },
+      el("div", { class: "titlerow" }, el("h2", { class: "ttl", title: `Round ${r.n} vs ${r.opponent || "?"}` }, `Round ${r.n} vs `, r.opponent ? guildLink(r.opponent) : "?"), roundCopy(w, r)),
+      el("div", { class: "small muted" }, r.date ? el("span", { class: "dlseg", text: dayLabel(r.date) }) : "", " ", statusChip, r.noDps ? " · our DPS left out of averages" : "", r.theirNoDps ? ` · ${r.opponent || "their"} DPS left out` : "")),
+      el("div", { class: "row", style: "gap:8px;flex-wrap:wrap" },
+        canLineup && !editing ? el("button", { type: "button", class: "btn ghost", text: "Edit lineup", onclick: () => { expEditing = "lineup"; renderExpedition(); } }) : null, rdBtn));
     // officers: leave a side's numbers out of DPS averages when the round isn't typical (say, a blowout by a far stronger guild);
     // ours and theirs switch separately (per Daby)
     if (isEditor && ((r.stats || []).length || (r.theirStats || []).length)) {
@@ -7481,7 +7500,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const tableSpec = () => ({ title: "Expedition roster", subtitle: `Expedition DPS from every logged round · sorted by ${sortNames.join(", then ")}`,
       w: imgWidth(PCOLS), sections: [{ table: { columns: imgCols(PCOLS), rows: rows.map(r => PCOLS.map(c => c.imgCell(r, anchors))) } },
         { text: "DPS = damage ÷ seconds survived. Avg DPS = last 6 rounds using their current build preset." }] });
-    box.append(el("div", { class: "panel stack" }, el("div", { class: "row", style: "justify-content:space-between" }, el("h2", { text: "Roster" }), el("div", { class: "row" }, imgBtn("Copy as image", tableSpec))),
+    box.append(el("div", { class: "panel stack" }, titleRow("h2", "Roster", copyMenu([{ label: "Copy image", image: tableSpec }], "players-copy")),
       // a one-line summary, then the column key folded away (collapsed by default; per Daby)
       el("p", { class: "small", style: "margin:0", id: "players-summary" }, el("b", { text: `${ups} notable gain${ups === 1 ? "" : "s"}, ${downs} notable drop${downs === 1 ? "" : "s"}.` }), " Tap a player for their round-by-round history."),
       keyDetails("players", el("ul", { class: "tips muted", id: "players-key", style: "margin:4px 0 0" }, ...[
@@ -7543,7 +7562,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       requestAnimationFrame(() => window.scrollTo({ top: y }));
     };
     panel.append(el("div", { class: "row" }, el("button", { type: "button", class: "btn ghost", id: "player-back", text: "← " + backLabel, onclick: goBack })));
-    panel.append(el("div", { class: "row", style: "justify-content:space-between" }, el("h2", { text: ign }), el("div", { class: "row" }, imgBtn("Copy as image", detailSpec))));
+    panel.append(titleRow("h2", ign, copyMenu([{ label: "Copy image", image: detailSpec }], "player-copy")));
     const stat = (k, v) => el("div", { class: "stat" }, el("div", { class: "k", text: k }), el("div", { class: "v", style: "font-size:1.15rem", text: v }));
     panel.append(el("div", { class: "stats" }, stat("Avg DPS", a ? fmtRate(a.avg) : "—"), stat("Rounds counted", `${c.length} of ${ms.length}`),
       stat("Best", c.length ? fmtRate(Math.max(...c.map(x => x.dps))) : "—"), stat("vs lane median", c.length ? median(c.map(x => x.index)).toFixed(2) + "×" : "—"),
@@ -8455,44 +8474,65 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (cur) out.push(cur);
     return out;
   }
-  // One "Copy" button with a small menu (Daby 12/21): Copy text (in parts past 2,000 characters) and Copy image. A paste only takes
-  // one of the two, so they stay separate. images: extra [label, specFn] pairs when a spot has more than one image.
-  function discordBtn(getText, getSpec, id, images) {
-    const imgs = images || (getSpec ? [["Copy image", getSpec]] : []);
-    const wrap = el("span", { class: "copymenu" });
-    const b = el("button", { type: "button", class: "btn ghost discordbtn", text: "Copy ▾", title: "Copy the text or the image to paste into Discord", "aria-haspopup": "menu", "aria-expanded": "false", ...(id ? { id } : {}) });
+  // Copy buttons (Daby 12/21, docs/STYLE.md §9): one per report, round or card, at the right end of its title row.
+  // items: { label, text: fn } (Discord text, split into parts past 2,000 characters) or { label, image: specFn }; falsy items are skipped.
+  // One item that copies in one go → a plain button named for it; anything more → "Copy ▾" with a menu.
+  function copyMenu(items, id) {
+    items = items.filter(Boolean);
+    if (!items.length) return null;
+    const single = items.length === 1;
+    const BASE = single ? items[0].label : "Copy ▾";
+    const wrap = el("span", { class: "copymenu noprint" });
+    const b = el("button", { type: "button", class: "btn ghost copybtn", text: BASE, title: single ? items[0].label : "Copy text or an image to paste into Discord", ...(single && items[0].image ? {} : { "aria-haspopup": "menu", "aria-expanded": "false" }), ...(id ? { id } : {}) });
     const copied = new Set();
-    let menu = null, text = "";
-    const flash = (msg) => { b.textContent = msg; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = "Copy ▾"; }, 2000); };
+    let menu = null;
+    const flash = (msg) => { b.textContent = msg; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = BASE; }, 2000); };
     const close = (refocus) => { if (!menu) return; menu.remove(); menu = null; b.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); document.removeEventListener("keydown", keys); if (refocus) b.focus(); };
     const outside = (e) => { if (menu && !wrap.contains(e.target)) close(false); };
     const keys = (e) => {
       if (!menu) return;
-      const items = [...menu.querySelectorAll("[role=menuitem]")], i = items.indexOf(document.activeElement);
+      const its = [...menu.querySelectorAll("[role=menuitem]")], i = its.indexOf(document.activeElement);
       if (e.key === "Escape") { e.preventDefault(); close(true); }
-      else if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); its[(i + 1) % its.length].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); its[(i - 1 + its.length) % its.length].focus(); }
       else if (e.key === "Tab") close(false);
     };
-    const item = (label, fn) => { const it = el("button", { type: "button", class: "copyitem", role: "menuitem", text: label }); it.addEventListener("click", (e) => { e.stopPropagation(); close(false); fn(); }); return it; };
-    const open = () => {
-      text = getText();
-      const parts = discordParts(text);
-      menu = el("div", { class: "copylist", role: "menu", "aria-label": "Copy" },
-        ...parts.map((t, i) => { const label = parts.length > 1 ? `Copy text, part ${i + 1} of ${parts.length}` : "Copy text";
-          return item(label + (copied.has(t) ? " ✓" : ""), async () => {
-            try { await navigator.clipboard.writeText(t); copied.add(t); flash(parts.length > 1 ? `Part ${i + 1} copied ✓` : "Text copied ✓"); }
-            catch { showText(text); } }); }),
-        ...imgs.map(([label, fn]) => item(label, () => shareImage(fn(), b))));
+    const copyText = async (t, all, msg) => { try { await navigator.clipboard.writeText(t); copied.add(t); flash(msg); } catch { showText(all); } };
+    const entries = () => items.flatMap(it => {
+      if (it.image) return [{ label: it.label, run: () => shareImage(it.image(), b) }];
+      const all = it.text(), parts = discordParts(all), noun = it.label.replace(/^Copy\s+/i, "");
+      const cap = noun.charAt(0).toUpperCase() + noun.slice(1);
+      return parts.map((t, i) => ({ label: (parts.length > 1 ? `${it.label}, part ${i + 1} of ${parts.length}` : it.label) + (copied.has(t) ? " ✓" : ""),
+        run: () => copyText(t, all, parts.length > 1 ? `Part ${i + 1} copied ✓` : `${cap} copied ✓`) }));
+    });
+    const open = (list) => {
+      menu = el("div", { class: "copylist", role: "menu", "aria-label": "Copy" }, ...list.map(x => { const it = el("button", { type: "button", class: "copyitem", role: "menuitem", text: x.label });
+        it.addEventListener("click", (e) => { e.stopPropagation(); close(false); x.run(); }); return it; }));
       wrap.append(menu); b.setAttribute("aria-expanded", "true");
       const r = menu.getBoundingClientRect();
       if (r.right > window.innerWidth - 8) { menu.style.left = "auto"; menu.style.right = "0"; }
       document.addEventListener("click", outside, true); document.addEventListener("keydown", keys);
       menu.querySelector("[role=menuitem]").focus();
     };
-    b.addEventListener("click", (e) => { e.stopPropagation(); menu ? close(true) : open(); });
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (menu) return close(true);
+      const list = entries();
+      if (single && list.length === 1) return list[0].run();
+      open(list);
+    });
     wrap.append(b);
     return wrap;
+  }
+  // A title row (STYLE.md §4, §9): the title cut off with "…" when it's too long, the copy button at the right end, an optional gray line under it.
+  function titleRow(tag, title, copy, sub, attrs) {
+    const t = typeof title === "string" ? el(tag, { class: "ttl", text: title, title }) : (title.classList.add("ttl"), title);
+    return el("div", { class: "titlewrap", ...(attrs || {}) }, el("div", { class: "titlerow" }, t, copy || null), sub ? el("div", { class: "small muted dl" }, ...dlParts(sub)) : null);
+  }
+  // Delimited text only breaks at a delimiter (STYLE.md §4): each piece between " · " stays whole.
+  function dlParts(text) {
+    const segs = String(text).split(" · ");
+    return segs.flatMap((sg, i) => [el("span", { class: "dlseg", text: sg + (i < segs.length - 1 ? " ·" : "") }), i < segs.length - 1 ? document.createTextNode(" ") : null].filter(Boolean));
   }
   // Fallback when the browser refuses the clipboard: show the text so it can be selected and copied by hand.
   function showText(text) {
@@ -8508,7 +8548,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     document.body.append(ov); closeB.focus();
   }
   if (window.__expose) { window.__discordParts = (t, n) => discordParts(t, n); }   // tests only
-  const imgBtn = (label, specFn) => { const b = el("button", { type: "button", class: "btn ghost imgbtn", text: label || "Copy as image", title: "Copy an image you can paste into Discord" }); b.addEventListener("click", (e) => { e.stopPropagation(); shareImage(specFn(), b); }); return b; };
+  const imgBtn = (label, specFn) => { const b = el("button", { type: "button", class: "btn ghost imgbtn", text: label || "Copy image", title: "Copy an image you can paste into Discord" }); b.addEventListener("click", (e) => { e.stopPropagation(); shareImage(specFn(), b); }); return b; };
 
   // ================= start =================
   function refreshAll() {
