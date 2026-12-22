@@ -22,7 +22,7 @@ async def main():
         tabs = await pg.eval_on_selector_all("nav.tabs a", "a=>a.map(x=>x.innerText)")
         check("Reports is a main tab right after Expedition", tabs.index("Reports") == tabs.index("Expedition") + 1, str(tabs))
         tiles = await pg.eval_on_selector_all("#rep-sub button:not([hidden])", "b=>b.map(x=>x.innerText.replace(/\\s+/g,' ').trim())")
-        check("officer sees all six report tiles", tiles == ["📰 Weekly recap", "🪪 Player cards", "📈 Trends", "🟩 DPS by week", "📝 Sign-ups", "🧩 Presets"], str(tiles))
+        check("officer sees all seven report tiles", tiles == ["📰 Weekly recap", "🏆 Season recap", "🪪 Player cards", "📈 Trends", "🟩 DPS by week", "📝 Sign-ups", "🧩 Presets"], str(tiles))
         # seasons
         opts = await pg.eval_on_selector_all("#rep-week option", "o=>o.map(x=>x.textContent)")
         grp = await pg.eval_on_selector_all("#rep-week optgroup", "g=>g.map(x=>x.label)")
@@ -335,7 +335,7 @@ async def main():
         # member: no presets report
         pm, errm = await page(b, member=True)
         vis = await pm.eval_on_selector_all("#rep-sub button:not([hidden])", "b=>b.map(x=>x.dataset.rep)")
-        check("members see the recap, player cards, trends and DPS by week, not sign-ups or presets", vis == ["recap", "card", "trends", "heat"], str(vis))
+        check("members see the recaps, player cards, trends and DPS by week, not sign-ups or presets", vis == ["recap", "season", "card", "trends", "heat"], str(vis))
         check("members get no edit or rebuild buttons", await pm.locator("#rep-rebuild").count() == 0 and await pm.locator("text=Edit takeaways").count() == 0)
         check("members don't see the officers-only Anchor check / Watch list", await pm.locator("#rep-officer").count() == 0 and await pm.locator("#rep-players").count() == 1)
         check("no page errors (member)", not errm, str(errm[:2]))

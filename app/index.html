@@ -412,6 +412,35 @@ tr.tampered td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
 .titlerow > .ttl, h2.ttl, h3.ttl { flex: 1 1 auto; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .titlerow > :not(.ttl) { flex: 0 0 auto; }
 .dlseg { white-space: nowrap; }
+/* season ladder (Daby 12/21): points chart over one chip per week; fitted on computers, scrolls on phones (13px text) */
+.ladder { display: grid; gap: 6px; }
+.tierbadge { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border: 1px solid var(--accent); }
+.tierbadge b { color: var(--accent); } .tierbadge span { margin-left: auto; font-variant-numeric: tabular-nums; }
+.ladscroll { overflow-x: auto; }
+.ladinner { min-width: 100%; padding: 18px 0 0 6px; box-sizing: border-box; }
+.ladchart { position: relative; height: 130px; margin: 4px 0 6px; }
+.ladchart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ladchart .tierline { stroke: var(--accent); stroke-dasharray: 4 4; stroke-width: 1; }
+.ladchart .ptline { stroke: var(--oracle); stroke-width: 2.5; }
+.ladchart .ptgap { stroke: var(--muted); stroke-dasharray: 3 5; stroke-width: 1.5; }
+.laddot { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--oracle); transform: translate(-50%, -50%); }
+.laddot.start { background: var(--muted); }
+.ladlab { position: absolute; font-size: .8rem; color: var(--muted); white-space: nowrap; transform: translateY(-115%); }
+.ladlab.tierlab { right: 0; color: var(--accent); transform: translateY(15%); }
+.ladchips { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+.ladchip { display: grid; justify-items: center; gap: 1px; padding: 5px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-variant-numeric: tabular-nums; position: relative; }
+.ladchip .lw { font-size: .8rem; color: var(--muted); } .ladchip .lp { font-weight: 700; } .ladchip .lt { font-size: .85rem; }
+.ladchip .led { position: absolute; top: -8px; right: -4px; font-size: .65rem; padding: 0 4px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
+.ladchip.p1 { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); border-color: var(--accent); color: var(--accent); }
+.ladchip.p2 { background: var(--bg); }
+.ladchip.p3 { color: var(--muted); }
+.ladchip.p4 { background: color-mix(in srgb, var(--bad) 12%, var(--surface)); border-color: var(--bad); color: var(--bad); }
+.ladchip.p1 .lw, .ladchip.p4 .lw { color: inherit; }
+.ladchip.q, .ladchip.est { border-style: dashed; } .ladchip.q { color: var(--muted); }
+.ladedit summary { display: inline-block; cursor: pointer; list-style: none; }
+.ladlab.tierlab.nexttier { transform: translateY(-115%); }
+.ladedit summary::-webkit-details-marker { display: none; }
+@media (max-width: 560px) { .ladinner { min-width: 744px; } .ladchip .lw, .ladchip .lt { font-size: .82rem; } .ladlab { font-size: .82rem; } }
 /* one button size everywhere (STYLE-GUIDE.md §8); a bit smaller only on phones, where rows need the room */
 @media (max-width: 560px) { .btn { padding: 6px 10px; font-size: .9rem; } }
 /* titles in a row with buttons get cut off with "…" rather than pushing the buttons around (STYLE-GUIDE.md §4) */
@@ -906,6 +935,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   <section id="view-reports" class="stack" hidden>
     <div class="subtiles noprint" role="group" aria-label="Report" id="rep-sub">
       <button type="button" data-rep="recap" aria-pressed="true"><span class="ic" aria-hidden="true">📰</span><span>Weekly recap</span></button>
+      <button type="button" data-rep="season" aria-pressed="false"><span class="ic" aria-hidden="true">🏆</span><span>Season recap</span></button>
       <button type="button" data-rep="card" aria-pressed="false"><span class="ic" aria-hidden="true">🪪</span><span>Player cards</span></button>
       <button type="button" data-rep="trends" aria-pressed="false"><span class="ic" aria-hidden="true">📈</span><span>Trends</span></button>
       <button type="button" data-rep="heat" aria-pressed="false"><span class="ic" aria-hidden="true">🟩</span><span>DPS by week</span></button>
@@ -1043,7 +1073,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
               <tr><td><b>Lane</b></td><td>One of the three Expedition routes: Left, Middle, Right. Up to 8 deployed players each. Win 2 of 3 to win the round.</td></tr>
               <tr><td><b>Deployed players</b></td><td>The 24 players placed in lanes for a round.</td></tr>
               <tr><td><b>Subs</b></td><td>Members not deployed that round. It's about matching gear to the mode, not a judgment on anyone.</td></tr>
-              <tr><td><b>Anchor</b></td><td>The player in a lane with the most artifact stars. Their artifacts set the lane's HP bonus for everyone in it.</td></tr>
+              <tr><td><b>Anchor</b></td><td>The player in a lane with the most Mythic artifact stars (the game calls it Artifact Power). Their Mythic and Legendary stars set the lane's HP bonus for everyone in it.</td></tr>
               <tr><td><b>Lane HP</b></td><td>The anchor's HP bonus: 18% per Mythic artifact star plus 1.8% per Legendary star.</td></tr>
               <tr><td><b>ATK bonus</b></td><td>Your personal artifact attack bonus: 0.25% per Mythic star plus 0.025% per Legendary star.</td></tr>
               <tr><td><b>DPS</b></td><td>Damage per second in Expedition: your damage divided by the seconds you survived.</td></tr>
@@ -2696,7 +2726,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const avg = {}; for (const p of R.weekly || []) avg[key(p.ign)] = p.avg;
     const top = Object.values(P).sort((a, z) => z.pts - a.pts || z.lane - a.lane || (avg[z.ign] || 0) - (avg[a.ign] || 0)).slice(0, 3)
       .map((p, i) => ({ ...p, place: i + 1, how: [p.lane ? `${p.lane} lane MVP${p.lane === 1 ? "" : "s"}` : "", ...p.why].filter(Boolean).join(" · ") }));
-    return { week: w.id, label: w.label, final: !!R.final, top };
+    return { week: w.id, label: w.label, final: !!R.final, top, all: Object.values(P) };
   }
   // season leaderboard: most golds, then silvers, bronzes, points
   function mvpBoard(list) { const B = {}; for (const M of list) for (const p of M.top) { const b = B[p.ign] = B[p.ign] || { ign: p.ign, c: [0, 0, 0], pts: 0 }; b.c[p.place - 1]++; b.pts += p.pts; }
@@ -2794,7 +2824,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     }
     if ((repSub === "presets" || repSub === "signups") && !isEditor) repSub = "recap";
     const box = $("rep-body"); box.replaceChildren();
-    try { ({ presets: renderPresetsReport, card: renderPlayerCard, trends: renderTrends, signups: renderSignups, heat: renderHeatmap }[repSub] || renderRecap)(box); }
+    try { ({ presets: renderPresetsReport, card: renderPlayerCard, trends: renderTrends, signups: renderSignups, heat: renderHeatmap, season: renderSeason }[repSub] || renderRecap)(box); }
     catch (e) { box.replaceChildren(el("p", { class: "small err", text: "Couldn't show this report: " + (e && e.message || e) })); console.error(e); }
   }
 
@@ -3186,6 +3216,379 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   const stat2 = (k, v, sub, id) => el("div", { class: "kpi", ...(id ? { id } : {}) }, el("span", { class: "small muted", text: k }), el("b", { text: v }), el("span", { class: "small muted", text: sub || "" }));
   const pctOr = (v) => v == null ? "—" : Math.round(v) + "%";
+
+  // ================= season recap (Daby 12/21) =================
+  // A season's trophy case: the tier ladder (points chart over one chip per week), the season at a glance, MVPs, player lists
+  // and the record against every guild faced. Worked out live from the weeks on record; saved with its takeaways once the
+  // season's last week is final. Tier rules from the game (docs: claude/archero2-guild-expedition-rules.md).
+  const OUR_GUILD = "ArchAcademy";
+  const TIERS = [
+    { name: "Starbound Eternity", short: "Starbound", lo: 1350, pts: [10, 0, -20, -30], streak: null },
+    { name: "Dragonbound Glory", short: "Dragonbound", lo: 1200, pts: [30, 15, -20, -30], streak: null },
+    { name: "Thunderbound Oath", short: "Thunderbound", lo: 900, pts: [50, 35, 10, -15], streak: [5, 10] },
+    { name: "Firebound Soul", short: "Firebound", lo: 600, pts: [75, 50, 25, 5], streak: [10, 15] },
+    { name: "Ironbound Oath", short: "Ironbound", lo: 300, pts: [100, 75, 50, 25], streak: [20, 30] },
+    { name: "Woodbound Pact", short: "Woodbound", lo: 0, pts: [100, 75, 50, 25], streak: [20, 30] }];   // the screens show 200–299; below 200 isn't covered
+  const tierOf = (p) => TIERS.find(t => p >= t.lo);
+  // the chart's dotted lines (Daby 12/22): the floor of the current tier and of the next one up (just the floor at the top tier)
+  const tierLines = (p) => { if (p == null) return []; const i = TIERS.indexOf(tierOf(p)), cur = TIERS[i], nx = TIERS[i - 1];
+    return [{ lo: cur.short === "Woodbound" ? 200 : cur.lo, short: cur.short }, nx ? { lo: nx.lo, short: nx.short } : null].filter(Boolean); };
+  // a new season's starting points from last season's final total (game's reset table)
+  const seasonReset = (p) => p < 600 ? p : p < 700 ? 550 : p < 800 ? 600 : p < 900 ? 650 : p < 1000 ? 750 : p < 1100 ? 850 : p < 1200 ? 950 : 1000;
+  const SEASON_WEEKS = 12;
+  // Tuesday of week k (1-12) of season sn, as a date id (weeks run Tuesday to Monday)
+  function seasonWeekId(sn, k) {
+    const d = new Date(SEASON0.start); d.setDate(d.getDate() + ((sn - SEASON0.n) * SEASON_WEEKS + k - 1) * 7);
+    return localDate(d);
+  }
+  const ladderDoc = (sn) => reportsDb["ladder-" + sn] || null;
+  // a finished week's placement: the saved recap's ranking when there is one (it has the other guilds' real results; a week
+  // where only our matches were logged can't rank the group by itself), else the live standings
+  const placeOf = (w) => { const sv = (reportsDb["recap-" + w.id] || {}).data; if (sv && sv.final && sv.place) return sv.place;
+    const s = weekResults(w); if (!s.final || !(s.standings || []).length) return null; const i = s.standings.findIndex(g => g.guild === OUR_GUILD); return i >= 0 ? i + 1 : null; };
+  // The ladder: each week's placement and tier points. The dashboard can't see points, so it starts from what officers enter
+  // (the season's starting points and/or a total after some week) and adds each recorded placement in whatever tier the guild
+  // was in that week. Unknown weeks are worked out when every way the numbers can add up agrees (e.g. a missing week that
+  // must have been a 1st); anything still open shows "?". Officers' corrections always win.
+  function seasonLadder(sn) {
+    const doc = ladderDoc(sn) || {}, places = {}, src = {}, weeks = {};
+    for (const w of allWeeks()) { const so = seasonOf(w.id); if (so.season === sn) weeks[so.week] = w; }
+    for (let k = 1; k <= SEASON_WEEKS; k++) { const w = weeks[k], p = w ? placeOf(w) : null; if (p) { places[k] = p; src[k] = "recorded"; } }
+    for (const [k, p] of Object.entries(doc.places || {})) if (p) { places[k] = +p; src[k] = "edited"; }
+    let start = Number.isFinite(doc.start) ? doc.start : null, startSrc = start != null ? "entered" : null;
+    if (start == null && sn > 1 && (ladderDoc(sn - 1) || seasonIds().includes(sn - 1))) { const pl = seasonLadder(sn - 1); if (pl.final != null) { start = seasonReset(pl.final); startSrc = "reset"; } }
+    const totals = {}; for (const [k, v] of Object.entries(doc.totals || {})) if (Number.isFinite(v)) totals[+k] = v;
+    const known = Object.keys(places).map(Number), last = Math.max(0, ...known, ...Object.keys(totals).map(Number));
+    const unknown = []; for (let k = 1; k <= last; k++) if (!places[k]) unknown.push(k);
+    // walk the weeks from a starting total; returns null if it misses an entered total
+    const walk = (pl, k0, p0, run0) => {
+      const out = {}; let p = p0, run = run0;
+      for (let k = k0 + 1; k <= last; k++) {
+        const t = tierOf(p), x = pl[k]; run = x === 1 ? run + 1 : 0;
+        const bonus = t.streak && run >= 2 ? t.streak[run === 2 ? 0 : 1] : 0, d = t.pts[x - 1] + bonus;
+        p += d; out[k] = { place: x, tier: t.short, delta: d, after: p };
+        if (totals[k] != null && totals[k] !== p) return null;
+      }
+      return out;
+    };
+    let sols = [];
+    if (start != null && unknown.length <= 7) {
+      const n = unknown.length, tot = 4 ** n;
+      for (let i = 0; i < tot; i++) { const pl = { ...places }; let c = i; for (const k of unknown) { pl[k] = c % 4 + 1; c = Math.floor(c / 4); } const r = walk(pl, 0, start, 0); if (r) sols.push(r); }
+    } else {
+      // too many open weeks to try them all (or no start): walk forward from each known total through recorded weeks
+      const anchors = [[0, start], ...Object.entries(totals).map(([k, v]) => [+k, v])].filter(a => a[1] != null).sort((a, z) => a[0] - z[0]);
+      const out = {};
+      for (const [k0, p0] of anchors) {
+        let p = p0, run = 0; for (let j = k0; j >= 1 && places[j] === 1; j--) run++;
+        const runKnown = k0 === 0 || places[k0] != null;
+        for (let k = k0 + 1; k <= last && places[k]; k++) {
+          const t = tierOf(p), x = places[k]; run = x === 1 ? run + 1 : 0;
+          if (t.streak && x === 1 && !runKnown && run <= 1) break;
+          const d = t.pts[x - 1] + (t.streak && run >= 2 ? t.streak[run === 2 ? 0 : 1] : 0);
+          p += d; if (totals[k] != null && totals[k] !== p) break; out[k] = { place: x, tier: t.short, delta: d, after: p };
+        }
+      }
+      sols = [out];
+    }
+    const agree = (k, f) => { const v = sols.map(s => s[k] ? s[k][f] : undefined); return v.length && v.every(x => x !== undefined && x === v[0]) ? v[0] : null; };
+    const chips = [];
+    for (let k = 1; k <= SEASON_WEEKS; k++) {
+      const played = k <= last, wk = weeks[k];
+      const place = places[k] || (played ? agree(k, "place") : null);
+      chips.push({ k, id: wk ? wk.id : seasonWeekId(sn, k), place, how: places[k] ? src[k] : place ? "worked out" : played ? "unknown" : "upcoming",
+        delta: played ? agree(k, "delta") : null, after: played ? (totals[k] ?? agree(k, "after")) : null, tier: played ? agree(k, "tier") : null, edited: src[k] === "edited" || totals[k] != null && doc.totalsEdited && doc.totalsEdited[k] });
+    }
+    const now = [...chips].reverse().find(c => c.after != null), cur = now ? now.after : start;
+    const res = { sn, start, startSrc, chips, current: cur, currentWeek: now ? now.k : 0, last, tier: cur != null ? tierOf(cur) : null,
+      final: chips[SEASON_WEEKS - 1].after, conflict: start != null && unknown.length <= 7 && !sols.length && (known.length > 0), doc };
+    return res;
+  }
+  // which rounds count toward a season list (Daby 12/21): 5+, or half the guild's rounds so far when that's fewer, so early
+  // weeks don't come up empty; the number is always in the heading
+  const seasonThreshold = (rounds) => Math.min(5, Math.max(1, Math.ceil(rounds / 2)));
+  function buildSeason(sn) {
+    const weeks = allWeeks().filter(w => seasonOf(w.id).season === sn).reverse();   // oldest first
+    const W = weeks.filter(hasResults).map(w => ({ w, R: buildRecap(w), k: seasonOf(w.id).week }));
+    const rounds = W.flatMap(x => weekResults(x.w).played);
+    const thr = seasonThreshold(rounds.length);
+    const half = (k) => k <= SEASON_WEEKS / 2 ? 0 : 1;
+    const inSeason = (x) => x.season === sn;
+    const names = new Set(); for (const r of rounds) for (const st of r.stats || []) names.add(memberByName(st.ign)?.ign || st.ign);
+    const per = [...names].map(ign => {
+      const r = playerRounds(ign).filter(inSeason), c = r.filter(x => x.counts);
+      const q = r.filter(x => x.laneAlive), lane = q.reduce((a, x) => a + x.laneAlive, 0);
+      const h0 = c.filter(x => half(seasonOf(x.week).week) === 0), h1 = c.filter(x => half(seasonOf(x.week).week) === 1);
+      return { ign, n: c.length, avg: meanOf(c.map(x => x.dps)), rows: r, longer: lane ? q.reduce((a, x) => a + x.pct, 0) / lane - 1 : null, nb: q.length,
+        early: h0.length ? meanOf(h0.map(x => x.dps)) : null, late: h1.length ? meanOf(h1.map(x => x.dps)) : null, ne: h0.length, nl: h1.length };
+    });
+    const top = per.filter(p => p.n >= thr).sort((a, z) => z.avg - a.avg).slice(0, 10);
+    const improved = per.filter(p => p.n >= thr && p.ne >= 2 && p.nl >= 2 && p.early).map(p => ({ ...p, gain: p.late / p.early - 1 }))
+      .filter(p => p.gain >= 0.2).sort((a, z) => z.gain - a.gain).slice(0, 5);
+    const tanks = per.filter(p => p.nb >= thr && p.longer != null && Math.round(p.longer * 100) > 0).sort((a, z) => z.longer - a.longer).slice(0, 10);
+    // healing per second vs lane-mates, per battle (the weekly recap's measure, over the whole season)
+    const H = {}, sv = (x) => x.survSec || x.surv;
+    for (const r of rounds) for (const l of LANES) {
+      const off = r.offSet || [], ss = (r.stats || []).filter(x => x.lane === l && !off.includes(x.ign) && sv(x));
+      for (const x of ss) { const mh = ss.filter(y => y !== x && y.heal != null), avg = meanOf(mh.map(y => y.heal / sv(y)));
+        if (x.heal != null && mh.length >= 3 && avg) { const k = memberByName(x.ign)?.ign || x.ign; (H[k] = H[k] || []).push({ rel: (x.heal / sv(x)) / avg, hps: x.heal / sv(x) }); } }
+    }
+    const healers = Object.entries(H).map(([ign, a]) => ({ ign, rel: meanOf(a.map(x => x.rel)), hps: meanOf(a.map(x => x.hps)), n: a.length }))
+      .filter(p => p.n >= thr && p.hps > 0 && Math.round(p.rel * 10) > 10).sort((a, z) => z.rel - a.rel).slice(0, 5);
+    const allRounds = per.flatMap(p => p.rows.filter(x => x.counts).map(x => ({ ign: p.ign, dps: x.dps, k: seasonOf(x.week).week, round: x.round, lane: x.lane, opponent: x.opponent })))
+      .sort((a, z) => z.dps - a.dps);
+    const bestAll = allRounds.slice(0, 10);   // the season's 10 biggest rounds (the .xlsx)
+    // each player's single best round, top 10 (Daby 12/22: one carry would fill the whole list otherwise)
+    const seenB = new Set(), best = allRounds.filter(x => !seenB.has(x.ign) && seenB.add(x.ign)).slice(0, 10);
+    // season MVPs: every week's MVP points added up; "MVP ×n" = weeks in that week's top 3
+    const M = {};
+    for (const x of W) { const wm = weekMvps(x.w, x.R); if (!wm) continue;
+      for (const p of wm.all || []) { const m = M[p.ign] = M[p.ign] || { ign: p.ign, pts: 0, weeks: 0, c: [0, 0, 0] }; m.pts += p.pts; }
+      for (const p of wm.top) { M[p.ign].weeks++; M[p.ign].c[p.place - 1]++; } }
+    const mvps = Object.values(M).filter(m => m.pts > 0).sort((a, z) => z.pts - a.pts || z.c[0] - a.c[0] || z.c[1] - a.c[1] || z.weeks - a.weeks).slice(0, 10);
+    // record vs each guild faced
+    const O = {};
+    for (const r of rounds) { const o = O[r.opponent] = O[r.opponent] || { guild: r.opponent, n: 0, w: 0, l: 0, d: 0, lw: 0, ln: 0 };
+      o.n++; if (r.result === "W") o.w++; else if (r.result === "L") o.l++; else o.d++;
+      for (const l of LANES) { const x = r.laneResults?.[l]?.result; if (x) { o.ln++; if (x === "won") o.lw++; } } }
+    const opponents = Object.values(O).sort((a, z) => z.n - a.n || (z.w - z.l) - (a.w - a.l) || a.guild.localeCompare(z.guild));
+    for (const x of W) { const pl = placeOf(x.w); if (pl) x.R = { ...x.R, place: pl }; }
+    const finals = W.filter(x => x.R.final && x.R.place);
+    const placements = [1, 2, 3, 4].map(p => finals.filter(x => x.R.place === p).length);
+    const bestWeek = [...finals].sort((a, z) => a.R.place - z.R.place || z.R.lanesWon - a.R.lanesWon || z.R.wins - a.R.wins)[0] || null;
+    const dpsW = W.filter(x => x.R.avgDps != null), e = dpsW.filter(x => half(x.k) === 0), l2 = dpsW.filter(x => half(x.k) === 1);
+    const wins = rounds.filter(r => r.result === "W").length, losses = rounds.filter(r => r.result === "L").length, draws = rounds.length - wins - losses;
+    const lanesWon = W.reduce((a, x) => a + x.R.lanesWon, 0);
+    const lastWeek = weeks.find(w => seasonOf(w.id).week === SEASON_WEEKS);
+    return { sn, thr, weeks: W.map(x => x.k), rounds: rounds.length, wins, losses, draws, lanesWon, placements, bestWeek: bestWeek ? { k: bestWeek.k, wins: bestWeek.R.wins, losses: bestWeek.R.losses, lanesWon: bestWeek.R.lanesWon, played: bestWeek.R.played, place: bestWeek.R.place } : null,
+      avgDps: meanOf(dpsW.map(x => x.R.avgDps)), dpsChange: e.length && l2.length ? meanOf(l2.map(x => x.R.avgDps)) / meanOf(e.map(x => x.R.avgDps)) - 1 : null,
+      final: !!(lastWeek && weekIsFinal(lastWeek) && hasResults(lastWeek)), top, improved, tanks, healers, best, bestAll, mvps, opponents, ladder: seasonLadder(sn) };
+  }
+  const ordN = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+  const weekSpan = (ks) => !ks.length ? "no weeks on record" : ks.length === 1 ? `Week ${ks[0]} on record` : `Weeks ${ks[0]}–${ks[ks.length - 1]} on record`;
+  const seasonRange = (sn) => { const A = weekRange(seasonWeekId(sn, 1)).split("–")[0], Z = weekRange(seasonWeekId(sn, SEASON_WEEKS)).split("–");
+    return `${A}–${Z[1].includes(" ") ? Z[1] : Z[0].split(" ")[0] + " " + Z[1]}`; };   // "Oct 6–Dec 28"
+  function seasonTakeaways(S) {
+    const out = [], L = S.ladder;
+    if (!S.rounds) return ["No round results for this season yet."];
+    if (L.tier && L.start != null && L.current != null) out.push(`${L.current >= L.start ? "Climbed" : "Dropped"} ${Math.abs(L.current - L.start)} points to ${L.tier.name} (${L.start} → ${L.current}).`);
+    out.push(`Went ${S.wins}–${S.losses}${S.draws ? `–${S.draws}` : ""} in rounds and won ${S.lanesWon} of ${S.rounds * 3} lanes across ${S.weeks.length} week${S.weeks.length === 1 ? "" : "s"} on record.`);
+    if (S.placements[0]) out.push(`Finished 1st ${S.placements[0] === 1 ? "once" : S.placements[0] === 2 ? "twice" : S.placements[0] + " times"}${S.bestWeek ? `; best week was Week ${S.bestWeek.k} (${S.bestWeek.wins}–${S.bestWeek.losses}, ${S.bestWeek.lanesWon} of ${S.bestWeek.played * 3} lanes)` : ""}.`);
+    if (S.mvps[0]) out.push(`Season MVP: ${S.mvps[0].ign} with ${S.mvps[0].pts} points${S.mvps[0].weeks ? ` and ${S.mvps[0].weeks} week${S.mvps[0].weeks === 1 ? "" : "s"} in the weekly top 3` : ""}.`);
+    if (S.top[0]) out.push(`Top average DPS: ${S.top.slice(0, 3).map(t => `${t.ign} ${fmtRate(t.avg)}`).join(", ")}.`);
+    if (S.improved[0]) out.push(`Most improved: ${S.improved.slice(0, 2).map(p => `${p.ign} (${fmtRate(p.early)} → ${fmtRate(p.late)})`).join(", ")}.`);
+    if (S.dpsChange != null) out.push(`The guild averaged ${fmtRate(S.avgDps)}, ${Math.abs(S.dpsChange) < 0.03 ? "about the same in both halves of the season" : `${S.dpsChange > 0 ? "up" : "down"} ${Math.round(Math.abs(S.dpsChange) * 100)}% from the first half of the season to the second`}.`);
+    const tough = S.opponents.filter(o => o.l > o.w)[0];
+    if (tough) out.push(`Toughest opponent: ${tough.guild} (${tough.w}–${tough.l}, ${tough.lw} of ${tough.ln} lanes).`);
+    if (S.final && L.final != null) out.push(`Season ${S.sn + 1} starts at ${seasonReset(L.final)} points (${tierOf(seasonReset(L.final)).name}).`);
+    return out;
+  }
+  const seasonDoc = (sn) => reportsDb["season-" + sn] || null;
+  async function saveSeason(sn, takeaways, why) {
+    if (!db || !isEditor) return;
+    const S = buildSeason(sn), tk = takeaways != null ? takeaways : seasonTakeaways(S).map(t => "- " + t).join("\n");
+    await db.doc("reports/season-" + sn).set({ kind: "season", season: sn, takeaways: tk, edited: takeaways != null, builtAt: Date.now(), builtBy: myName || "an officer", v: 1 });
+    logEvent("expedition", `Season ${sn} recap ${why}`);
+  }
+  function maybeAutoSeason() {   // the first officer to open the dashboard after a season's last week is final saves it
+    if (!db || !isEditor || !reportsLoaded) return;
+    for (const sn of seasonIds()) if (!seasonDoc(sn) && !autoSaved.has("s" + sn) && buildSeason(sn).final) { autoSaved.add("s" + sn); saveSeason(sn, null, "saved (season complete)").catch(() => autoSaved.delete("s" + sn)); break; }
+  }
+  // officers correct the ladder (Daby 12/21): starting points, a week's placement or the total after a week; logged
+  async function saveLadder(sn, patch, what) {
+    const cur = ladderDoc(sn) || {};
+    const next = { kind: "ladder", season: sn, start: cur.start ?? null, places: { ...(cur.places || {}) }, totals: { ...(cur.totals || {}) }, totalsEdited: { ...(cur.totalsEdited || {}) }, updatedAt: Date.now(), updatedBy: myName || "an officer", v: 1 };
+    if ("start" in patch) next.start = patch.start;
+    for (const [k, v] of Object.entries(patch.places || {})) { if (v) next.places[k] = v; else delete next.places[k]; }
+    for (const [k, v] of Object.entries(patch.totals || {})) { if (v != null) { next.totals[k] = v; next.totalsEdited[k] = true; } else { delete next.totals[k]; delete next.totalsEdited[k]; } }
+    await db.doc("reports/ladder-" + sn).set(next);
+    logEvent("expedition", `Season ${sn} ladder corrected`, { changes: what });
+  }
+  // ----- the ladder, drawn: a points line over one chip per week (fitted on computers, scrolling with it on phones) -----
+  function ladderEl(L, opts = {}) {
+    const wrap = el("div", { class: "ladder", id: opts.id || "season-ladder" });
+    const T = L.tier;
+    wrap.append(el("div", { class: "tierbadge" + (T ? " t-" + T.short.toLowerCase() : "") }, el("b", { text: T ? T.name : "Tier unknown" }),
+      el("span", { text: L.start != null && L.current != null ? `${L.start} → ${L.current} pts · ${L.current - L.start >= 0 ? "+" : ""}${L.current - L.start}` : L.current != null ? `${L.current} pts` : "Add your tier points to see the ladder" })));
+    const scroll = el("div", { class: "ladscroll" }), inner = el("div", { class: "ladinner" });
+    // the chart: positions in % of the inner width, so dots and labels stay round while the line stretches
+    const pts = [{ k: 0, v: L.start }, ...L.chips.map(c => ({ k: c.k, v: c.after }))].filter(p => p.v != null);
+    const chart = el("div", { class: "ladchart", "aria-hidden": "true" });
+    if (pts.length) {
+      const tl = tierLines(L.current), lo = Math.min(...pts.map(p => p.v), ...tl.map(t => t.lo)), hi = Math.max(...pts.map(p => p.v), ...tl.map(t => t.lo)), pad = Math.max(30, (hi - lo) * 0.12), y0 = lo - pad, y1 = hi + pad;
+      const X = (k) => k === 0 ? 0 : (k - 0.5) / SEASON_WEEKS * 100, Y = (v) => 100 - (v - y0) / (y1 - y0) * 100;
+      const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none");
+      const ln = (x1, y1_, x2, y2, cls) => { const e = document.createElementNS(NS, "line"); Object.entries({ x1, y1: y1_, x2, y2 }).forEach(([a, b]) => e.setAttribute(a, b)); e.setAttribute("class", cls); e.setAttribute("vector-effect", "non-scaling-stroke"); svg.append(e); };
+      tl.forEach((t, i) => { ln(0, Y(t.lo), 100, Y(t.lo), "tierline"); chart.append(el("span", { class: "ladlab tierlab" + (i ? " nexttier" : ""), style: `top:${Y(t.lo)}%`, text: `${t.lo} ${t.short}` })); });
+      for (let i = 1; i < pts.length; i++) ln(X(pts[i - 1].k), Y(pts[i - 1].v), X(pts[i].k), Y(pts[i].v), pts[i].k - pts[i - 1].k === 1 ? "ptline" : "ptgap");
+      chart.append(svg);
+      for (const p of pts) chart.append(el("span", { class: "laddot" + (p.k === 0 ? " start" : ""), style: `left:${X(p.k)}%;top:${Y(p.v)}%`, title: p.k ? `After Week ${p.k}: ${p.v}` : `Season start: ${p.v}` }));
+      const lastP = pts[pts.length - 1]; chart.append(el("span", { class: "ladlab", style: `left:${X(lastP.k)}%;top:${Y(lastP.v)}%;transform:translate(-50%,-140%)`, text: String(lastP.v) }));
+      if (L.start != null) chart.append(el("span", { class: "ladlab", style: `left:0;top:${Y(L.start)}%;transform:translate(12px,-50%)`, text: `${L.start} start` }));
+    }
+    inner.append(chart);
+    const row = el("div", { class: "ladchips", role: "list", "aria-label": "Placement and tier points by week" });
+    for (const c of L.chips) {
+      const cls = c.how === "upcoming" ? "q" : c.place ? "p" + c.place : "q";
+      const label = `Week ${c.k}: ${c.place ? ordN(c.place) : c.how === "upcoming" ? "still to play" : "placement unknown"}${c.how === "worked out" ? " (worked out from points)" : ""}${c.delta != null ? `, ${c.delta >= 0 ? "+" : ""}${c.delta} points` : ""}${c.edited ? ", corrected by an officer" : ""}`;
+      row.append(el("div", { class: `ladchip ${cls}${c.how === "worked out" || c.how === "unknown" ? " est" : ""}`, role: "listitem", title: label, "aria-label": label },
+        el("span", { class: "lw", text: `W${c.k}` }), el("span", { class: "lp", text: c.place ? ordN(c.place) + (c.how === "worked out" ? "*" : "") : c.how === "upcoming" ? "·" : "?" }),
+        el("span", { class: "lt", text: c.how === "upcoming" ? "·" : c.delta != null ? (c.delta > 0 ? "+" : c.delta < 0 ? "−" : "") + Math.abs(c.delta) : "?" }),
+        c.edited ? el("span", { class: "led", text: "edited" }) : null));
+    }
+    inner.append(row); scroll.append(inner); wrap.append(scroll);
+    const firstK = (L.chips.find(c => c.how !== "unknown" && c.how !== "upcoming") || {}).k;
+    wrap.append(noteList(["? means no result on record, or the tier that week is unknown.", L.chips.some(c => c.how === "worked out") ? "* means worked out from the points." : "", L.chips.some(c => c.how === "upcoming") ? "A dot means still to play." : "",
+        firstK > 1 && L.chips.slice(0, firstK - 1).every(c => c.how === "unknown") ? `Weeks 1–${firstK - 1} are before tracking` : "",
+        L.tier && L.current != null && TIERS[TIERS.indexOf(L.tier) - 1] ? `${TIERS[TIERS.indexOf(L.tier) - 1].lo - L.current} points to ${TIERS[TIERS.indexOf(L.tier) - 1].name}` : "",
+        L.conflict ? "The points don't add up with these placements: an officer can correct them." : ""].map(t => t && !/[.]$/.test(t) ? t + "." : t), { id: "season-ladder-key" }));
+    if (opts.scrollEnd) setTimeout(() => { scroll.scrollLeft = scroll.scrollWidth; }, 0);
+    return wrap;
+  }
+  // officers: correct the ladder (start points, any week's placement, or the total after a week)
+  function ladderEditor(L) {
+    const d = el("details", { class: "ladedit noprint", id: "season-ladder-edit" }, el("summary", { class: "btn ghost", text: "Correct points" }));
+    const startIn = el("input", { type: "text", inputmode: "numeric", value: L.start != null ? String(L.start) : "", style: "width:6em", "aria-label": "Points at the season start" });
+    const rows = L.chips.filter(c => c.how !== "upcoming" || c.k === L.last + 1).map(c => {
+      const sel = el("select", { "aria-label": `Week ${c.k} placement` }, el("option", { value: "", text: c.how === "recorded" ? `${ordN(c.place)} (recorded)` : "—" }), ...[1, 2, 3, 4].map(p => el("option", { value: String(p), text: ordN(p) })));
+      if (c.how === "edited") sel.value = String(c.place);
+      const tot = el("input", { type: "text", inputmode: "numeric", placeholder: c.after != null ? String(c.after) : "", value: L.doc.totals && L.doc.totals[c.k] != null ? String(L.doc.totals[c.k]) : "", style: "width:6em", "aria-label": `Points after Week ${c.k}` });
+      return { c, sel, tot, row: el("div", { class: "row", style: "gap:8px;align-items:center" }, el("span", { style: "width:4.5em", text: `Week ${c.k}` }), sel, tot) };
+    });
+    const msg = el("div", { class: "small", "aria-live": "polite" });
+    const save = el("button", { type: "button", class: "btn", text: "Save corrections" });
+    save.addEventListener("click", async () => {
+      const num = (v) => v.trim() === "" ? null : Number(v.trim());
+      const st = num(startIn.value); if (st != null && (!Number.isInteger(st) || st < 0)) { msg.className = "small err"; msg.textContent = "Points must be whole numbers."; return; }
+      const patch = { start: st, places: {}, totals: {} }, what = [];
+      if (st !== (L.doc.start ?? null)) what.push(`start: ${L.doc.start ?? "—"} → ${st ?? "—"}`);
+      for (const r of rows) {
+        const p = r.sel.value ? +r.sel.value : null, was = L.doc.places && L.doc.places[r.c.k] ? +L.doc.places[r.c.k] : null;
+        if (p !== was) { patch.places[r.c.k] = p; what.push(`Week ${r.c.k} placement: ${was ? ordN(was) : "—"} → ${p ? ordN(p) : "—"}`); }
+        const t = num(r.tot.value), tw = L.doc.totals && L.doc.totals[r.c.k] != null ? L.doc.totals[r.c.k] : null;
+        if (t != null && (!Number.isInteger(t) || t < 0)) { msg.className = "small err"; msg.textContent = `Week ${r.c.k}: points must be a whole number.`; return; }
+        if (t !== tw) { patch.totals[r.c.k] = t; what.push(`Week ${r.c.k} total: ${tw ?? "—"} → ${t ?? "—"}`); }
+      }
+      if (!what.length) { msg.className = "small muted"; msg.textContent = "Nothing changed."; return; }
+      save.disabled = true; try { await saveLadder(L.sn, patch, what); msg.className = "small good"; msg.textContent = "Saved."; } catch { msg.className = "small err"; msg.textContent = "Couldn't save. Try again."; } save.disabled = false;
+    });
+    d.append(el("div", { class: "stack", style: "margin-top:8px" },
+      el("p", { class: "small muted", style: "margin:0" }, "Find the guild's points in Guild Expedition › Rules › Rewards (\"Current Points\"). A placement or total you enter here wins over what the dashboard worked out, and everything after it updates."),
+      el("div", { class: "row", style: "gap:8px;align-items:center" }, el("span", { style: "width:4.5em", text: "Start" }), startIn, el("span", { class: "small muted", text: L.startSrc === "reset" ? "from last season's reset" : "points at the season start" })),
+      el("div", { class: "row small muted", style: "gap:8px" }, el("span", { style: "width:4.5em" }), el("span", { style: "width:9em", text: "Placement" }), el("span", { text: "Points after the week" })),
+      ...rows.map(r => r.row), el("div", { class: "row", style: "gap:8px;align-items:center" }, save, msg)));
+    return d;
+  }
+  let repSeason2 = null, seasonEdit = false;
+  function renderSeason(box) {
+    const sns = seasonIds();
+    if (!sns.length) { box.append(titleRow("h2", "Season recap"), el("p", { class: "small muted", text: "No weeks on record yet. The season recap fills in as rounds are played." })); return; }
+    const sn = repSeason2 && sns.includes(repSeason2) ? repSeason2 : sns[0], S = buildSeason(sn), L = S.ladder, doc = seasonDoc(sn);
+    const pick = el("select", { id: "rep-season2" }, ...sns.map(n => el("option", { value: String(n), text: `Season ${n} · ${seasonRange(n)}` })));
+    pick.value = String(sn); pick.addEventListener("change", () => { repSeason2 = +pick.value; seasonEdit = false; renderReports(); });
+    const title = S.final ? "Season recap" : "Season so far", sub = `Season ${sn} · ${seasonRange(sn)} · ${weekSpan(S.weeks)}`;
+    const tk = doc && doc.takeaways ? doc.takeaways : seasonTakeaways(S).map(t => "- " + t).join("\n");
+    const spec = () => seasonSpec(S, tk);
+    const copy = copyMenu([{ label: "Copy text", text: () => seasonMd(S, tk) }, { label: "Copy image", image: spec }], "season-copy");
+    const xlsx = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
+    xlsx.addEventListener("click", () => saveFile(`archacademy-season-${sn}-recap.xlsx`, makeXlsx(seasonSheets(S, tk))));
+    const printBtn = el("button", { type: "button", class: "btn ghost", text: "Print / PDF" });
+    printBtn.addEventListener("click", () => { document.documentElement.classList.add("print-report"); const off = () => { document.documentElement.classList.remove("print-report"); window.removeEventListener("afterprint", off); }; window.addEventListener("afterprint", off); try { window.print(); } catch { off(); } setTimeout(off, 60000); });
+    const thrTxt = `${S.thr}+ round${S.thr === 1 ? "" : "s"}`;
+    const rows = (id, list) => el("div", { class: "replist", id }, ...list);
+    const row = (a, b, cls) => el("div", { class: "reprow" + (cls ? " " + cls : "") }, el("span", {}, a), el("span", { class: cls || "" }, b));
+    const h3 = (id, t, s2) => el("h3", { id }, t, s2 ? el("span", { class: "h3sub", text: `(${s2})` }) : null);
+    const empty = (t) => el("p", { class: "small muted", text: t });
+    const kpi = (k, v, s2) => el("div", { class: "kpi" }, el("span", { class: "small muted", text: k }), el("b", { text: v }), el("span", { class: "small muted", text: s2 || "" }));
+    box.append(titleRow("h2", title, copy, sub, { id: "season-head" }),
+      el("div", { class: "field noprint", style: "max-width:420px" }, el("label", { for: "rep-season2", text: "Season" }), pick),
+      el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, xlsx, printBtn),
+      h3("season-ladder-h", "Season ladder"), ladderEl(L, { scrollEnd: true }), isEditor ? ladderEditor(L) : null,
+      h3("season-glance-h", "Season at a glance"),
+      el("div", { class: "kpis", id: "season-kpis" },
+        kpi("Record", S.rounds ? `${S.wins}–${S.losses}${S.draws ? "–" + S.draws : ""}` : "—", S.rounds ? `rounds · ${S.lanesWon} of ${S.rounds * 3} lanes won` : "no rounds yet"),
+        kpi("Placements", S.placements.some(Boolean) ? S.placements.map((n, i) => n ? `${ordN(i + 1)} ×${n}` : "").filter(Boolean)[0] : "—", S.placements.map((n, i) => n ? `${ordN(i + 1)} ×${n}` : "").filter(Boolean).slice(1).join(" · ")),
+        kpi("Guild Avg DPS", S.avgDps != null ? fmtK(S.avgDps) : "—", S.dpsChange != null ? `${S.dpsChange >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(S.dpsChange * 100))}% first half to second` : ""),
+        kpi("Best week", S.bestWeek ? `Week ${S.bestWeek.k}` : "—", S.bestWeek ? `${ordN(S.bestWeek.place)} · ${S.bestWeek.wins}–${S.bestWeek.losses} · ${S.bestWeek.lanesWon} of ${S.bestWeek.played * 3} lanes` : "")),
+      h3("season-mvps-h", "Season MVPs", "weekly MVP points added up"),
+      S.mvps.length ? el("div", {}, el("div", { class: "mvpcards", id: "season-mvps" }, ...S.mvps.slice(0, 3).map((p, i) => el("div", { class: "mvpcard" }, mvpBadge(i + 1, 44, `Season MVP, ${MVP_PLACE[i]}`),
+          el("div", { style: "min-width:0" }, el("b", { text: p.ign }), el("div", { class: "small", text: `${MVP_PLACE[i]} · ${p.pts} pts` }), el("div", { class: "small muted", text: p.weeks ? `weekly MVP ×${p.weeks}` : "" }))))),
+        S.mvps.length > 3 ? rows("season-mvps-more", S.mvps.slice(3).map((p, i) => row(`${i + 4}. ${p.ign}`, `${p.pts} pts${p.weeks ? ` · MVP ×${p.weeks}` : ""}`))) : null) : empty("No weekly MVPs yet (they need round stats)."),
+      el("div", { class: "recapgrid" },
+        el("div", {}, h3("season-top-h", "Top 10 damage dealers", `avg DPS, ${thrTxt}`), S.top.length ? rows("season-top", S.top.map((p, i) => row(`${i + 1}. ${p.ign}`, `${fmtK(p.avg)} · ${p.n} rounds`))) : empty(`No one has ${thrTxt} with stats yet.`)),
+        el("div", {}, h3("season-up-h", "Most improved DPS", `first half vs second half, ${thrTxt}`), S.improved.length ? rows("season-up", S.improved.map(p => row(p.ign, `▲ ${Math.round(p.gain * 100)}% · ${fmtK(p.early)} → ${fmtK(p.late)}`))) : empty("Shows up once there are rounds in both halves of the season."))),
+      el("div", { class: "recapgrid" },
+        el("div", {}, h3("season-tanks-h", "Top 10 tanks", `time alive vs lane-mates, ${thrTxt}`), S.tanks.length ? rows("season-tanks", S.tanks.map((p, i) => row(`${i + 1}. ${p.ign}`, `alive ${Math.round(p.longer * 100)}% longer · ${p.nb} battles`))) : empty(`No one has ${thrTxt} of tank data yet.`)),
+        el("div", {}, h3("season-heal-h", "Top healers", `healing vs lane-mates, ${thrTxt}`), S.healers.length ? rows("season-heal", S.healers.map((p, i) => row(`${i + 1}. ${p.ign}`, `${p.rel.toFixed(1)}x lane-mates · ${fmtK(p.hps)} healing/s`))) : empty("No healing stats yet."))),
+      el("div", { class: "recapgrid" },
+        el("div", {}, h3("season-best-h", "Best rounds of the season", "each player's best"), S.best.length ? rows("season-best", S.best.map((b, i) => row(`${i + 1}. ${b.ign} · W${b.k} R${b.round} · ${LANE_LABEL[b.lane]}`, `${fmtK(b.dps)} DPS`))) : empty("No rounds with stats yet.")),
+        el("div", {}, h3("season-opp-h", "Record vs each opponent"), S.opponents.length ? rows("season-opp", S.opponents.map(o => row(`${o.guild} · ${o.n} round${o.n === 1 ? "" : "s"}`, `${o.w}–${o.l}${o.d ? "–" + o.d : ""} · ${o.lw} of ${o.ln} lanes`, o.w > o.l ? "good" : o.l > o.w ? "err" : ""))) : empty("No rounds played yet."))));
+    // takeaways (officers edit them, like the weekly recap's)
+    if (seasonEdit && isEditor) {
+      const ta = el("textarea", { rows: "8", style: "width:100%", id: "season-tk-edit" }); ta.value = tk;
+      const save = el("button", { type: "button", class: "btn", text: "Save takeaways" }), cancel = el("button", { type: "button", class: "btn ghost", text: "Cancel" });
+      save.addEventListener("click", async () => { save.disabled = true; try { await saveSeason(sn, ta.value.trim(), "takeaways edited"); seasonEdit = false; renderReports(); } catch { save.disabled = false; } });
+      cancel.addEventListener("click", () => { seasonEdit = false; renderReports(); });
+      box.append(h3("season-tk-h", "Takeaways"), ta, el("div", { class: "row", style: "gap:8px" }, save, cancel));
+    } else {
+      const ed = isEditor ? el("button", { type: "button", class: "btn ghost noprint", text: "Edit takeaways" }) : null;
+      if (ed) ed.addEventListener("click", () => { seasonEdit = true; renderReports(); });
+      box.append(el("div", { class: "row", style: "justify-content:space-between;align-items:center;gap:8px" }, el("h3", { id: "season-tk-h", text: "Takeaways" }), ed),
+        el("ul", { class: "tips", id: "season-takeaways" }, ...tk.split("\n").map(t => t.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean).map(t => el("li", { text: t }))),
+        el("p", { class: "small muted", text: doc ? `Saved ${dateLabel(doc.builtAt)} by ${doc.builtBy}${doc.edited ? " · takeaways edited" : ""}` : S.final ? "Not saved yet: it's saved the next time an officer opens the dashboard." : "Updates as the season's rounds come in. Saved once the last week is final." }));
+    }
+  }
+  function seasonMd(S, tk) {
+    const L = S.ladder, lines = [`🏆 **${S.final ? "SEASON " + S.sn + " RECAP" : "SEASON " + S.sn + " SO FAR"}** · ${seasonRange(S.sn)}`];
+    if (L.tier) lines.push(`**${L.tier.name}**${L.start != null && L.current != null ? ` · ${L.start} → ${L.current} pts (${L.current - L.start >= 0 ? "+" : ""}${L.current - L.start})` : ""}`);
+    lines.push(L.chips.filter(c => c.how !== "upcoming").map(c => `W${c.k} ${c.place ? ordN(c.place) + (c.how === "worked out" ? "*" : "") : "?"}`).join(" · "));
+    lines.push("", `📊 ${S.wins}–${S.losses}${S.draws ? "–" + S.draws : ""} in rounds · ${S.lanesWon} of ${S.rounds * 3} lanes · ${S.placements.map((n, i) => n ? `${ordN(i + 1)} ×${n}` : "").filter(Boolean).join(", ")}`);
+    if (S.mvps.length) { lines.push("", "🎖️ **SEASON MVPS**"); S.mvps.slice(0, 3).forEach((p, i) => lines.push(`${["🥇", "🥈", "🥉"][i]} **${p.ign}** · ${p.pts} pts`)); }
+    if (S.top.length) { lines.push("", `🔥 **TOP DAMAGE DEALERS** (avg DPS, ${S.thr}+ rounds)`); S.top.slice(0, 5).forEach((t, i) => lines.push(`${i + 1}. **${t.ign}** · ${fmtRate(t.avg)} over ${t.n} rounds`)); }
+    if (S.improved.length) { lines.push("", "📈 **MOST IMPROVED**"); S.improved.slice(0, 3).forEach(p => lines.push(`- **${p.ign}** · ${fmtRate(p.early)} → ${fmtRate(p.late)} (+${Math.round(p.gain * 100)}%)`)); }
+    if (S.tanks.length) { lines.push("", "🛡️ **TOP TANKS**"); S.tanks.slice(0, 3).forEach((p, i) => lines.push(`${i + 1}. **${p.ign}** · alive ${Math.round(p.longer * 100)}% longer than lane-mates`)); }
+    if (S.best.length) { lines.push("", "💥 **BEST ROUNDS**"); S.best.slice(0, 3).forEach(b => lines.push(`- **${b.ign}** · ${fmtRate(b.dps)} (Week ${b.k} R${b.round}, ${LANE_LABEL[b.lane]})`)); }
+    const tks = tk.split("\n").map(t => t.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean);
+    if (tks.length) { lines.push("", "📝 **TAKEAWAYS**"); tks.forEach(t => lines.push(`- ${t}`)); }
+    return lines.join("\n");
+  }
+  function seasonSpec(S, tk) {
+    const L = S.ladder, tbl = (heading, cols, rowsA) => rowsA.length ? { heading, table: { columns: cols, rows: rowsA } } : null;
+    return { title: `ArchAcademy · Season ${S.sn} ${S.final ? "recap" : "so far"}`, subtitle: `${seasonRange(S.sn)} · ${weekSpan(S.weeks)}`,
+      sections: [
+        { ladder: { lines: tierLines(L.current), tier: L.tier ? L.tier.name : "Tier unknown", line: L.start != null && L.current != null ? `${L.start} → ${L.current} pts · ${L.current - L.start >= 0 ? "+" : ""}${L.current - L.start}` : "", start: L.start,
+          chips: L.chips.map(c => ({ k: c.k, place: c.place, how: c.how, delta: c.delta, after: c.after })) } },
+        tbl("Season at a glance", [{ label: "Record" }, { label: "Placements", w: 1.4 }, { label: "Guild Avg DPS" }, { label: "Best week" }],
+          [[`${S.wins}–${S.losses}${S.draws ? "–" + S.draws : ""}`, S.placements.map((n, i) => n ? `${ordN(i + 1)} ×${n}` : "").filter(Boolean).join(", ") || "—", S.avgDps != null ? fmtK(S.avgDps) : "—", S.bestWeek ? `Week ${S.bestWeek.k}` : "—"]]),
+        { grid: [tbl("Season MVPs", [{ label: "#", w: 0.35 }, { label: "Player", w: 1.9 }, { label: "Points", align: "right" }], S.mvps.slice(0, 5).map((p, i) => [String(i + 1), p.ign, String(p.pts)])),
+          tbl("Each player's best round", [{ label: "Player", w: 1.5 }, { label: "Where", w: 1.2 }, { label: "DPS", align: "right" }], S.best.slice(0, 5).map(b => [b.ign, `W${b.k} R${b.round} ${LANE_SHORT[b.lane]}`, fmtK(b.dps)]))] },
+        { grid: [tbl(`Top 10 damage dealers (${S.thr}+ rounds)`, [{ label: "#", w: 0.35 }, { label: "Player", w: 1.9 }, { label: "Avg DPS", align: "right" }], S.top.map((p, i) => [String(i + 1), p.ign, fmtK(p.avg)])),
+          tbl("Most improved DPS", [{ label: "Player", w: 1.9 }, { label: "1st → 2nd half", align: "right", w: 1.3 }], S.improved.map(p => [p.ign, `${fmtK(p.early)} → ${fmtK(p.late)}`]))] },
+        { grid: [tbl("Top 10 tanks", [{ label: "#", w: 0.35 }, { label: "Player", w: 1.9 }, { label: "vs lane-mates", align: "right" }], S.tanks.map((p, i) => [String(i + 1), p.ign, `${Math.round(p.longer * 100)}% longer`])),
+          tbl("Top healers", [{ label: "Player", w: 1.9 }, { label: "vs lane-mates", align: "right" }], S.healers.map(p => [p.ign, `${p.rel.toFixed(1)}x`]))] },
+        { grid: [tbl("Record vs each opponent", [{ label: "Guild", w: 1.8 }, { label: "Record", align: "right" }, { label: "Lanes", align: "right" }], S.opponents.map(o => [o.guild, { text: `${o.w}–${o.l}${o.d ? "–" + o.d : ""}`, color: o.w > o.l ? "good" : o.l > o.w ? "bad" : null }, `${o.lw}/${o.ln}`])),
+          { heading: "Takeaways", bullets: tk.split("\n").map(t => t.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean).slice(0, 6) }] }].filter(Boolean) };
+  }
+  function seasonSheets(S, tk) {
+    const L = S.ladder;
+    return [
+      { name: "Summary", rows: [["Item", "Value"], ["Season", S.sn], ["Status", S.final ? "final" : "in progress"], ["Tier", L.tier ? L.tier.name : ""], ["Start points", L.start ?? ""], ["Current points", L.current ?? ""],
+        ["Rounds won", S.wins], ["Rounds lost", S.losses], ["Draws", S.draws], ["Lanes won", S.lanesWon], ["Lanes played", S.rounds * 3], ["Guild Avg DPS", S.avgDps != null ? Math.round(S.avgDps) : ""], ["Counted from (rounds)", S.thr]] },
+      { name: "Ladder", rows: [["Week", "Placement", "How we know", "Tier points", "Total after"], ...L.chips.map(c => [c.k, c.place || "", c.how, c.delta ?? "", c.after ?? ""])] },
+      { name: "Season MVPs", rows: [["Rank", "Player", "Points", "Weeks in weekly top 3"], ...S.mvps.map((p, i) => [i + 1, p.ign, p.pts, p.weeks])] },
+      { name: "Top damage dealers", rows: [["Rank", "Player", "Avg DPS", "Counted rounds"], ...S.top.map((p, i) => [i + 1, p.ign, Math.round(p.avg), p.n])] },
+      { name: "Most improved DPS", rows: [["Player", "First half avg DPS", "Second half avg DPS", "Change %"], ...S.improved.map(p => [p.ign, Math.round(p.early), Math.round(p.late), Math.round(p.gain * 100)])] },
+      { name: "Top tanks", rows: [["Rank", "Player", "Time alive vs lane-mates %", "Battles"], ...S.tanks.map((p, i) => [i + 1, p.ign, Math.round(p.longer * 100), p.nb])] },
+      { name: "Top healers", rows: [["Player", "Healing vs lane-mates (x)", "Healing per second", "Battles"], ...S.healers.map(p => [p.ign, +p.rel.toFixed(2), Math.round(p.hps), p.n])] },
+      { name: "Best rounds", rows: [["Player", "Week", "Round", "Lane", "Opponent", "DPS"], ...S.bestAll.map(b => [b.ign, b.k, b.round, LANE_LABEL[b.lane], b.opponent, Math.round(b.dps)])] },
+      { name: "Each player's best", rows: [["Player", "Week", "Round", "Lane", "Opponent", "DPS"], ...S.best.map(b => [b.ign, b.k, b.round, LANE_LABEL[b.lane], b.opponent, Math.round(b.dps)])] },
+      { name: "Opponents", rows: [["Guild", "Rounds", "Won", "Lost", "Draw", "Lanes won", "Lanes played"], ...S.opponents.map(o => [o.guild, o.n, o.w, o.l, o.d, o.lw, o.ln])] },
+      { name: "Takeaways", rows: [["Takeaway"], ...tk.split("\n").map(t => [t.replace(/^\s*[-•]\s*/, "").trim()]).filter(r => r[0])] }];
+  }
+  if (window.__expose) { window.__seasonLadder = (sn) => { const L = seasonLadder(sn); return { start: L.start, current: L.current, tier: L.tier && L.tier.name, conflict: L.conflict, chips: L.chips.map(c => ({ k: c.k, place: c.place, how: c.how, delta: c.delta, after: c.after })) }; };
+    window.__buildSeason = (sn) => JSON.parse(JSON.stringify(buildSeason(sn))); window.__seasonThreshold = seasonThreshold; window.__seasonMd = (sn) => { const S = buildSeason(sn); return seasonMd(S, seasonTakeaways(S).map(t => "- " + t).join("\n")); };
+    window.__seasonReset = seasonReset; window.__tierOf = (p) => tierOf(p).name; }   // tests only
 
   // ----- player report card (everyone; a member starts on their own card) -----
   function renderPlayerCard(box) {
@@ -3802,7 +4205,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   function closeGearPop() { const p = $("gear-pop"); if (p) p.remove(); }
   document.addEventListener("click", closeGearPop);
   // Top 5 anchors: highest Lane HP (if anchor) among active members.
-  const topAnchors = (all) => all.filter(m => (m.status || "active") === "active" && calcHp(m) != null).sort((a, z) => calcHp(z) - calcHp(a)).slice(0, 5).map(m => m.id);
+  // game rule (Daby 12/21): a lane's anchor is the player with the most Mythic artifact stars (Legendary breaks a tie); their
+  // Mythic and Legendary stars then set the lane HP bonus. So the top 5 are ranked by Mythic stars, not by lane HP.
+  const topAnchors = (all) => all.filter(m => (m.status || "active") === "active" && calcHp(m) != null).sort((a, z) => (z.artifacts.mythic - a.artifacts.mythic) || (z.artifacts.leg - a.artifacts.leg)).slice(0, 5).map(m => m.id);
   // Keep every table's column headings just under the pinned top bar (and the pinned round buttons) while the page scrolls.
   // Tables sit in side-scrolling wrappers, which break CSS sticky, so the heading row is shifted with a transform instead.
   let headsQueued = false;
@@ -3931,7 +4336,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
 
   // Roster columns, in Daby's order (Dec 17). Each column builds its own table cell and its own cell in the
   // "Copy as image" picture, so the picture always matches the table on screen.
-  const nameCell = (m, anchors, extra) => el("td", {}, anchors.includes(m.id) ? el("span", { title: `Top 5 anchor (#${anchors.indexOf(m.id) + 1} by Lane HP)`, "aria-label": "Top 5 anchor", text: "⚓ " }) : null, el("b", { text: m.ign }), extra || null);
+  const nameCell = (m, anchors, extra) => el("td", {}, anchors.includes(m.id) ? el("span", { title: `Top 5 anchor (#${anchors.indexOf(m.id) + 1} by Mythic artifact stars)`, "aria-label": "Top 5 anchor", text: "⚓ " }) : null, el("b", { text: m.ign }), extra || null);
   const imgName = (m, anchors) => ({ text: (anchors.includes(m.id) ? "⚓ " : "") + m.ign, bold: true });
   const powerTxt = (m) => m.power?.m != null ? `${m.power.m.toFixed(2)}M` : "—";
   const charTxt = (m) => m.preset?.chars?.[0]?.name ? m.preset.chars[0].name + ((m.preset.chars || []).slice(1).filter(Boolean).length ? " · " + m.preset.chars.slice(1).filter(Boolean).map(c => c.name).join(", ") : "") : "—";
@@ -6702,8 +7107,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   const guildPow = (m) => m >= 1000 ? (m / 1000).toFixed(2) + "B" : m.toFixed(1) + "M";   // guild power is stored in millions
   const lockText = (at) => at.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
   // Lanes lock at 12:00 UTC on the round's day (4:00 AM PT). Before that we're preparing; after it, locked until results come in.
+  // Deployments lock every Friday at 12:00 UTC for all three rounds (game rules; confirmed by Daby 12/21), so a round's
+  // lock is the Friday of its week, even when it's fought on Saturday or Sunday.
+  function lockAt(date) {
+    const d = new Date(String(date).slice(0, 10) + "T12:00:00Z"); if (isNaN(d)) return null;
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - 5 + 7) % 7));
+    return d;
+  }
+  if (window.__expose) { window.__lockAt = (d) => { const x = lockAt(d); return x && x.toISOString(); }; window.__laneLock = (r) => { const x = laneLockState(r); return { label: x.label, locked: x.locked, at: x.at && x.at.toISOString() }; }; }   // tests only
   function laneLockState(r) {
-    const at = r.date ? new Date(r.date + "T12:00:00Z") : null;
+    const at = r.date ? lockAt(r.date) : null;
     if (r.result) return { label: "Played", locked: true, at };
     if (at && Date.now() >= at.getTime()) return { label: "Locked", locked: true, at };
     if (at) return { label: `Preparing · locks ${lockText(at)}`, locked: false, at };
@@ -7690,7 +8103,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const rows = [1, 2, 3].map(n => ({ n, opp: el("input", { type: "text", placeholder: "Opponent guild", list: "exp-opp-list2", style: "width:150px" }),
       pow: el("input", { type: "text", placeholder: "e.g. 655.42M", style: "width:100px" }), date: el("input", { type: "text", value: addDays(start, n + 2), style: "width:120px" }),
       lock: el("div", { class: "small muted" }) }));
-    const showLock = (r) => { const v = r.date.value.trim(); r.lock.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? "Lanes lock " + lockText(new Date(v + "T12:00:00Z")) : ""; };
+    const showLock = (r) => { const v = r.date.value.trim(); r.lock.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? "Lanes lock " + lockText(lockAt(v)) : ""; };
     rows.forEach(r => { r.date.addEventListener("input", () => showLock(r)); showLock(r); });
     iDate.addEventListener("change", () => { if (/^\d{4}-\d{2}-\d{2}$/.test(iDate.value.trim())) rows.forEach(r => { r.date.value = addDays(iDate.value.trim(), r.n + 2); showLock(r); }); });
     const files = el("input", { type: "file", accept: "image/*", multiple: "", id: "nw-files" });
@@ -7873,7 +8286,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const ms = allMembers().filter(m => m.status !== "left"), vids = ms.map(m => m.power && m.power.src === "profile video" ? m.power.date : null).filter(Boolean).sort();
     const legacyVid = vids.length && inWeek(w, vids[vids.length - 1]) ? vids[vids.length - 1] : null;
     for (const r of (w.rounds || [])) {
-      const day = r.date ? lockText(new Date(r.date + "T12:00:00Z")) : "";
+      const day = r.date ? lockText(lockAt(r.date)) : "";
       const name = r.opponent && r.opponent !== "tbd" ? r.opponent : null;
       const o = name ? allOpponents()[name] : null;
       const scans = (o && o.scans || []).filter(sc => inWeek(w, sc.date));
@@ -8255,7 +8668,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     let rerQueued = false;
     const rer = () => { if (rerQueued) return; rerQueued = true; setTimeout(() => { rerQueued = false;
       if (!expEditing && !$("view-expedition").hidden) renderExpedition(); if (!$("view-roster").hidden) renderRoster();
-      if (!$("view-reports").hidden && !repEdit) renderReports(); maybeAutoRecap(); }, 60); };
+      if (!$("view-reports").hidden && !repEdit) renderReports(); maybeAutoRecap(); maybeAutoSeason(); }, 60); };
     db.collection("expedition").onSnapshot((snap) => {
       const n = {}; for (const d of snap.docs) n[d.id] = d.data(); expHead = n;
       for (const id of Object.keys(n)) if (!roundSubs[id] && !Array.isArray(n[id].rounds))
@@ -8270,8 +8683,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     }, () => {});
     db.collection("reports").onSnapshot((snap) => {
       const n = {}; for (const d of snap.docs) n[d.id] = d.data(); reportsDb = n; reportsLoaded = true;
-      if (!$("view-reports").hidden && !repEdit) renderReports();
-      maybeAutoRecap();
+      if (!$("view-reports").hidden && !repEdit && !seasonEdit) renderReports();
+      maybeAutoRecap(); maybeAutoSeason();
     }, () => {});
     db.collection("observations").onSnapshot((snap) => {
       if (!snap.docs.length) return;   // nothing copied yet: keep the seed's list
@@ -8363,6 +8776,35 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const section = (s, P, inner) => {
       if (s.grid) return grid(s.grid, P, inner);
       if (s.heading) push((c, yy) => { c.font = font(14, 700); c.fillStyle = C.muted; c.fillText(s.heading.toUpperCase(), P, yy + 16); }, 26);
+      if (s.ladder) {   // season ladder (Daby 12/21): tier line, points chart, one chip per week (week, placement, tier points)
+        const Lg = s.ladder, n = Lg.chips.length, gap = 4, cw = (inner - gap * (n - 1)) / n, tl = Lg.lines || [];
+        push((c, yy) => { c.fillStyle = C.alt; c.fillRect(P, yy, inner, 30); c.font = font(16, 700); c.fillStyle = C.accent; c.fillText(Lg.tier, P + 10, yy + 21);
+          if (Lg.line) { c.font = font(14); c.fillStyle = C.ink; c.textAlign = "right"; c.fillText(Lg.line, P + inner - 10, yy + 20); c.textAlign = "left"; } }, 52);
+        const pts = [{ k: 0, v: Lg.start }, ...Lg.chips.map(x => ({ k: x.k, v: x.after }))].filter(q => q.v != null);
+        if (pts.length) {
+          const lo = Math.min(...pts.map(q => q.v), ...tl.map(t => t.lo)), hi = Math.max(...pts.map(q => q.v), ...tl.map(t => t.lo)), pad = Math.max(30, (hi - lo) * 0.12), y0 = lo - pad, y1 = hi + pad, H = 130;
+          const X = (k) => k === 0 ? P : P + (k - 1) * (cw + gap) + cw / 2, Y = (v, yy) => yy + H - (v - y0) / (y1 - y0) * H;
+          push((c, yy) => {
+            c.lineWidth = 1; c.setLineDash([4, 4]); c.strokeStyle = C.accent; c.font = font(12); c.fillStyle = C.accent;
+            tl.forEach((t, i) => { c.beginPath(); c.moveTo(P, Y(t.lo, yy)); c.lineTo(P + inner, Y(t.lo, yy)); c.stroke(); c.textAlign = "right"; c.fillText(`${t.lo} ${t.short}`, P + inner - 2, Y(t.lo, yy) + (i ? -5 : 14)); c.textAlign = "left"; });
+            for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], cont = b.k - a.k === 1;
+              c.setLineDash(cont ? [] : [3, 5]); c.lineWidth = cont ? 3 : 1.5; c.strokeStyle = cont ? C.Oracle || C.accent : C.muted;
+              c.beginPath(); c.moveTo(X(a.k), Y(a.v, yy)); c.lineTo(X(b.k), Y(b.v, yy)); c.stroke(); }
+            c.setLineDash([]);
+            for (const q of pts) { c.fillStyle = q.k === 0 ? C.muted : C.Oracle || C.accent; c.beginPath(); c.arc(X(q.k), Y(q.v, yy), 4, 0, Math.PI * 2); c.fill(); }
+            const lp = pts[pts.length - 1]; c.font = font(13, 700); c.fillStyle = C.ink; c.textAlign = "center"; c.fillText(String(lp.v), X(lp.k), Y(lp.v, yy) - 9); c.textAlign = "left";
+            if (Lg.start != null) { c.font = font(12); c.fillStyle = C.muted; c.fillText(`${Lg.start} start`, P + 8, Y(Lg.start, yy) - 6); }
+          }, H + 10);
+        }
+        push((c, yy) => {
+          Lg.chips.forEach((x, i) => { const x0 = P + i * (cw + gap), up = x.how === "upcoming", est = x.how === "worked out" || x.how === "unknown";
+            const fill = x.place === 1 ? C.accent : x.place === 4 ? C.bad : x.place === 2 ? C.alt : C.bg, ink = x.place === 1 || x.place === 4 ? "#ffffff" : x.place ? C.ink : C.muted;
+            c.fillStyle = fill; c.fillRect(x0, yy, cw, 62); c.strokeStyle = C.line; c.lineWidth = 1; c.setLineDash(est || up || !x.place ? [3, 3] : []); c.strokeRect(x0 + 0.5, yy + 0.5, cw - 1, 61); c.setLineDash([]);
+            c.textAlign = "center"; c.font = font(12); c.fillStyle = ink === "#ffffff" ? ink : C.muted; c.fillText(`W${x.k}`, x0 + cw / 2, yy + 16);
+            c.font = font(15, 700); c.fillStyle = ink; c.fillText(x.place ? ordN(x.place) + (x.how === "worked out" ? "*" : "") : up ? "·" : "?", x0 + cw / 2, yy + 36);
+            c.font = font(12); c.fillText(up ? "·" : x.delta != null ? (x.delta > 0 ? "+" : x.delta < 0 ? "−" : "") + Math.abs(x.delta) : "?", x0 + cw / 2, yy + 54); c.textAlign = "left"; });
+        }, 72);
+      }
       if (s.text) { measure.font = font(16); for (const ln of wrapText(measure, s.text, inner)) push((c, yy) => { c.font = font(16); c.fillStyle = C.ink; c.fillText(ln, P, yy + 17); }, ln ? 23 : 12); y += 6; }
       if (s.md) {
         const runFont = (r, sz) => (r.i ? "italic " : "") + font(sz, r.b ? 700 : 400);
