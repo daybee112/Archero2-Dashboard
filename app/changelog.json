@@ -6,6 +6,20 @@
  },
  "releases": [
   {
+   "id": "v12.4.0",
+   "date": "2026-12-22",
+   "by": "Daby",
+   "title": "Season recap, Friday lock, anchor by Mythic stars",
+   "changes": [
+    "New report: Season recap (Reports → 🏆 Season recap). It shows the season ladder: a points chart over one chip per week (placement and tier points), with dotted lines for the current tier and the next one up.",
+    "Weeks without a result on record are worked out from the points when the math allows (marked *). Officers can correct the points under \"Correct points\".",
+    "Also in the recap: the season at a glance, season MVPs, top damage dealers, most improved, top tanks and healers, each player's best round, our record against each opponent, and takeaways officers can edit.",
+    "The recap has Copy text and Copy image, Download .xlsx and Print / PDF. It only counts players with enough rounds on record (up to 5, fewer early in a season), and it's saved once the season's last week is final.",
+    "Lineups lock Friday 12:00 UTC for all three rounds, matching the game. Countdowns and the new-week form use it.",
+    "Anchors follow the game rule: the player with the most Mythic artifact stars (Legendary stars break a tie). Roster's top 5 anchors are ranked that way."
+   ]
+  },
+  {
    "id": "v12.3.0",
    "date": "2026-12-21",
    "by": "Daby",
