@@ -52,6 +52,8 @@ Agreed with Daby on Dec 21, 2026. Every build follows this. When a case isn't co
   - Damage taken: **40K taken/s**
 - Never "69 K/s".
 
+**Written text follows the guide too.** Round plans, notes, key notes, lessons, recap takeaways and findings use the same number, unit, date and wording rules as the screens, whether the dashboard writes them or Claude does. Text an officer types is left as they wrote it, unless they ask for a cleanup.
+
 ## 6. Dates and times
 
 Dates must read the same for players everywhere, so the month is always a word, never a number (no 11/2 or 2/11).
