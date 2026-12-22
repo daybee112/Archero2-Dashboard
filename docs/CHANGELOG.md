@@ -78,6 +78,7 @@ remove them from this list.
 - **v12.2.0:** same for `dashboard/releases/v12.2.0/` (`index.html`, `changelog.json`).
 - **v12.2.1:** same for `dashboard/releases/v12.2.1/` (`index.html`, `changelog.json`).
 - **v12.3.0:** same for `dashboard/releases/v12.3.0/` (`index.html`, `changelog.json`, `expedition-seed.json`).
+- **v12.4.0:** same for `dashboard/releases/v12.4.0/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -172,7 +173,31 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.3.0 — 2026-12-21 — live
+### v12.4.0 — 2026-12-22 — live
+- **Type:** minor (a new report; per Daby). Branches `fix/friday-lock`, `fix/anchor-mythic`, `feature/season-recap`,
+  `fix/season-polish`, `feature/season-best-per-player`, `fix/season-picker-lines`, `fix/season-native-picker`; their commits
+  cherry-picked onto `release/v12.4.0`, cut from `main`, so the held `fix/result-name-snap` stays out → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.3.0 (platform version `1797907809-b013`, unchanged since that release).
+- **Headless test before publish:** full suite on `release/v12.4.0`, all passed except the known offline "no JS errors" check
+  in `run`.
+- **Changes:** new Season recap report (season ladder: points chart over one chip per week with placement and tier points,
+  dotted lines for the current and next tier, unknown weeks worked out from the points, officer point corrections; season at
+  a glance, MVPs, top damage dealers, most improved, tanks, healers, each player's best round, record vs each opponent,
+  editable takeaways; Copy text/image, .xlsx, print; round threshold min(5, max(1, ceil(rounds/2))); saved when the season's
+  last week is final); lineups lock Friday 12:00 UTC for all three rounds; anchors ranked by Mythic artifact stars
+  (Legendary breaks ties). Season picker stays the phone's own control (Daby).
+- **Platform version:** `1797923547-c8e7`
+- **Files** (23; 2 changed):
+  - `index.html` · 867930 bytes · `04cac3d2b1faa02875c6792a26aa035f0f707c9bf4110f095c179b00c4f475f1`
+  - `changelog.json` · 54283 bytes · `04963ef28d0a5796625f24379e357ba26da03143b37d51f176fd45b936802824`
+  - the other 21 unchanged from v12.3.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Data:** `reports/ladder-5` (Season 5 start 1000, total 1255 after Week 11) written before the release, logged in the
+  activity log.
+- **Archive:** GitHub `main`, release branch `release/v12.4.0`.
+
+### v12.3.0 — 2026-12-21
 - **Type:** minor (expands copying and applies the new style guide; per Daby). Branches `feature/copy-discord`,
   `feature/copy-menus`, `fix/style-pass`, `fix/rate-units`, `fix/notes-units`, `docs/style-guide`, `docs/style-guide-name`;
   their commits cherry-picked onto `release/v12.3.0`, cut from `main`, so the held `fix/result-name-snap` stays out → `main`.
