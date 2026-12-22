@@ -113,7 +113,7 @@ async def main():
         await pg.fill("#roster-search", "daybee"); await pg.wait_for_timeout(100)
         await pg.click("#roster-body tr:first-child"); await pg.wait_for_timeout(300)
         panel = await pg.inner_text("#member-panel")
-        check("profile shows calc + DPS", "atk bonus" in panel.lower() and re.search(r"\d+ K/s", panel) is not None and "4.45%" in panel, panel[panel.find("POWER"):panel.find("POWER")+400] if "POWER" in panel else panel[-400:])
+        check("profile shows calc + DPS", "atk bonus" in panel.lower() and re.search(r"\d+K\b", panel) is not None and "4.45%" in panel, panel[panel.find("POWER"):panel.find("POWER")+400] if "POWER" in panel else panel[-400:])
         await pg.click("text=This is me: link to my account"); await pg.wait_for_timeout(400)
         check("linked: you chip + whoami", "you" in await pg.inner_text("#roster-body") and "daybee" in await pg.inner_text("#whoami-ign"))
         prof = json.loads(await pg.evaluate("JSON.stringify(window.__store.get('data/users/u-officer/builds-account'))"))

@@ -44,6 +44,14 @@ Agreed with Daby on Dec 21, 2026. Every build follows this. When a case isn't co
 | Percentages | whole number | 87% |
 | Multipliers | one decimal + x | absorbed 1.6x damage vs lane mates |
 
+**Units: the label carries the unit, the number stays clean.**
+- **Tables and labeled stat boxes:** the column header or box label says what it is ("Avg DPS", "Healing / s"), so the value is just **69K**.
+- **Sentences, tooltips and Discord text** (no label nearby): add a plain word, never an acronym.
+  - Damage: **69K DPS**
+  - Healing: **12K healing/s** (not "HPS")
+  - Damage taken: **40K taken/s**
+- Never "69 K/s".
+
 ## 6. Dates and times
 
 Dates must read the same for players everywhere, so the month is always a word, never a number (no 11/2 or 2/11).
