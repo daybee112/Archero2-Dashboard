@@ -6,6 +6,23 @@
  },
  "releases": [
   {
+   "id": "v12.3.0",
+   "date": "2026-12-21",
+   "by": "Daby",
+   "title": "One copy button everywhere, Round plan, style guide",
+   "changes": [
+    "One copy button per report, round and table, at the right end of its title. With more than one thing to copy it says \"Copy ▾\" and opens a menu; otherwise it says what it copies, like \"Copy image\". Download .xlsx and Print / PDF stay separate.",
+    "Rounds: one Copy menu with Copy plan, then Copy results text and Copy results image once the round is played. The separate lineup and results image buttons are gone.",
+    "Weekly recap and Expedition results: Copy text and Copy image in one menu. Incomplete presets (names, table) and Sign-ups (image, names) too.",
+    "Text copied for Discord comes in parts when it's past Discord's 2,000-character limit (\"Copy text, part 1 of 2\"). If your browser blocks copying, the text or picture opens so you can copy or save it yourself.",
+    "\"Message to the officers\" is now \"Round plan\".",
+    "Dates always spell out the month (\"Sun, Nov 22\", \"Dec 15–21\"), so they read the same everywhere. Times show the time zone.",
+    "DPS reads \"69K\" in tables and labeled boxes, \"69K DPS\" in sentences and Discord text; healing reads \"12K healing/s\".",
+    "Lines with \" · \" only wrap between pieces. Long titles are cut off with \"…\". Buttons are one size. On a computer, table rows and buttons light up under the mouse.",
+    "Roster on phones: the officer buttons sit on their own row under the title."
+   ]
+  },
+  {
    "id": "v12.2.1",
    "date": "2026-12-21",
    "by": "Daby",
