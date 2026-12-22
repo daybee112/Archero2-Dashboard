@@ -418,7 +418,7 @@ tr.tampered td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
 .tierbadge b { color: var(--accent); } .tierbadge span { margin-left: auto; font-variant-numeric: tabular-nums; }
 .ladscroll { overflow-x: auto; }
 .ladinner { min-width: 100%; padding: 18px 0 0 6px; box-sizing: border-box; }
-.ladchart { position: relative; height: 96px; margin: 4px 0 6px; }
+.ladchart { position: relative; height: 130px; margin: 4px 0 6px; }
 .ladchart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ladchart .tierline { stroke: var(--accent); stroke-dasharray: 4 4; stroke-width: 1; }
 .ladchart .ptline { stroke: var(--oracle); stroke-width: 2.5; }
@@ -438,6 +438,12 @@ tr.tampered td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
 .ladchip.p1 .lw, .ladchip.p4 .lw { color: inherit; }
 .ladchip.q, .ladchip.est { border-style: dashed; } .ladchip.q { color: var(--muted); }
 .ladedit summary { display: inline-block; cursor: pointer; list-style: none; }
+.ladlab.tierlab.nexttier { transform: translateY(-115%); }
+.pickmenu { display: block; }
+.pickbtn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.pickbtn .pickval { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pickbtn .pickcaret { color: var(--muted); }
+.picklist { left: 0; right: 0; min-width: 100%; }
 .ladedit summary::-webkit-details-marker { display: none; }
 @media (max-width: 560px) { .ladinner { min-width: 744px; } .ladchip .lw, .ladchip .lt { font-size: .82rem; } .ladlab { font-size: .82rem; } }
 /* one button size everywhere (STYLE-GUIDE.md §8); a bit smaller only on phones, where rows need the room */
@@ -3229,6 +3235,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     { name: "Ironbound Oath", short: "Ironbound", lo: 300, pts: [100, 75, 50, 25], streak: [20, 30] },
     { name: "Woodbound Pact", short: "Woodbound", lo: 0, pts: [100, 75, 50, 25], streak: [20, 30] }];   // the screens show 200–299; below 200 isn't covered
   const tierOf = (p) => TIERS.find(t => p >= t.lo);
+  // the chart's dotted lines (Daby 12/22): the floor of the current tier and of the next one up (just the floor at the top tier)
+  const tierLines = (p) => { if (p == null) return []; const i = TIERS.indexOf(tierOf(p)), cur = TIERS[i], nx = TIERS[i - 1];
+    return [{ lo: cur.short === "Woodbound" ? 200 : cur.lo, short: cur.short }, nx ? { lo: nx.lo, short: nx.short } : null].filter(Boolean); };
   // a new season's starting points from last season's final total (game's reset table)
   const seasonReset = (p) => p < 600 ? p : p < 700 ? 550 : p < 800 ? 600 : p < 900 ? 650 : p < 1000 ? 750 : p < 1100 ? 850 : p < 1200 ? 950 : 1000;
   const SEASON_WEEKS = 12;
@@ -3411,12 +3420,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const pts = [{ k: 0, v: L.start }, ...L.chips.map(c => ({ k: c.k, v: c.after }))].filter(p => p.v != null);
     const chart = el("div", { class: "ladchart", "aria-hidden": "true" });
     if (pts.length) {
-      const lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v)), pad = Math.max(30, (hi - lo) * 0.15), y0 = lo - pad, y1 = hi + pad;
+      const tl = tierLines(L.current), lo = Math.min(...pts.map(p => p.v), ...tl.map(t => t.lo)), hi = Math.max(...pts.map(p => p.v), ...tl.map(t => t.lo)), pad = Math.max(30, (hi - lo) * 0.12), y0 = lo - pad, y1 = hi + pad;
       const X = (k) => k === 0 ? 0 : (k - 0.5) / SEASON_WEEKS * 100, Y = (v) => 100 - (v - y0) / (y1 - y0) * 100;
       const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
       svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none");
       const ln = (x1, y1_, x2, y2, cls) => { const e = document.createElementNS(NS, "line"); Object.entries({ x1, y1: y1_, x2, y2 }).forEach(([a, b]) => e.setAttribute(a, b)); e.setAttribute("class", cls); e.setAttribute("vector-effect", "non-scaling-stroke"); svg.append(e); };
-      for (const t of TIERS) if (t.lo > y0 && t.lo < y1) { ln(0, Y(t.lo), 100, Y(t.lo), "tierline"); chart.append(el("span", { class: "ladlab tierlab", style: `top:${Y(t.lo)}%`, text: `${t.lo} ${t.short}` })); }
+      tl.forEach((t, i) => { ln(0, Y(t.lo), 100, Y(t.lo), "tierline"); chart.append(el("span", { class: "ladlab tierlab" + (i ? " nexttier" : ""), style: `top:${Y(t.lo)}%`, text: `${t.lo} ${t.short}` })); });
       for (let i = 1; i < pts.length; i++) ln(X(pts[i - 1].k), Y(pts[i - 1].v), X(pts[i].k), Y(pts[i].v), pts[i].k - pts[i - 1].k === 1 ? "ptline" : "ptgap");
       chart.append(svg);
       for (const p of pts) chart.append(el("span", { class: "laddot" + (p.k === 0 ? " start" : ""), style: `left:${X(p.k)}%;top:${Y(p.v)}%`, title: p.k ? `After Week ${p.k}: ${p.v}` : `Season start: ${p.v}` }));
@@ -3481,8 +3490,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const sns = seasonIds();
     if (!sns.length) { box.append(titleRow("h2", "Season recap"), el("p", { class: "small muted", text: "No weeks on record yet. The season recap fills in as rounds are played." })); return; }
     const sn = repSeason2 && sns.includes(repSeason2) ? repSeason2 : sns[0], S = buildSeason(sn), L = S.ladder, doc = seasonDoc(sn);
-    const pick = el("select", { id: "rep-season2" }, ...sns.map(n => el("option", { value: String(n), text: `Season ${n} · ${seasonRange(n)}` })));
-    pick.value = String(sn); pick.addEventListener("change", () => { repSeason2 = +pick.value; seasonEdit = false; renderReports(); });
+    const pick = pickMenu(sns.map(n => ({ value: n, label: `Season ${n} · ${seasonRange(n)}` })), sn, (v) => { repSeason2 = v; seasonEdit = false; renderReports(); }, "rep-season2");
     const title = S.final ? "Season recap" : "Season so far", sub = `Season ${sn} · ${seasonRange(sn)} · ${weekSpan(S.weeks)}`;
     const tk = doc && doc.takeaways ? doc.takeaways : seasonTakeaways(S).map(t => "- " + t).join("\n");
     const spec = () => seasonSpec(S, tk);
@@ -3498,7 +3506,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const empty = (t) => el("p", { class: "small muted", text: t });
     const kpi = (k, v, s2) => el("div", { class: "kpi" }, el("span", { class: "small muted", text: k }), el("b", { text: v }), el("span", { class: "small muted", text: s2 || "" }));
     box.append(titleRow("h2", title, copy, sub, { id: "season-head" }),
-      el("div", { class: "field noprint", style: "max-width:420px" }, el("label", { for: "rep-season2", text: "Season" }), pick),
+      el("div", { class: "field noprint", style: "max-width:420px" }, el("label", { id: "rep-season2-lab", text: "Season" }), pick),
       el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, xlsx, printBtn),
       h3("season-ladder-h", "Season ladder"), ladderEl(L, { scrollEnd: true }), isEditor ? ladderEditor(L) : null,
       h3("season-glance-h", "Season at a glance"),
@@ -3553,7 +3561,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const L = S.ladder, tbl = (heading, cols, rowsA) => rowsA.length ? { heading, table: { columns: cols, rows: rowsA } } : null;
     return { title: `ArchAcademy · Season ${S.sn} ${S.final ? "recap" : "so far"}`, subtitle: `${seasonRange(S.sn)} · ${weekSpan(S.weeks)}`,
       sections: [
-        { ladder: { tier: L.tier ? L.tier.name : "Tier unknown", line: L.start != null && L.current != null ? `${L.start} → ${L.current} pts · ${L.current - L.start >= 0 ? "+" : ""}${L.current - L.start}` : "", start: L.start,
+        { ladder: { lines: tierLines(L.current), tier: L.tier ? L.tier.name : "Tier unknown", line: L.start != null && L.current != null ? `${L.start} → ${L.current} pts · ${L.current - L.start >= 0 ? "+" : ""}${L.current - L.start}` : "", start: L.start,
           chips: L.chips.map(c => ({ k: c.k, place: c.place, how: c.how, delta: c.delta, after: c.after })) } },
         tbl("Season at a glance", [{ label: "Record" }, { label: "Placements", w: 1.4 }, { label: "Guild Avg DPS" }, { label: "Best week" }],
           [[`${S.wins}–${S.losses}${S.draws ? "–" + S.draws : ""}`, S.placements.map((n, i) => n ? `${ordN(i + 1)} ×${n}` : "").filter(Boolean).join(", ") || "—", S.avgDps != null ? fmtK(S.avgDps) : "—", S.bestWeek ? `Week ${S.bestWeek.k}` : "—"]]),
@@ -8773,16 +8781,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       if (s.grid) return grid(s.grid, P, inner);
       if (s.heading) push((c, yy) => { c.font = font(14, 700); c.fillStyle = C.muted; c.fillText(s.heading.toUpperCase(), P, yy + 16); }, 26);
       if (s.ladder) {   // season ladder (Daby 12/21): tier line, points chart, one chip per week (week, placement, tier points)
-        const Lg = s.ladder, n = Lg.chips.length, gap = 4, cw = (inner - gap * (n - 1)) / n;
+        const Lg = s.ladder, n = Lg.chips.length, gap = 4, cw = (inner - gap * (n - 1)) / n, tl = Lg.lines || [];
         push((c, yy) => { c.fillStyle = C.alt; c.fillRect(P, yy, inner, 30); c.font = font(16, 700); c.fillStyle = C.accent; c.fillText(Lg.tier, P + 10, yy + 21);
           if (Lg.line) { c.font = font(14); c.fillStyle = C.ink; c.textAlign = "right"; c.fillText(Lg.line, P + inner - 10, yy + 20); c.textAlign = "left"; } }, 52);
         const pts = [{ k: 0, v: Lg.start }, ...Lg.chips.map(x => ({ k: x.k, v: x.after }))].filter(q => q.v != null);
         if (pts.length) {
-          const lo = Math.min(...pts.map(q => q.v)), hi = Math.max(...pts.map(q => q.v)), pad = Math.max(30, (hi - lo) * 0.15), y0 = lo - pad, y1 = hi + pad, H = 80;
+          const lo = Math.min(...pts.map(q => q.v), ...tl.map(t => t.lo)), hi = Math.max(...pts.map(q => q.v), ...tl.map(t => t.lo)), pad = Math.max(30, (hi - lo) * 0.12), y0 = lo - pad, y1 = hi + pad, H = 130;
           const X = (k) => k === 0 ? P : P + (k - 1) * (cw + gap) + cw / 2, Y = (v, yy) => yy + H - (v - y0) / (y1 - y0) * H;
           push((c, yy) => {
             c.lineWidth = 1; c.setLineDash([4, 4]); c.strokeStyle = C.accent; c.font = font(12); c.fillStyle = C.accent;
-            for (const t of TIERS) if (t.lo > y0 && t.lo < y1) { c.beginPath(); c.moveTo(P, Y(t.lo, yy)); c.lineTo(P + inner, Y(t.lo, yy)); c.stroke(); c.fillText(`${t.lo} ${t.short}`, P + 2, Y(t.lo, yy) - 4); }
+            tl.forEach((t, i) => { c.beginPath(); c.moveTo(P, Y(t.lo, yy)); c.lineTo(P + inner, Y(t.lo, yy)); c.stroke(); c.textAlign = "right"; c.fillText(`${t.lo} ${t.short}`, P + inner - 2, Y(t.lo, yy) + (i ? -5 : 14)); c.textAlign = "left"; });
             for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], cont = b.k - a.k === 1;
               c.setLineDash(cont ? [] : [3, 5]); c.lineWidth = cont ? 3 : 1.5; c.strokeStyle = cont ? C.Oracle || C.accent : C.muted;
               c.beginPath(); c.moveTo(X(a.k), Y(a.v, yy)); c.lineTo(X(b.k), Y(b.v, yy)); c.stroke(); }
@@ -8982,6 +8990,29 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     });
     wrap.append(b);
     return wrap;
+  }
+  // A picker drawn by the page, not the phone (Daby 12/22: iPhone's own list for a <select> is narrow and wraps longer
+  // labels, and a page can't widen it). Same look as the Copy menu; arrow keys, Enter and Escape work.
+  function pickMenu(options, value, onPick, id) {
+    const wrap = el("span", { class: "copymenu pickmenu" });
+    const cur = options.find(o => o.value === value) || options[0];
+    const b = el("button", { type: "button", class: "pickbtn", id, "aria-haspopup": "listbox", "aria-expanded": "false", "aria-labelledby": id + "-lab " + id },
+      el("span", { class: "pickval", text: cur ? cur.label : "" }), el("span", { class: "pickcaret", "aria-hidden": "true", text: "▾" }));
+    let menu = null;
+    const close = (refocus) => { if (!menu) return; menu.remove(); menu = null; b.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); document.removeEventListener("keydown", keys); if (refocus) b.focus(); };
+    const outside = (e) => { if (menu && !wrap.contains(e.target)) close(false); };
+    const keys = (e) => { if (!menu) return; const its = [...menu.querySelectorAll("[role=option]")], i = its.indexOf(document.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); close(true); } else if (e.key === "ArrowDown") { e.preventDefault(); its[(i + 1) % its.length].focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); its[(i - 1 + its.length) % its.length].focus(); } else if (e.key === "Tab") close(false); };
+    b.addEventListener("click", (e) => {
+      e.stopPropagation(); if (menu) return close(true);
+      menu = el("div", { class: "copylist picklist", role: "listbox", "aria-labelledby": id + "-lab" }, ...options.map(o => { const it = el("button", { type: "button", class: "copyitem", role: "option", "aria-selected": String(o.value === value), text: (o.value === value ? "✓ " : "") + o.label });
+        it.addEventListener("click", (ev) => { ev.stopPropagation(); close(true); if (o.value !== value) onPick(o.value); }); return it; }));
+      wrap.append(menu); b.setAttribute("aria-expanded", "true");
+      document.addEventListener("click", outside, true); document.addEventListener("keydown", keys);
+      (menu.querySelector("[aria-selected=true]") || menu.querySelector("[role=option]")).focus();
+    });
+    wrap.append(b); return wrap;
   }
   // A title row (STYLE-GUIDE.md §4, §9): the title cut off with "…" when it's too long, the copy button at the right end, an optional gray line under it.
   function titleRow(tag, title, copy, sub, attrs) {
