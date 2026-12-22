@@ -77,6 +77,7 @@ remove them from this list.
 - **v12.1.2:** same for `dashboard/releases/v12.1.2/` (`index.html`, `changelog.json`).
 - **v12.2.0:** same for `dashboard/releases/v12.2.0/` (`index.html`, `changelog.json`).
 - **v12.2.1:** same for `dashboard/releases/v12.2.1/` (`index.html`, `changelog.json`).
+- **v12.3.0:** same for `dashboard/releases/v12.3.0/` (`index.html`, `changelog.json`, `expedition-seed.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -171,7 +172,33 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.2.1 — 2026-12-21 — live
+### v12.3.0 — 2026-12-21 — live
+- **Type:** minor (expands copying and applies the new style guide; per Daby). Branches `feature/copy-discord`,
+  `feature/copy-menus`, `fix/style-pass`, `fix/rate-units`, `fix/notes-units`, `docs/style-guide`, `docs/style-guide-name`;
+  their commits cherry-picked onto `release/v12.3.0`, cut from `main`, so the held `fix/result-name-snap` stays out → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.2.1 (platform version `1797879121-4879`; `index.html`, `changelog.json` and
+  `expedition-seed.json` shas matched).
+- **Headless test before publish:** full suite on `release/v12.3.0`, all passed except the known offline "no JS errors" check
+  in `run`; `lanes` expected the old "/s" DPS text, updated to "K DPS" and rerun (14/14).
+- **Changes:** one copy button per report, round and table at the right end of its title row ("Copy ▾" menu when there's
+  more than one option, else a single "Copy image"); rounds: Copy plan, Copy results text, Copy results image (lineup and
+  plan images dropped); Discord text split at 2,000 characters; "Message to the officers" renamed "Round plan"; style guide
+  pass (docs/STYLE-GUIDE.md): spelled-out dates and zoned times everywhere, breaks only at " · ", one button size, titles cut
+  off with "…", row and button hover on computers, 999.6K shows as 1.00M, Roster officer buttons on their own row; units:
+  tables and labeled stats "69K", sentences "69K DPS" / "12K healing/s"; seed notes rewritten "NNK DPS" (36).
+- **Platform version:** `1797907809-b013`
+- **Files** (23; 3 changed):
+  - `index.html` · 818000 bytes · `1c5df8f62e04daf7378413ce7516f6dd9501d84ce0461070e22e2cf3356fdff5`
+  - `changelog.json` · 53034 bytes · `655728f19e1f22f01938f991439122e6cf6127839502b9752f71a622385daf4e`
+  - `expedition-seed.json` · 199881 bytes · `40b9c6b8b6dd1a6f5f5dc19f7967f2bb4d86834c2125439a19ae9502584404d3`
+  - the other 20 unchanged from v12.2.1
+- **Permission rules:** unchanged from v7.0.0.
+- **Data after publishing:** none (the "NNK DPS" note fixes were written to the database before the release, logged in the
+  activity log).
+- **Archive:** GitHub `main`, release branch `release/v12.3.0`.
+
+### v12.2.1 — 2026-12-21
 - **Type:** patch (per Daby). Branch `feature/week-labels`; its commit cherry-picked onto `release/v12.2.1`, cut from `main`,
   so the held `fix/result-name-snap` stays out → `main`.
 - **Requested by:** Daby · **Published by:** Claude

@@ -50,7 +50,7 @@ async def main():
         check("latest round selected even though rounds arrive one at a time", sel == 2, str(sel))
         check("rounds from the database", len(cards) == 3 and "Holymoly" in cards[2] and "Won 3-0" in cards[2], str(cards))
         t = await pg.inner_text("#exp-rounds")
-        check("round detail (lineups, stats, notes)", "Hago26" in t and "K/s" in t and "Artifact test" in t)
+        check("round detail (lineups, stats, notes)", "Hago26" in t and "K DPS" in t and "Artifact test" in t)
         await pg.click("#exp-sub button[data-sub=opponents]"); await pg.wait_for_timeout(300)
         await pg.click("#opp-list details:first-child > summary"); await pg.wait_for_timeout(300)
         t = await pg.inner_text("#opp-list")
