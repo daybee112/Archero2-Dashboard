@@ -221,7 +221,7 @@ svg.linechart { width: 100%; max-width: 640px; height: auto; display: block; ove
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .btn { border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 700; }
 .btn.ghost { background: transparent; color: var(--accent); }
-.btn.danger { border-color: var(--bad); color: var(--bad); background: transparent; padding: 4px 10px; font-size: .85rem; }
+.btn.danger { border-color: var(--bad); color: var(--bad); background: transparent; }
 .btn:disabled { opacity: .5; cursor: default; }
 
 .banner { border-left: 4px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--surface)); padding: 10px 14px; border-radius: 6px; }
@@ -406,14 +406,16 @@ tr.tampered td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
 .md-dot { color: var(--muted); min-width: 12px; flex: none; }
 .md i { color: var(--muted); }
 .note { border-left: 3px solid var(--line); padding-left: 10px; }
-.imgbtn { padding: 6px 10px; font-size: .85rem; }
 /* title rows (STYLE.md §4, §9): title cut off with "…", the copy button at the right end */
 .titlewrap { display: grid; gap: 2px; min-width: 0; }
 .titlerow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .titlerow > .ttl, h2.ttl, h3.ttl { flex: 1 1 auto; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .titlerow > :not(.ttl) { flex: 0 0 auto; }
 .dlseg { white-space: nowrap; }
-@media (max-width: 560px) { .copybtn { padding: 6px 10px; font-size: .85rem; } }
+/* one button size everywhere (STYLE.md §8); a bit smaller only on phones, where rows need the room */
+@media (max-width: 560px) { .btn { padding: 6px 10px; font-size: .9rem; } }
+/* titles in a row with buttons get cut off with "…" rather than pushing the buttons around (STYLE.md §4) */
+.row > h2, .row > h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .copymenu { position: relative; display: inline-block; }
 .copylist { position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; min-width: 200px; background: var(--surface); border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.45), 0 0 0 4px rgba(0,0,0,.12); padding: 4px; display: flex; flex-direction: column; }
 .copyitem { background: none; border: 0; color: var(--ink); text-align: left; padding: 10px 12px; border-radius: 8px; font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap; }
@@ -506,6 +508,11 @@ td.num { white-space: nowrap; }   /* numbers like "92 K/s" never break */
 #example-banner.offtab { display: none; }
 .sortbtn { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; font-weight: 600; }
 tr.rrow { cursor: pointer; }
+@media (hover: hover) and (pointer: fine) {
+  table.lb tbody tr:hover > td, table.reptable tbody tr:hover > td { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+  .btn.ghost:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .btn:not(.ghost):hover { filter: brightness(1.08); }
+}
 tr.rrow:hover td, tr.rrow.sel td { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
 #roster-table { min-width: 880px; font-size: .88rem; }
 #roster-table td, #roster-table th { padding-left: 5px; padding-right: 5px; }
@@ -798,12 +805,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     <div class="panel stack">
       <div class="titlerow">
         <h2 class="ttl">Roster</h2>
-        <div class="row" id="roster-officer" hidden>
-          <button type="button" class="btn ghost" id="btn-add-member">Add member</button>
-          <button type="button" class="btn ghost" id="btn-vid">Import profile video</button>
-          <button type="button" class="btn" id="btn-import">Import preset screenshot</button>
-        </div>
         <span id="roster-img" class="noprint"></span>
+      </div>
+      <div class="row" id="roster-officer" style="gap:8px;flex-wrap:wrap" hidden>
+        <button type="button" class="btn ghost" id="btn-add-member">Add member</button>
+        <button type="button" class="btn ghost" id="btn-vid">Import profile video</button>
+        <button type="button" class="btn" id="btn-import">Import preset screenshot</button>
       </div>
       <div class="controls">
         <div class="field" style="flex:1;min-width:180px"><label for="roster-search">Search</label><input type="text" id="roster-search" placeholder="Name, character, gear…"></div>
@@ -1103,7 +1110,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     for (const [k, v] of Object.entries(props)) {
       if (v == null) continue;
       if (k === "class") n.className = v;
-      else if (k === "text") n.textContent = v;
+      else if (k === "text") { if (typeof v === "string" && v.includes(" · ") && !/^(OPTION|BUTTON|TEXTAREA|TITLE|H1|H2|H3|PRE|CODE)$/.test(n.tagName)) n.append(...dlParts(v)); else n.textContent = v; }   // STYLE.md §4: break only at " · "
       else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
       else n.setAttribute(k, v);
     }
@@ -2464,7 +2471,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         what.append(el("div", { class: "small err", text: r.tamper === "removed" ? "⚠ Removed from the member's own record after it was recorded. This is the original." : "⚠ Changed in the member's own record after it was recorded. This is the original." }));
         if (r.memberVersion) what.append(el("div", { class: "small muted", text: `Their record now says: ${r.memberVersion.detail || ""}${(r.memberVersion.changes || []).length ? " · " + r.memberVersion.changes.join("; ") : ""}` }));
       }
-      tb.append(el("tr", r.tamper ? { class: "tampered" } : {}, el("td", { class: "small", text: new Date(r.at).toLocaleString() }),
+      tb.append(el("tr", r.tamper ? { class: "tampered" } : {}, el("td", { class: "small", text: whenLabel(r.at) }),
         el("td", {}, r.who, r.role === "member" ? el("span", { class: "small muted", text: " (member)" }) : null), what,
         el("td", { class: "small muted", text: SRC[r.src] || r.src || "" })));
     }
@@ -2495,6 +2502,20 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const d = new Date(String(iso).slice(0, 10) + "T12:00:00Z"); if (isNaN(d)) return String(iso);
     const o = { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" };
     if (d.getUTCFullYear() !== new Date().getFullYear()) o.year = "numeric";
+    return d.toLocaleDateString("en-US", o);
+  }
+  // A moment (STYLE.md §6): "Sun, Dec 21, 7:40 PM CST" in the viewer's own time; the year only when it isn't this year
+  function whenLabel(t) {
+    const d = new Date(t); if (isNaN(d)) return "";
+    const o = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" };
+    if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
+    return d.toLocaleString("en-US", o);
+  }
+  // A date without the time: "Dec 21" (year added when it isn't this year)
+  function dateLabel(t) {
+    const d = new Date(t); if (isNaN(d)) return "";
+    const o = { month: "short", day: "numeric" };
+    if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
     return d.toLocaleDateString("en-US", o);
   }
   function weekRange(id) { const a = weekTuesday(id), z = new Date(a.getTime() + 6 * 864e5), m = (d) => d.toLocaleDateString("en-US", { month: "short" });
@@ -2808,7 +2829,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const lmLine = (v) => Math.round(v * 100) ? `${lm(v)} than lane-mates` : "same as lane-mates";
     const nb = (n) => `${n} battle${n === 1 ? "" : "s"}`;
     const tk = snap ? snap.takeaways : recapTakeaways(R).map(t => "- " + t).join("\n");
-    const when = snap ? `Saved ${new Date(snap.builtAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} by ${snap.builtBy}${snap.edited ? " · takeaways edited" : ""}` : weekIsFinal(w) ? "Not saved yet: it's saved the next time an officer opens the dashboard." : "Week in progress: a live preview. It's saved once the week is complete.";
+    const when = snap ? `Saved ${dateLabel(snap.builtAt)} by ${snap.builtBy}${snap.edited ? " · takeaways edited" : ""}` : weekIsFinal(w) ? "Not saved yet: it's saved the next time an officer opens the dashboard." : "Week in progress: a live preview. It's saved once the week is complete.";
     const ord = (n) => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
     const stat = (k, v, sub) => el("div", { class: "kpi" }, el("span", { class: "small muted", text: k }), el("b", { text: v }), el("span", { class: "small muted", text: sub || "" }));
     const dDelta = R.avgDps != null && R.prevAvg ? R.avgDps / R.prevAvg - 1 : null;
@@ -2998,7 +3019,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const inc = fx ? incAll.filter(fx[2]) : incAll, lockedOnly = fx ? lockedAll.filter(fx[2]) : lockedAll;
     const missTxt = (x) => x.none ? "no preset saved" : x.miss.join(", ");
     const pw = (m) => m.power?.m != null ? ` (${m.power.m.toFixed(2)}M)` : "";
-    const today = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const today = dateLabel(Date.now());
     const presetTable = () => [`Incomplete Expedition presets (${today})${fx ? ", " + fx[1] : ""}: ${inc.length} of ${act.length} players`, ...inc.map(x => `- ${x.m.ign}${pw(x.m)}: ${missTxt(x)}${x.locked ? " (3rd etched slot not unlocked yet)" : ""}`),
       ...(lockedOnly.length ? ["", `3rd etched slot not unlocked yet (nothing to fill in): ${lockedOnly.map(x => x.m.ign).join(", ")}`] : [])].join("\n");
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
@@ -3489,7 +3510,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const ul = el("ul", { class: "tips" });
       (r.changes || []).forEach(c => ul.append(el("li", { class: "small", text: c })));
       box.append(el("div", { style: "border-top:1px solid var(--line);padding-top:10px" },
-        el("div", { class: "row" }, el("b", { text: r.id }), el("span", { class: "small muted", text: `${r.date} · ${r.by}` }), r.draft ? el("span", { class: "chip warn", text: "on staging, not released yet" }) : r === rel.find(x => !x.draft) ? el("span", { class: "chip good", text: "live" }) : null),
+        el("div", { class: "row" }, el("b", { text: r.id }), el("span", { class: "small muted", text: `${r.date ? dateLabel(String(r.date).slice(0, 10) + "T12:00:00") : ""} · ${r.by}` }), r.draft ? el("span", { class: "chip warn", text: "on staging, not released yet" }) : r === rel.find(x => !x.draft) ? el("span", { class: "chip good", text: "live" }) : null),
         r.title ? el("div", { text: r.title }) : null, ul));
     }
   }
@@ -3510,7 +3531,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const tb = $("lb-body"); tb.replaceChildren();
     rows.forEach((x, i) => tb.append(el("tr", {}, el("td", { class: "num", text: String(i + 1) }), el("td", { text: x.player || "—" }), buildCell(x),
       el("td", { class: "num", text: fmt(x.dps || 0) }), el("td", { class: "num", text: fmt(x.dmg60 || 0) }),
-      el("td", { class: "small muted", text: `${new Date(x.at).toLocaleDateString()} · ${(ps[x.by] && ps[x.by].name) || "someone"}` }))));
+      el("td", { class: "small muted", text: `${dateLabel(x.at)} · ${(ps[x.by] && ps[x.by].name) || "someone"}` }))));
     $("lb-status").textContent = rows.length ? "" : "No tests posted yet.";
     const names2 = [...new Set(lbDocs.map(d => d.data().buildName).filter(Boolean))].sort();
     const sel = $("lb-filter"), keep = sel.value;
@@ -3531,7 +3552,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           if (!x.priv) logEvent("deleted test", `${x.player} · ${x.buildName} · ${fmt(x.dps || 0)} DPS (id ${x.ref.id})`);
         } catch { del.disabled = false; del.textContent = "Couldn't delete"; }
       });
-      tb.append(el("tr", {}, el("td", { class: "small", text: new Date(x.at).toLocaleString() }), el("td", { text: x.player || "—" }), buildCell(x),
+      tb.append(el("tr", {}, el("td", { class: "small", text: whenLabel(x.at) }), el("td", { text: x.player || "—" }), buildCell(x),
         el("td", { class: "num", text: fmt(x.dps || 0) }),
         el("td", { class: "small muted" }, (x.runs || []).map(r => fmt(r.dmg)).join(" · "), " ", el("span", { class: "chip " + (x.priv ? "neutral" : "good"), text: x.priv ? "private" : "leaderboard" })),
         el("td", {}, del)));
@@ -3714,7 +3735,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const q = qs.length && qs.every(x => x === "Chaotic") ? "all Chaotic" : qs.some(x => /Mythic/.test(x)) ? "some Mythic" : qs.filter(Boolean).length ? "mixed" : "";
     return [ws, q].filter(Boolean).join(" · ");
   }
-  const shortDate = (s) => s ? s.slice(5) : "";
+  const shortDate = (s) => s ? dateLabel(String(s).slice(0, 10) + "T12:00:00") : "";   // "Nov 22" (STYLE.md §6), not "11-22"
   // DPS Avg (K/s): last 6 counted matches from the Expedition data; falls back to the seeded tracker value
   // only from saved round results, same as the Expedition roster (the old hand-compiled November number is no longer used)
   const rosterDps = (m) => { const a = dpsAvg5(m.ign); return a ? Math.round(a.avg / 1000) : null; };
@@ -4300,7 +4321,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (pm.length) box.append(el("div", { class: "row small" }, `${pm.length} logged Expedition round${pm.length > 1 ? "s" : ""}. `,
       el("button", { type: "button", class: "linkbtn", text: "See round-by-round history", onclick: () => { openPlayer(m.ign, { tab: "roster" }); goTo("expedition"); } })));
     if (m.notes) box.append(el("p", { class: "small", style: "margin:0" }, el("b", { text: "Notes: " }), m.notes));
-    box.append(el("p", { class: "small muted", style: "margin:0", text: m.updatedAt ? `Last edited ${new Date(m.updatedAt).toLocaleString()}.` : (m.src || "") }));
+    box.append(el("p", { class: "small muted", style: "margin:0", text: m.updatedAt ? `Last edited ${whenLabel(m.updatedAt)}.` : (m.src || "") }));
   }
 
   async function saveMember(m, action, detail) {
@@ -6267,9 +6288,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // under their Monday date and keep that id; they're only shown as the Tuesday.
   function weekTuesday(id) { const d = new Date(id + "T12:00:00"); if (d.getDay() === 1) d.setDate(d.getDate() + 1); return d; }
   // notes written before weeks moved to Tuesdays name the week by its Monday ("Week of Nov 2:"), so both count
-  const weekTagMatches = (tag, id) => tag === weekLabelFor(id) || tag === "Week of " + new Date(id + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const weekTagMatches = (tag, id) => tag === weekLabelFor(id) || tag === "Week of " + new Date(id + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const weekLabels = new Map();   // formatting dates is slow on phones and this runs for every week on every render
-  const weekLabelFor = (id) => { let l = weekLabels.get(id); if (!l) { l = "Week of " + weekTuesday(id).toLocaleDateString(undefined, { month: "short", day: "numeric" }); weekLabels.set(id, l); } return l; };
+  const weekLabelFor = (id) => { let l = weekLabels.get(id); if (!l) { l = "Week of " + weekTuesday(id).toLocaleDateString("en-US", { month: "short", day: "numeric" }); weekLabels.set(id, l); } return l; };
   function nextWeekStart() {   // the Tuesday after the newest week, or this week's Tuesday when there are none
     const latest = allWeeks()[0], d = latest ? weekTuesday(latest.id) : new Date();
     if (latest) d.setDate(d.getDate() + 7); else d.setDate(d.getDate() - ((d.getDay() + 5) % 7));
@@ -6290,7 +6311,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   const parseNum = (v) => { const m = String(v ?? "").replace(/[,\s]/g, "").match(/^(\d+(?:\.\d+)?)([kmb])?$/i); return m ? Math.round(parseFloat(m[1]) * ({ k: 1e3, m: 1e6, b: 1e9 }[(m[2] || "").toLowerCase()] || 1)) : null; };
   const fmtRate = (n) => { if (n == null) return "—"; const t = fmtK(n), m = t.match(/^([\d.]+)([KM])$/); return m ? `${m[1]} ${m[2]}/s` : t + "/s"; };
-  const fmtK = (n) => n == null ? "—" : n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n));
+  const fmtK = (n) => n == null ? "—" : n >= 999500 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n));
   const median = (a) => { const s = a.filter(x => x != null).sort((x, y) => x - y); if (!s.length) return null; const k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
 
   // ----- per-player match history (drives DPS Avg everywhere) -----
@@ -6543,7 +6564,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (!ns.length && !isEditor) return null;
     const d = el("details", { class: r.n === "week" ? "wnotes" : "notes" }, el("summary", { class: "small" }, el("b", { text: `${r.n === "week" ? "Week notes" : "Notes & reasoning"} (${ns.length})` })));
     const body = el("div", { class: "stack", style: "margin-top:8px;gap:8px" });
-    for (const e of [...ns].reverse()) body.append(el("div", { class: "note" }, el("div", { class: "small muted", text: `${e.kind === "briefing" ? "Earlier message · " : ""}${e.byName || "an officer"} · ${new Date(e.at).toLocaleString()}` }), el("div", { class: "brieftext small", text: e.text })));
+    for (const e of [...ns].reverse()) body.append(el("div", { class: "note" }, el("div", { class: "small muted", text: `${e.kind === "briefing" ? "Earlier plan · " : ""}${e.byName || "an officer"} · ${whenLabel(e.at)}` }), el("div", { class: "brieftext small", text: e.text })));
     if (!ns.length) body.append(el("div", { class: "small muted", text: r.n === "week" ? "Nothing yet. Notes about the whole week (patterns, decisions for the next rounds) go here." : "Nothing yet. Decisions and reasoning from strategy talks go here, so the logic behind the lineup isn't lost." }));
     if (isEditor) body.append(noteForm(w, r, "note"));
     d.append(body);
@@ -6557,7 +6578,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   function resultsMd(w, r) {
     const word = r.result === "W" ? "WON" : r.result === "L" ? "LOST" : "DRAW";
     const lines = [`${r.result === "W" ? "🏆" : "⚔️"} **R${r.n} vs ${r.opponent}: ${word} ${(r.score || "").replace("-", "–")}**`];
-    if (r.date) lines.push(`*${w.label} · ${r.date}*`);
+    if (r.date) lines.push(`*${seasonLabel(w.id)} · ${weekRange(w.id)} · ${dayLabel(r.date)}*`);
     const hasDps = (r.stats || []).some(s => s.surv);
     if (hasDps) lines.push("DPS = damage ÷ seconds survived.");
     for (const l of LANES) {
@@ -6679,7 +6700,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   // Times are always shown in the viewer's own time zone, with its name (officers live all over the world).
   const guildPow = (m) => m >= 1000 ? (m / 1000).toFixed(2) + "B" : m.toFixed(1) + "M";   // guild power is stored in millions
-  const lockText = (at) => at.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  const lockText = (at) => at.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
   // Lanes lock at 12:00 UTC on the round's day (4:00 AM PT). Before that we're preparing; after it, locked until results come in.
   function laneLockState(r) {
     const at = r.date ? new Date(r.date + "T12:00:00Z") : null;
@@ -6724,7 +6745,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (!weekMarkedOnly(w)) return null;
     const miss = (w.rounds || []).filter(r => !r.result).map(r => "R" + r.n);
     const list = miss.length > 1 ? miss.slice(0, -1).join(", ") + " or " + miss[miss.length - 1] : miss[0] || "";
-    const day = new Date(w.finalAt).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const day = dateLabel(w.finalAt);
     return el("div", { class: "small muted", "data-week-note": "", text: `Marked complete by ${w.finalBy || "an officer"} on ${day}.${list ? ` No round results were recorded for ${list}.` : ""} Rounds without results don't count toward records, standings or DPS.` });
   }
   function weekResults(w) {
@@ -6832,9 +6853,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       else if (weekIsFinal(w)) chip = { c: "neutral", t: "No results" };   // the week was closed without this round's results
       else if (ls.locked) chip = { c: "hyp", t: "Locked" };
       else if (r.n === curN && ls.at) { const ms = ls.at.getTime() - Date.now(), h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4);
-        chip = { c: "accent", t: h < 24 ? `Locks ${h ? h + "h " : "in "}${m}m` : "Locks " + ls.at.toLocaleString(undefined, { weekday: "short", hour: "numeric" }) }; }   // short on the tile; the full time with its zone is on the round
+        chip = { c: "accent", t: h < 24 ? `Locks ${h ? h + "h " : "in "}${m}m` : "Locks " + ls.at.toLocaleString("en-US", { weekday: "short", hour: "numeric", timeZoneName: "short" }) }; }   // short on the tile; the full time with its zone is on the round
       else chip = { c: "neutral", t: r.n === curN ? "Preparing" : "Upcoming" };
-      const day = r.date ? new Date(r.date + "T12:00:00Z").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "";   // the lock moment, in the viewer's own time zone
+      const day = r.date ? dayLabel(r.date) : "";   // the lock moment, in the viewer's own time zone
       const lanes = el("div", { class: "rclanes" }, ...LANES.map(l => { const res = r.laneResults?.[l]?.result;
         return el("span", { title: `${LANE_LABEL[l]}: ${res || "not played yet"}` }, el("i", { class: "rcdot " + (res === "won" ? "won" : res === "lost" ? "lost" : "open") }), LANE_LABEL[l][0]); }));
       tabs.append(el("button", { type: "button", class: "roundcard", "aria-pressed": String(r.n === expRoundN), "aria-label": `Round ${r.n} vs ${r.opponent || "unknown"}, ${chip.t}`,
@@ -6861,7 +6882,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const panel = el("div", { class: "panel stack" }); box.append(panel);
     // header
     const ls = laneLockState(r);
-    const statusChip = el("span", { class: "chip " + (r.result === "W" ? "good" : r.result === "L" ? "bad" : ls.locked ? "hyp" : "neutral"), title: ls.at ? `Lanes lock ${ls.at.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}` : "",
+    const statusChip = el("span", { class: "chip " + (r.result === "W" ? "good" : r.result === "L" ? "bad" : ls.locked ? "hyp" : "neutral"), title: ls.at ? `Lanes lock ${ls.at.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}` : "",
       text: r.result ? (r.result === "W" ? "Won " : r.result === "L" ? "Lost " : "Draw ") + (r.score || "") : ls.label });
     const editing = expEditing === "lineup";
     // Played rounds are read-only (Claude keeps that data); officers can edit the lineup of a round not yet played.
@@ -7415,7 +7436,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const last = c[c.length - 1];
     let latest = null; for (const w of allWeeks()) for (const r of (w.rounds || [])) if ((r.stats || []).some(s => s.surv) && !r.partialStats && (!latest || w.id > latest.week || (w.id === latest.week && r.n > latest.round))) latest = { week: w.id, round: r.n };
     const recent = !!(last && latest && last.week === latest.week && last.round === latest.round);
-    const when = last && !recent ? ` (${new Date(last.date + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" })})` : "";
+    const when = last && !recent ? ` (${dateLabel(last.date + "T12:00:00")})` : "";
     if (c.length >= 3) {
       const prev = c.slice(0, -1).map(x => x.dps), ch = last.dps / avg(prev) - 1, prevBest = Math.max(...prev);
       if (ch >= 0.4) out.push({ t: "up", w: ch, major: recent && c.length >= 4 && ch >= 0.75, text: `▲ ${pct(ch)} last round${when}`, why: `Latest round ${fmtRate(last.dps)} vs their earlier average ${fmtRate(avg(prev))}.` });
@@ -8459,7 +8480,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       y += 6;
     };
     for (const s of spec.sections || []) section(s, P, inner);
-    const foot = spec.footer || `ArchAcademy · ${new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
+    const foot = spec.footer || `ArchAcademy · ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
     push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(foot, P, yy + 14); }, 20);
     y += P - 6;
     const cv = document.createElement("canvas"); cv.width = W * scale; cv.height = Math.ceil(y) * scale;
@@ -8564,7 +8585,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // Delimited text only breaks at a delimiter (STYLE.md §4): each piece between " · " stays whole.
   function dlParts(text) {
     const segs = String(text).split(" · ");
-    return segs.flatMap((sg, i) => [el("span", { class: "dlseg", text: sg + (i < segs.length - 1 ? " ·" : "") }), i < segs.length - 1 ? document.createTextNode(" ") : null].filter(Boolean));
+    // a piece longer than ~40 characters (a sentence) may still wrap inside itself, or it would run off a phone screen
+    return segs.flatMap((sg, i) => { const t = sg + (i < segs.length - 1 ? " ·" : ""); const sp = document.createElement("span"); if (t.length <= 40) sp.className = "dlseg"; sp.textContent = t;
+      return i < segs.length - 1 ? [sp, document.createTextNode(" ")] : [sp]; });
   }
   // Fallback when the browser refuses the clipboard: show the text so it can be selected and copied by hand.
   function showText(text) {
@@ -8580,7 +8603,6 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     document.body.append(ov); closeB.focus();
   }
   if (window.__expose) { window.__discordParts = (t, n) => discordParts(t, n); }   // tests only
-  const imgBtn = (label, specFn) => { const b = el("button", { type: "button", class: "btn ghost imgbtn", text: label || "Copy image", title: "Copy an image you can paste into Discord" }); b.addEventListener("click", (e) => { e.stopPropagation(); shareImage(specFn(), b); }); return b; };
 
   // ================= start =================
   function refreshAll() {
@@ -8630,7 +8652,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   const triageOf = (t) => triageDb[`${t.uid}__${t.id}`] || null;
   const ticketStatus = (t) => (triageOf(t) || {}).status || "new";
   const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const fmtDay = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const fmtDay = (t) => dateLabel(t);
   let nextT = 0; const renderNextLater = () => { clearTimeout(nextT); nextT = setTimeout(renderNext, 30); };
   function subscribeNext() {
     db.collection("roadmap").onSnapshot((s) => { const m = {}; for (const d of s.docs) m[d.id] = { ...d.data(), id: d.id }; roadmapDb = m; renderNextLater(); }, () => {});
