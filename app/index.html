@@ -8935,13 +8935,20 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   async function shareImage(spec, btn) {
     const cv = renderImage(spec);
     if (window.__expose) { window.__lastImgSpec = spec; window.__lastImgUrl = cv.toDataURL("image/png"); }   // tests only
-    const blob = await new Promise(res => cv.toBlob(res, "image/png"));
+    // iPhone (Daby 12/22): Safari only copies during the tap itself, so the copy starts right away and is handed the picture
+    // as a promise; waiting for the picture first (as before) made Safari refuse. If the copy is refused or never answers,
+    // the picture opens to save instead.
+    const blobP = new Promise(res => cv.toBlob(res, "image/png"));
     const old = btn ? btn.textContent : "";
+    let done = false;
+    const fallback = async () => { if (done) return; done = true; showImage(cv, await blobP, spec.title); };
     try {
       if (!navigator.clipboard || !window.ClipboardItem) throw new Error("no clipboard");
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      const timer = setTimeout(fallback, 5000);
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blobP })]);
+      clearTimeout(timer); if (done) return; done = true;
       if (btn) { btn.textContent = "Copied ✓"; setTimeout(() => { btn.textContent = old; }, 2000); }
-    } catch { showImage(cv, blob, spec.title); }
+    } catch { fallback(); }
   }
   function showImage(cv, blob, title) {
     const url = URL.createObjectURL(blob);
