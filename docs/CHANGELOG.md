@@ -79,6 +79,7 @@ remove them from this list.
 - **v12.2.1:** same for `dashboard/releases/v12.2.1/` (`index.html`, `changelog.json`).
 - **v12.3.0:** same for `dashboard/releases/v12.3.0/` (`index.html`, `changelog.json`, `expedition-seed.json`).
 - **v12.4.0:** same for `dashboard/releases/v12.4.0/` (`index.html`, `changelog.json`).
+- **v12.4.1:** same for `dashboard/releases/v12.4.1/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -173,7 +174,25 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.4.0 — 2026-12-22 — live
+### v12.4.1 — 2026-12-27 — live
+- **Type:** patch (bug fix + report card image fix). Branch `fix/lock-and-card` → `staging`; its commit cherry-picked onto
+  `release/v12.4.1`, cut from `main` (held `fix/result-name-snap` stays out) → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.4.0 (platform version `1797923547-c8e7`, unchanged since that release).
+- **Headless test before publish:** skipped at Daby's request; JavaScript syntax check only. `tests/lock.py` updated to the
+  new rule but not run.
+- **Changes:** lanes lock at 12:00 UTC on each round's own day again (v12.4.0 wrongly locked all three rounds on Friday);
+  presets lock Friday 12:00 UTC, shown in the new-week form. Player report card image: name column plus a grayed guild
+  median row under Damage (Avg DPS, 1.0× vs lane median) and Survivability (now with time alive).
+- **Platform version:** `1798356915-f7d2`
+- **Files** (23; 2 changed):
+  - `index.html` · 868706 bytes · `9871dd2f0b466935ad462cbd4a5ea60de85b5ec335b8521af2186a2bb53efc22`
+  - `changelog.json` · 54887 bytes · `89dc12d695b3fcfe8aa46252731b13c678eb4ea3ee50a30de756cc443823fb8c`
+  - the other 21 unchanged from v12.4.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Archive:** GitHub `main`, release branch `release/v12.4.1`.
+
+### v12.4.0 — 2026-12-22
 - **Type:** minor (a new report; per Daby). Branches `fix/friday-lock`, `fix/anchor-mythic`, `feature/season-recap`,
   `fix/season-polish`, `feature/season-best-per-player`, `fix/season-picker-lines`, `fix/season-native-picker`; their commits
   cherry-picked onto `release/v12.4.0`, cut from `main`, so the held `fix/result-name-snap` stays out → `main`.
