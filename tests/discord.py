@@ -1,3 +1,4 @@
+import re
 # Copy ▾ (v12.3, Daby 12/21): one button with a menu to copy the text or the image, split at Discord's 2,000-character limit
 import os as _os
 HERE = _os.path.dirname(_os.path.abspath(__file__))
@@ -52,14 +53,14 @@ async def main():
             box = await p2.evaluate("(()=>{const r=document.querySelector('.copylist').getBoundingClientRect(); return [r.left, r.right, innerWidth]})()")
             check("…menu stays on a 390px screen", box[0] >= 0 and box[1] <= box[2], str(box))
             ntext = len([x for x in m["items"] if x.startswith("Copy text")])
-            if ntext > 1: check("…long text comes as numbered parts", "Copy text, part 1 of 2" in m["items"], str(m["items"]))
+            if ntext > 1: check("…long text comes as numbered parts", f"Copy text, part 1 of {ntext}" in m["items"] and f"Copy text, part {ntext} of {ntext}" in m["items"], str(m["items"]))
             await p2.keyboard.press("ArrowDown"); f2 = await p2.evaluate("document.activeElement.textContent")
             check("…arrow keys move through the items", f2 != m["focus"], f2)
             await p2.keyboard.press("Escape"); await p2.wait_for_timeout(100)
             check("Escape closes the menu and returns focus to the button", await p2.locator(".copylist").count() == 0 and await p2.evaluate("document.activeElement.id") == "rep-discord")
             await p2.click("#rep-discord"); await p2.click(".copylist [role=menuitem] >> nth=0"); await p2.wait_for_timeout(200)
             clip = await p2.evaluate("navigator.clipboard.readText()")
-            check("Copy text puts the Discord text on the clipboard and closes the menu", clip.startswith("🏁 **Season ") and await p2.locator(".copylist").count() == 0, clip[:60])
+            check("Copy text puts the Discord text on the clipboard and closes the menu", clip.startswith("🏁 **ArchAcademy · Season ") and "TAKEAWAYS" not in clip[:50] and await p2.locator(".copylist").count() == 0, clip[:60])
             lbl = await p2.text_content("#rep-discord")
             check("…the button says it was copied", "copied ✓" in lbl, lbl)
             await p2.wait_for_timeout(2200)
@@ -94,13 +95,14 @@ async def main():
             if rb:
                 await p2.click("#round-copy"); await p2.wait_for_timeout(200)
                 items = await p2.eval_on_selector_all(".copylist [role=menuitem]", "l=>l.map(x=>x.textContent)")
-                check("round: one Copy menu with the plan, results text and results image (no lineup image)", items and [x for x in items if not x.startswith("Copy plan")] == ["Copy results text", "Copy results image"] and not any("lineup" in x.lower() for x in items), str(items))
+                check("round: one Copy menu with the plan, results text and results image (no lineup image)", items and [re.sub(r", part \d+ of \d+$", "", x) for x in items if not x.startswith("Copy plan")] in (["Copy results text", "Copy results image"], ["Copy results text"] * len([x for x in items if x.startswith("Copy results text")]) + ["Copy results image"]) and not any("lineup" in x.lower() for x in items), str(items))
                 rt = await p2.evaluate("(()=>{const h=document.querySelector('#round-copy').closest('.titlerow'); return h && h.lastElementChild.contains(document.getElementById('round-copy'))})()")
                 check("…at the right end of the round's title row", rt)
                 await p2.evaluate("void (navigator.clipboard.writeText = () => Promise.reject(new Error('no')))")
-                await p2.click(".copylist [role=menuitem]:text-is('Copy results text')"); await p2.wait_for_timeout(200)
+                await p2.click(".copylist [role=menuitem]:text-matches('^Copy results text')"); await p2.wait_for_timeout(200)
                 pre = await p2.text_content("#discord-dlg pre")
-                check("round: a short summary titled by round, season and week, with a readable date", pre.startswith("**R") and "Season " in pre and len(pre) < 900 and "2026-" not in pre and ", Nov " in pre, repr(pre[:200]) + f" len={len(pre)}")
+                # Daby 12/27: the results text is the screen's Round results card (per lane, per player), so it can come in parts
+                check("round: results text is the Round results card, titled by round, with season, week and a readable date", re.match(r"^\S+ \*\*R\d", pre) and "Season " in pre and "2026-" not in pre and ", Nov " in pre and "DPS" in pre, repr(pre[:200]) + f" len={len(pre)}")
                 await p2.keyboard.press("Escape")
                 check("no copy buttons left on the round's cards", await p2.locator(".briefing button:has-text('Copy')").count() == 0)
             else: check("rounds show the Copy button", False, "no #round-copy on the open round")
