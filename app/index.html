@@ -3632,11 +3632,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     }
     const head = `${m.ign}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`;
     const spec = () => ({ title: `${m.ign}: Expedition report card`, subtitle: `${scopeTxt} · ${S.n} round${S.n === 1 ? "" : "s"}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`, w: 760,
-      sections: [{ heading: "Damage", table: { columns: [{ label: "Avg DPS" }, { label: "Best round" }, { label: "vs lane median", align: "right" }, { label: "Lanes won", align: "right" }],
-          rows: [[fmtK(S.avg), S.best ? `${fmtK(S.best.dps)} (${S.best.date} R${S.best.round})` : "—", S.idx != null ? S.idx.toFixed(1) + "×" : "—", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—"]] } },
-        { heading: "Survivability", table: { columns: [{ label: "Time alive" }, { label: "Lasted to end" }, { label: "Taken / s", align: "right" }, { label: "Healing / s", align: "right" }, { label: "Sustain", align: "right" }, { label: "Trade", align: "right" }],
-          rows: [[pctOr(S.alive), S.endN ? `${S.end} of ${S.endN}` : "—", S.takenPs != null ? fmtK(S.takenPs) : "—", S.healPs != null ? fmtK(S.healPs) : "—", fmtX(S.sustain), S.trade != null ? S.trade.toFixed(1) + "×" : "—"],
-            [{ text: "guild median", color: "muted" }, "", G.takenPs != null ? fmtK(G.takenPs) : "", G.healPs != null ? fmtK(G.healPs) : "", G.sustain != null ? G.sustain.toFixed(2) : "", G.trade != null ? G.trade.toFixed(1) + "×" : ""]] } },
+      sections: [{ heading: "Damage", table: { columns: [{ label: "", w: 1.1 }, { label: "Avg DPS", align: "right" }, { label: "Best round", w: 1.5 }, { label: "vs lane median", align: "right" }, { label: "Lanes won", align: "right" }],
+          rows: [[{ text: m.ign, bold: true }, fmtK(S.avg), S.best ? `${fmtK(S.best.dps)} (${S.best.date} R${S.best.round})` : "—", S.idx != null ? S.idx.toFixed(1) + "×" : "—", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—"],
+            [{ text: "guild median", color: "muted" }, { text: G.avg != null ? fmtK(G.avg) : "—", color: "muted" }, "", { text: "1.0×", color: "muted" }, ""]] } },
+        { heading: "Survivability", table: { columns: [{ label: "", w: 1.1 }, { label: "Time alive", align: "right" }, { label: "Lasted to end", align: "right" }, { label: "Taken / s", align: "right" }, { label: "Healing / s", align: "right" }, { label: "Sustain", align: "right" }, { label: "Trade", align: "right" }],
+          rows: [[{ text: m.ign, bold: true }, pctOr(S.alive), S.endN ? `${S.end} of ${S.endN}` : "—", S.takenPs != null ? fmtK(S.takenPs) : "—", S.healPs != null ? fmtK(S.healPs) : "—", fmtX(S.sustain), S.trade != null ? S.trade.toFixed(1) + "×" : "—"],
+            [{ text: "guild median", color: "muted" }, { text: G.alive != null ? pctOr(G.alive) : "", color: "muted" }, "", { text: G.takenPs != null ? fmtK(G.takenPs) : "", color: "muted" }, { text: G.healPs != null ? fmtK(G.healPs) : "", color: "muted" }, { text: G.sustain != null ? G.sustain.toFixed(2) : "", color: "muted" }, { text: G.trade != null ? G.trade.toFixed(1) + "×" : "", color: "muted" }]] } },
         rows.length ? { heading: "Rounds (newest first)", table: { columns: [{ label: "Round", w: 1.4 }, { label: "Lane", w: 0.6 }, { label: "DPS", align: "right" }, { label: "vs lane", align: "right" }, { label: "Alive", align: "right" }],
           rows: [...rows].reverse().slice(0, 12).map(x => [`${x.date} R${x.round} vs ${x.opponent}`, (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane] + (x.laneRes ? (x.laneRes === "won" ? " W" : " L") : ""), x.dps != null ? fmtK(x.dps) : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—", pctOr(x.pct)]) } } : null,
         ].filter(Boolean) });
@@ -7107,16 +7108,17 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   const guildPow = (m) => m >= 1000 ? (m / 1000).toFixed(2) + "B" : m.toFixed(1) + "M";   // guild power is stored in millions
   const lockText = (at) => at.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
   // Lanes lock at 12:00 UTC on the round's day (4:00 AM PT). Before that we're preparing; after it, locked until results come in.
-  // Deployments lock every Friday at 12:00 UTC for all three rounds (game rules; confirmed by Daby 12/21), so a round's
-  // lock is the Friday of its week, even when it's fought on Saturday or Sunday.
-  function lockAt(date) {
+  // Presets (not lanes) lock every Friday at 12:00 UTC (Daby 12/25: players can't change their preset after Friday);
+  // presetLockAt gives that Friday for any day of the week.
+  const laneLockAt = (date) => { const d = new Date(String(date).slice(0, 10) + "T12:00:00Z"); return isNaN(d) ? null : d; };
+  function presetLockAt(date) {
     const d = new Date(String(date).slice(0, 10) + "T12:00:00Z"); if (isNaN(d)) return null;
     d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - 5 + 7) % 7));
     return d;
   }
-  if (window.__expose) { window.__lockAt = (d) => { const x = lockAt(d); return x && x.toISOString(); }; window.__laneLock = (r) => { const x = laneLockState(r); return { label: x.label, locked: x.locked, at: x.at && x.at.toISOString() }; }; }   // tests only
+  if (window.__expose) { window.__lockAt = (d) => { const x = laneLockAt(d); return x && x.toISOString(); }; window.__presetLockAt = (d) => { const x = presetLockAt(d); return x && x.toISOString(); }; window.__laneLock = (r) => { const x = laneLockState(r); return { label: x.label, locked: x.locked, at: x.at && x.at.toISOString() }; }; }   // tests only
   function laneLockState(r) {
-    const at = r.date ? lockAt(r.date) : null;
+    const at = r.date ? laneLockAt(r.date) : null;
     if (r.result) return { label: "Played", locked: true, at };
     if (at && Date.now() >= at.getTime()) return { label: "Locked", locked: true, at };
     if (at) return { label: `Preparing · locks ${lockText(at)}`, locked: false, at };
@@ -8134,7 +8136,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const rows = [1, 2, 3].map(n => ({ n, opp: el("input", { type: "text", placeholder: "Opponent guild", list: "exp-opp-list2", style: "width:150px" }),
       pow: el("input", { type: "text", placeholder: "e.g. 655.42M", style: "width:100px" }), date: el("input", { type: "text", value: addDays(start, n + 2), style: "width:120px" }),
       lock: el("div", { class: "small muted" }) }));
-    const showLock = (r) => { const v = r.date.value.trim(); r.lock.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? "Lanes lock " + lockText(lockAt(v)) : ""; };
+    const showLock = (r) => { const v = r.date.value.trim(); r.lock.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? "Lanes lock " + lockText(laneLockAt(v)) + (r.n === 1 ? " · presets lock " + lockText(presetLockAt(v)) : "") : ""; };
     rows.forEach(r => { r.date.addEventListener("input", () => showLock(r)); showLock(r); });
     iDate.addEventListener("change", () => { if (/^\d{4}-\d{2}-\d{2}$/.test(iDate.value.trim())) rows.forEach(r => { r.date.value = addDays(iDate.value.trim(), r.n + 2); showLock(r); }); });
     const files = el("input", { type: "file", accept: "image/*", multiple: "", id: "nw-files" });
@@ -8317,7 +8319,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const ms = allMembers().filter(m => m.status !== "left"), vids = ms.map(m => m.power && m.power.src === "profile video" ? m.power.date : null).filter(Boolean).sort();
     const legacyVid = vids.length && inWeek(w, vids[vids.length - 1]) ? vids[vids.length - 1] : null;
     for (const r of (w.rounds || [])) {
-      const day = r.date ? lockText(lockAt(r.date)) : "";
+      const day = r.date ? lockText(laneLockAt(r.date)) : "";
       const name = r.opponent && r.opponent !== "tbd" ? r.opponent : null;
       const o = name ? allOpponents()[name] : null;
       const scans = (o && o.scans || []).filter(sc => inWeek(w, sc.date));

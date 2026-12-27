@@ -1,4 +1,4 @@
-# Friday lock (Daby 12/21): every round's deployments lock Friday 12:00 UTC of its week
+# Locks (Daby 12/25): lanes lock 12:00 UTC on the round's own day; presets lock Friday 12:00 UTC of the week
 import os as _os
 HERE = _os.path.dirname(_os.path.abspath(__file__))
 APP = _os.path.join(HERE, "..", "app")
@@ -15,11 +15,13 @@ async def main():
         ctx = await b.new_context(); await ctx.add_init_script("window.__expose = true;" + MOCK)
         pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto("http://127.0.0.1:8796/index.html#expedition"); await pg.wait_for_timeout(2000)
-        for d, exp in [("2026-12-25", "2026-12-25T12:00:00.000Z"), ("2026-12-26", "2026-12-25T12:00:00.000Z"), ("2026-12-27", "2026-12-25T12:00:00.000Z")]:
+        for d in ["2026-12-25", "2026-12-26", "2026-12-27"]:
             got = await pg.evaluate(f"window.__lockAt('{d}')")
-            check(f"a round on {d} locks Friday 12:00 UTC", got == exp, got)
+            check(f"a round on {d} locks that day 12:00 UTC", got == d + "T12:00:00.000Z", got)
+            got = await pg.evaluate(f"window.__presetLockAt('{d}')")
+            check(f"presets for a {d} round lock Friday 12:00 UTC", got == "2026-12-25T12:00:00.000Z", got)
         st = await pg.evaluate("window.__laneLock({date: '2099-01-03'})")   # a Saturday round, far ahead
-        check("an unplayed Saturday round shows its Friday lock", st["at"] == "2099-01-02T12:00:00.000Z" and "Preparing" in st["label"] and "Fri" in st["label"], str(st))
+        check("an unplayed Saturday round locks on Saturday", st["at"] == "2099-01-03T12:00:00.000Z" and "Preparing" in st["label"] and "Sat" in st["label"], str(st))
         st = await pg.evaluate("window.__laneLock({date: '2020-01-05'})")
         check("past the Friday lock: Locked", st["locked"] and st["label"] == "Locked", str(st))
         check("no page errors", not errs, str(errs[:2]))

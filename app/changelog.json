@@ -6,6 +6,16 @@
  },
  "releases": [
   {
+   "id": "v12.4.1",
+   "date": "2026-12-27",
+   "by": "Daby",
+   "title": "Lane locks fixed, report card image shows the guild median",
+   "changes": [
+    "Fix: lanes lock at 12:00 UTC on each round's own day again (Friday, Saturday, Sunday). v12.4.0 wrongly locked all three rounds on Friday; it's presets that lock Friday 12:00 UTC, and the new-week form now says so.",
+    "Player report card image: a name column, and a guild median row under both Damage (Avg DPS, and 1.0× for vs lane median) and Survivability (now including time alive), grayed so the player's own row stands out."
+   ]
+  },
+  {
    "id": "v12.4.0",
    "date": "2026-12-22",
    "by": "Daby",
