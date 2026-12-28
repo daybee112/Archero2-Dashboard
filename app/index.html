@@ -3162,7 +3162,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       // Daby 12/28: a list holding only the players left on the bench (none of the round's lineup) isn't the whole sign-up
       // (week 12 read 33, it was 44); it still adds its names, and the week counts as complete only from a whole list
       const lineup = new Set(LANES.flatMap(l => r.our?.[l]?.players || []).map(idByName).filter(Boolean));
-      if (reg.length && (!lineup.size || reg.some(p => lineup.has(idByName(p.name))))) full = true;
+      const inList = new Set(reg.map(p => idByName(p.name)).filter(id => lineup.has(id)));
+      if (reg.length && (!lineup.size || inList.size * 2 >= lineup.size)) full = true;   // half the lineup or more = a whole list
       for (const p of reg) { const id = idByName(p.name); if (id) ids.add(id); else unknown.add(p.name); }
       const dep = [...(r.stats || []).map(s => s.ign), ...LANES.flatMap(l => r.our?.[l]?.players || [])];
       for (const ign of dep) { const id = idByName(ign); if (id) { ids.add(id); if ((r.stats || []).length || r.result) deployed.add(id); } }
