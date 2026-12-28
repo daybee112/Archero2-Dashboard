@@ -1,3 +1,4 @@
+import re
 import os as _os
 HERE = _os.path.dirname(_os.path.abspath(__file__))
 APP = _os.path.join(HERE, "..", "app")
@@ -31,7 +32,7 @@ async def main():
         check("R1 shows round results", "round results" in t.lower() and "WON 2–1" in t)
         items = (await pg.locator("#round-copy").count()) and (await pg.click("#round-copy") or await pg.eval_on_selector_all(".copylist [role=menuitem]", "l=>l.map(x=>x.textContent)"))
         await pg.keyboard.press("Escape")
-        check("a played round's one Copy menu: plan, results text, results image (no lineup image)", items and [x for x in items if not x.startswith("Copy plan")] == ["Copy results text", "Copy results image"], str(items))
+        check("a played round's one Copy menu: plan, results text, results image (no lineup image)", items and [re.sub(r", part \d+ of \d+$", "", x) for x in items if not x.startswith("Copy plan")][-1] == "Copy results image" and all(re.sub(r", part \d+ of \d+$", "", x) == "Copy results text" for x in [y for y in items if not y.startswith("Copy plan")][:-1]), str(items))
         r = await grab(pg, "#round-copy", "/tmp/shots/img-results.png", "Copy results image"); check("results image", r in ("overlay","copied"), r)
         # officer posts a new message + a note on R3
         await pg.click("#exp-rounds .buildtabs button:nth-child(3)"); await pg.wait_for_timeout(200)

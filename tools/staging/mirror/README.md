@@ -7,6 +7,8 @@ Per Daby (2026-12-16): "sync live to staging" means an **exact mirror, Activity 
 Diff-only (since 2026-12-18): after steps 2-3, write only records whose data differs from staging (plus new ones),
 not all ~260. 2026-12-19's run wrote 13. Live's count runs a few above what's listable (6 on 12/19): records under
 user IDs that don't appear in the guild data (guests' own settings), not guild data.
+A guest's own `audit/<uid>` record (2026-12-27: `audit/u_yy2fIXz9Ruit8ZlEZgkaXQ`) can be listed on live but staging's rules
+refuse writing it (`not-found`): leave it out of the batch; staging ends one record short of live's listable count.
 First done 2026-12-16 (252 records). Takes about 70 tool calls, most of them listings.
 
 - Live: `a699eb5d-8093-41f9-a74f-b4e8d5d70341` · Staging: `217b4230-3b53-4b4a-b34e-a0814e650f39`
