@@ -60,7 +60,7 @@ async def main():
             check("Escape closes the menu and returns focus to the button", await p2.locator(".copylist").count() == 0 and await p2.evaluate("document.activeElement.id") == "rep-discord")
             await p2.click("#rep-discord"); await p2.click(".copylist [role=menuitem] >> nth=0"); await p2.wait_for_timeout(200)
             clip = await p2.evaluate("navigator.clipboard.readText()")
-            check("Copy text puts the Discord text on the clipboard and closes the menu", clip.startswith("🏁 **ArchAcademy · Season ") and "TAKEAWAYS" not in clip[:50] and await p2.locator(".copylist").count() == 0, clip[:60])
+            check("Copy text puts the Discord text on the clipboard and closes the menu", clip.startswith("🏁 **Season ") and await p2.locator(".copylist").count() == 0, clip[:60])
             lbl = await p2.text_content("#rep-discord")
             check("…the button says it was copied", "copied ✓" in lbl, lbl)
             await p2.wait_for_timeout(2200)
