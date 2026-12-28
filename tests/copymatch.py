@@ -25,9 +25,17 @@ async def main():
         md = md or ""
         # Daby 12/28: the short weekly text it always was, plus the takeaways at the bottom (the image has the full tables)
         base = await pg.evaluate("window.__weekResultsMd(document.getElementById('rep-week').value)")
-        check("recap text = the weekly results text + takeaways", md.startswith(base) and "📌 **TAKEAWAYS**" in md[len(base):], f"{len(base)} + {len(md) - len(base)}")
+        # Daby 12/28: one Discord message; round notes / "What we learned" give way first when it's too long
+        check("recap text = the weekly results text + takeaways, one message", md.split("\n")[0] == base.split("\n")[0] and "📌 **TAKEAWAYS**" in md and len(md) <= 2000, f"len={len(md)}")
         tk = await pg.eval_on_selector_all("#rep-takeaways li", "l=>l.map(x=>x.textContent.trim())")
-        check("recap text carries every takeaway on screen", tk and all(t in md for t in tk), f"{len(tk)} takeaways")
+        # all takeaways, unless even without round notes and "What we learned" they don't fit; then the first ones, in order
+        kept = [t for t in tk if t in md]
+        check("recap text carries the takeaways (all, unless they can't fit; then the round notes went first)", tk and kept == tk[:len(kept)] and kept, f"{len(kept)} of {len(tk)} takeaways")
+        notes_kept = md.count("\n- ") - len(kept)
+        check("recap text: takeaways win over round notes (all takeaways kept whenever the notes could make room)", len(kept) == len(tk) or notes_kept == 0, f"{notes_kept} note lines left")
+        lens = await pg.evaluate("""(async()=>{const out=[]; const sel=document.getElementById('rep-week');
+          for (const o of [...sel.options]) { sel.value=o.value; sel.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,400)); if (window.__recapMd) out.push([o.value, window.__recapMd().length]); } return out; })()""")
+        check("every week's recap Copy text fits one Discord message", lens and all(n <= 2000 for _, n in lens), str(lens))
         # Trends and Season: same placements and MVP points
         await pg.click("#rep-sub button[data-rep=season]"); await pg.wait_for_timeout(600)
         smv = await pg.evaluate("window.__buildSeason(+document.getElementById('rep-season2').value).mvps.map(m=>[m.ign,m.pts])")

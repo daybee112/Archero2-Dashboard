@@ -81,6 +81,7 @@ remove them from this list.
 - **v12.4.0:** same for `dashboard/releases/v12.4.0/` (`index.html`, `changelog.json`).
 - **v12.4.1:** same for `dashboard/releases/v12.4.1/` (`index.html`, `changelog.json`).
 - **v12.4.2:** same for `dashboard/releases/v12.4.2/` (`index.html`, `changelog.json`).
+- **v12.4.3:** same for `dashboard/releases/v12.4.3/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -175,7 +176,26 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.4.2 — 2026-12-28 — live
+### v12.4.3 — 2026-12-28 — live
+- **Type:** patch (bug fix). Branch `fix/recap-text-2000` → `staging`; its 2 commits cherry-picked onto `release/v12.4.3`,
+  cut from `main` (held `fix/result-name-snap` stays out) → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.4.2 (platform version `1798448777-68eb`).
+- **Headless test before publish:** full suite (`tests/run_all.sh`) on `release/v12.4.3`: 1066 of 1067 checks
+  passed across 40 files; the one miss is run.py's "no JS errors" check, which fails offline as expected.
+- **Changes:** the weekly recap and Expedition results Copy text always fit one Discord message (2,000 characters). When
+  too long: "What we learned" goes first, then round notes (3, 2, 1, none a round) in favor of the takeaways, takeaways
+  from the end only if they still don't fit; standings, rounds, MVPs and top damage stay. On the current data every week
+  fits whole (1,611 to 1,878 characters).
+- **Platform version:** `1798479385-73f4`
+- **Files** (23; 2 changed):
+  - `index.html` · 885510 bytes · `8d6a71a746a5f5290a9d5ebcbc46079982ad2853d09f946bf7131f98cd0451d6`
+  - `changelog.json` · 56981 bytes · `8a3946398f0e7eeb892b4894b9664e40f9cc95ebe0872e7dd49510c752b55e97`
+  - the other 21 unchanged from v12.4.2
+- **Permission rules:** unchanged from v7.0.0.
+- **Archive:** GitHub `main`, release branch `release/v12.4.3`.
+
+### v12.4.2 — 2026-12-28
 - **Type:** patch (bug fixes; Daby chose patch: the copies were meant to match the screen all along). Branches
   `feature/copy-matches-screen`, `feature/copy-closer-to-screen`, `fix/copy-third-pass`, `fix/season-text-2000`,
   `fix/season-text-no-ladder`, `fix/ladder-start-label`, `fix/discord-limit-2000` → `staging`; their 8 commits

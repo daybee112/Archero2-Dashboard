@@ -2918,12 +2918,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       ...(tUp || tTankUp ? [{ grid: [tUp, tTankUp].filter(Boolean) }] : []),
       ...(tHeal || tPb ? [{ grid: [tPb, tHeal].filter(Boolean) }] : []),   // personal bests left, healers right (Daby 12/20)
       { heading: "Takeaways", md: tk }] });
-    // Copy text (Daby 12/28): the short weekly text it always was (standings, rounds, MVPs, top damage, what we learned),
-    // with the recap's takeaways added at the bottom; the image carries the full tables
+    // Copy text (Daby 12/28): the short weekly text it always was (standings, rounds, MVPs, top damage),
+    // with the recap's takeaways at the bottom, in ONE Discord message (Daby 12/28). When it's too long: "What we learned"
+    // goes first, then round notes (3, 2, 1, none a round) in favor of the takeaways, and takeaways from the end only if
+    // they still don't fit; standings, rounds, MVPs and top damage stay
     const md = () => {
-      const base = emb ? emb.md : weekResultsMd(w, weekResults(w));
-      const tl = tk.split("\n").map(t => t.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean);
-      return tl.length ? `${base}\n\n📌 **TAKEAWAYS**\n${tl.map(t => `- ${t}`).join("\n")}` : base;
+      const tl = tk.split("\n").map(t => t.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean), S = weekResults(w);
+      const build = (o, nt) => { const base = weekResultsMd(w, S, o); return nt ? `${base}\n\n📌 **TAKEAWAYS**\n${tl.slice(0, nt).map(t => `- ${t}`).join("\n")}` : base; };
+      for (const o of [{ notes: 3 }, { notes: 3, lessons: false }, { notes: 2, lessons: false }, { notes: 1, lessons: false }, { notes: 0, lessons: false }]) { const t = build(o, tl.length); if (t.length <= DISCORD_MAX) return t; }
+      for (let nt = tl.length - 1; nt >= 0; nt--) { const t = build({ notes: 0, lessons: false }, nt); if (t.length <= DISCORD_MAX) return t; }
+      const t = build({ notes: 0, lessons: false }, 0); return t.slice(0, DISCORD_MAX - 1) + "…";
     };
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-recap-${w.id}.xlsx`, makeXlsx([
@@ -7281,7 +7285,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const aa = final && standings ? standings.find(g => g.guild === "ArchAcademy") : null;
     return { played, total, final, rounds, wins, losses, standings, missing, top, dmg: aa && aa.dmg != null ? aa.dmg : rounds.reduce((a, x) => a + x.ourDmg, 0), lessons: final ? (w.lessons || []) : [] };
   }
-  function weekResultsMd(w, s) {
+  // opts (Daby 12/28, the recap Copy text fits one message): notes = round notes per round (3 by default), lessons = false
+  // leaves out "What we learned"
+  function weekResultsMd(w, s, opts = {}) {
+    const noteN = opts.notes == null ? 3 : opts.notes;
     // standings: the saved recap's ranking when there is one, so this text matches the recap image (Daby 12/21: it showed
     // 0 pts for the other guilds); Rebuild on the recap refreshes both
     const saved = (reportsDb["recap-" + w.id] || {}).data;
@@ -7303,13 +7310,13 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       lines.push(`**R${r.n} vs ${r.opponent} · ${res} ${(r.score || "").replace("-", "–")}**`);
       const meta = [x.won.length ? `Won ${x.won.join(", ")}` : "No lanes won", x.hasDmg ? `${x.ourDmg.toFixed(2)}M vs ${x.theirDmg.toFixed(2)}M damage` : ""].filter(Boolean).join(" · ");
       lines.push(`*${meta}*`);
-      const notes = (r.keyNotes && r.keyNotes.length ? r.keyNotes : r.notes ? noteLines(r.notes) : []).slice(0, 3);
+      const notes = (r.keyNotes && r.keyNotes.length ? r.keyNotes : r.notes ? noteLines(r.notes) : []).slice(0, noteN);
       for (const n of notes) lines.push(`- ${n}`);
     });
     const MV = weekMvps(w);
     if (MV && MV.top.length) { lines.push("", `🎯 **WEEKLY MVPS${MV.final ? "" : " SO FAR"}**`); MV.top.forEach(p => lines.push(`${["🥇", "🥈", "🥉"][p.place - 1]} **${p.ign}** · ${p.pts} pts (${p.how})`)); }
     if (s.top.length) { lines.push("", "🔥 **TOP DAMAGE DEALERS** (avg DPS, 2+ rounds)"); s.top.forEach((t, i) => lines.push(`${i + 1}. **${t.ign}** · ${fmtRate(t.avg)} over ${t.n} rounds`)); }
-    if (s.lessons.length) { lines.push("", "🧠 **WHAT WE LEARNED THIS WEEK**"); for (const l of s.lessons) lines.push(`- ${l}`); }
+    if (s.lessons.length && opts.lessons !== false) { lines.push("", "🧠 **WHAT WE LEARNED THIS WEEK**"); for (const l of s.lessons) lines.push(`- ${l}`); }
     return lines.join("\n");
   }
   function weekResultsCard(w) {
