@@ -2918,13 +2918,14 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       ...(tUp || tTankUp ? [{ grid: [tUp, tTankUp].filter(Boolean) }] : []),
       ...(tHeal || tPb ? [{ grid: [tPb, tHeal].filter(Boolean) }] : []),   // personal bests left, healers right (Daby 12/20)
       { heading: "Takeaways", md: tk }] });
-    // Copy text (Daby 12/28): the short weekly text it always was (standings, rounds, MVPs, top damage, what we learned),
-    // with the recap's takeaways at the bottom, in ONE Discord message: when it's too long, round notes go first (3, 2, 1,
-    // none a round), then "What we learned", then takeaways from the end; standings, rounds, MVPs and top damage stay
+    // Copy text (Daby 12/28): the short weekly text it always was (standings, rounds, MVPs, top damage),
+    // with the recap's takeaways at the bottom, in ONE Discord message (Daby 12/28). When it's too long: "What we learned"
+    // goes first, then round notes (3, 2, 1, none a round) in favor of the takeaways, and takeaways from the end only if
+    // they still don't fit; standings, rounds, MVPs and top damage stay
     const md = () => {
       const tl = tk.split("\n").map(t => t.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean), S = weekResults(w);
       const build = (o, nt) => { const base = weekResultsMd(w, S, o); return nt ? `${base}\n\n📌 **TAKEAWAYS**\n${tl.slice(0, nt).map(t => `- ${t}`).join("\n")}` : base; };
-      for (const o of [{ notes: 3 }, { notes: 2 }, { notes: 1 }, { notes: 0 }, { notes: 0, lessons: false }]) { const t = build(o, tl.length); if (t.length <= DISCORD_MAX) return t; }
+      for (const o of [{ notes: 3 }, { notes: 3, lessons: false }, { notes: 2, lessons: false }, { notes: 1, lessons: false }, { notes: 0, lessons: false }]) { const t = build(o, tl.length); if (t.length <= DISCORD_MAX) return t; }
       for (let nt = tl.length - 1; nt >= 0; nt--) { const t = build({ notes: 0, lessons: false }, nt); if (t.length <= DISCORD_MAX) return t; }
       const t = build({ notes: 0, lessons: false }, 0); return t.slice(0, DISCORD_MAX - 1) + "…";
     };

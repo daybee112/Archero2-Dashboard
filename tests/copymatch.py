@@ -30,7 +30,9 @@ async def main():
         tk = await pg.eval_on_selector_all("#rep-takeaways li", "l=>l.map(x=>x.textContent.trim())")
         # all takeaways, unless even without round notes and "What we learned" they don't fit; then the first ones, in order
         kept = [t for t in tk if t in md]
-        check("recap text carries the takeaways (all, unless they can't fit; then notes and lessons went first)", tk and kept == tk[:len(kept)] and kept and (len(kept) == len(tk) or "WHAT WE LEARNED" not in md), f"{len(kept)} of {len(tk)} takeaways")
+        check("recap text carries the takeaways (all, unless they can't fit; then the round notes went first)", tk and kept == tk[:len(kept)] and kept, f"{len(kept)} of {len(tk)} takeaways")
+        notes_kept = md.count("\n- ") - len(kept)
+        check("recap text: takeaways win over round notes (all takeaways kept whenever the notes could make room)", len(kept) == len(tk) or notes_kept == 0, f"{notes_kept} note lines left")
         lens = await pg.evaluate("""(async()=>{const out=[]; const sel=document.getElementById('rep-week');
           for (const o of [...sel.options]) { sel.value=o.value; sel.dispatchEvent(new Event('change')); await new Promise(r=>setTimeout(r,400)); if (window.__recapMd) out.push([o.value, window.__recapMd().length]); } return out; })()""")
         check("every week's recap Copy text fits one Discord message", lens and all(n <= 2000 for _, n in lens), str(lens))
