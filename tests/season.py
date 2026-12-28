@@ -78,7 +78,7 @@ async def main():
         await pg.click("#season-copy"); items = await pg.eval_on_selector_all(".copylist [role=menuitem]", "l=>l.map(x=>x.textContent)")
         check("Copy ▾: text and image", items[0].startswith("Copy text") and items[-1] == "Copy image", str(items))
         await pg.click(".copylist [role=menuitem] >> nth=0"); clip = await pg.evaluate("navigator.clipboard.readText()")
-        check("Discord text: season, tier, chips", clip.startswith("🏆 **ArchAcademy · Season 5 so far**") and "SEASON LADDER" in clip and "SEASON AT A GLANCE" in clip and "W5 3rd" in clip and "W7 1st" in clip, clip[:200])
+        check("Discord text: season, tier, chips", clip.startswith("🏆 **ArchAcademy · Season 5 so far**") and "LADDER" in clip and "AT A GLANCE" in clip and len(clip) <= 2000 and "W5 3rd" in clip and "W7 1st" in clip, clip[:200])
         await pg.click("#season-copy"); await pg.click(".copylist [role=menuitem]:text-is('Copy image')"); await pg.wait_for_timeout(1200)
         sp = await pg.evaluate("(()=>{const s=window.__lastImgSpec; return {t:s.title, lad:!!s.sections[0].ladder, n:s.sections[0].ladder.chips.length}})()")
         check("Copy image: title and the ladder", "Season 5" in sp["t"] and sp["lad"] and sp["n"] == 12, str(sp))

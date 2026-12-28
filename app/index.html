@@ -3555,33 +3555,28 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     ["Placements", S.placements.some(Boolean) ? S.placements.map((n, i) => n ? `${ordN(i + 1)} ×${n}` : "").filter(Boolean)[0] : "—", S.placements.map((n, i) => n ? `${ordN(i + 1)} ×${n}` : "").filter(Boolean).slice(1).join(" · ")],
     ["Guild Avg DPS", S.avgDps != null ? fmtK(S.avgDps) : "—", S.dpsChange != null ? `${S.dpsChange >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(S.dpsChange * 100))}% weeks 1–${SEASON_WEEKS / 2} to ${SEASON_WEEKS / 2 + 1}–${SEASON_WEEKS}` : ""],
     ["Best week", S.bestWeek ? `Week ${S.bestWeek.k}` : "—", S.bestWeek ? `${ordN(S.bestWeek.place)} · ${S.bestWeek.wins}–${S.bestWeek.losses} · ${S.bestWeek.lanesWon} of ${S.bestWeek.played * 3} lanes` : ""]];
+  // Copy text (Daby 12/28): one Discord message, 2,000 characters at most. The screen in order with short lists; when it's
+  // still too long, the least important sections drop first (best rounds, opponents, healers, tanks, improved), never the
+  // ladder, the season at a glance or the takeaways. The image has everything
   function seasonMd(S, tk) {
-    const L = S.ladder, thrTxt = `${S.thr}+ round${S.thr === 1 ? "" : "s"}`, lines = [`🏆 **ArchAcademy · ${S.final ? "Season " + S.sn + " recap" : "Season " + S.sn + " so far"}** · ${seasonRange(S.sn)} · ${weekSpan(S.weeks)}`];
-    const H = (t, sub) => lines.push("", `**${t}**${sub ? ` *(${sub})*` : ""}`);
-    H("🪜 SEASON LADDER");
-    lines.push(`**${L.tier ? L.tier.name : "Tier unknown"}**${L.start != null && L.current != null ? ` · ${L.start} → ${L.current} pts · ${L.current - L.start >= 0 ? "+" : ""}${L.current - L.start}` : L.current != null ? ` · ${L.current} pts` : ""}`);
-    lines.push(L.chips.filter(c => c.how !== "upcoming").map(c => `W${c.k} ${c.place ? ordN(c.place) + (c.how === "worked out" ? "*" : "") : "?"}${c.delta != null ? ` (${c.delta > 0 ? "+" : c.delta < 0 ? "−" : ""}${Math.abs(c.delta)})` : ""}`).join(" · "));
-    const nxt = L.tier && L.current != null ? TIERS[TIERS.indexOf(L.tier) - 1] : null; if (nxt) lines.push(`*${nxt.lo - L.current} points to ${nxt.name}.*`);
-    H("📊 SEASON AT A GLANCE");
-    for (const [k, v, sub] of seasonGlance(S)) lines.push(`${k}: **${v}**${sub ? ` · ${sub}` : ""}`);
-    H("🎖️ SEASON MVPS", "weekly MVP points added up, finished weeks");
-    if (S.mvps.length) S.mvps.forEach((p, i) => lines.push(i < 3 ? `${["🥇", "🥈", "🥉"][i]} **${p.ign}** · ${MVP_PLACE[i]} · ${p.pts} pts${p.weeks ? ` · weekly MVP ×${p.weeks}` : ""}` : `${i + 1}. ${p.ign} · ${p.pts} pts${p.weeks ? ` · MVP ×${p.weeks}` : ""}`));
-    else lines.push("No weekly MVPs yet (they need round stats).");
-    H("🔥 TOP 10 DAMAGE DEALERS", `avg DPS, ${thrTxt}`);
-    if (S.top.length) S.top.forEach((t, i) => lines.push(`${i + 1}. ${t.ign} · ${fmtRate(t.avg)} · ${t.n} rounds`)); else lines.push(`No one has ${thrTxt} with stats yet.`);
-    H("📈 MOST IMPROVED DPS", `first half vs second half, ${thrTxt}`);
-    if (S.improved.length) S.improved.forEach(p => lines.push(`${p.ign} · ▲ ${Math.round(p.gain * 100)}% · ${fmtRate(p.early)} → ${fmtRate(p.late)}`)); else lines.push("Shows up once there are rounds in both halves of the season.");
-    H("🛡️ TOP 10 TANKS", `time alive vs lane-mates, ${thrTxt}`);
-    if (S.tanks.length) S.tanks.forEach((p, i) => lines.push(`${i + 1}. ${p.ign} · alive ${Math.round(p.longer * 100)}% longer · ${p.nb} battles`)); else lines.push(`No one has ${thrTxt} of tank data yet.`);
-    H("💚 TOP HEALERS", `healing vs lane-mates, ${thrTxt}`);
-    if (S.healers.length) S.healers.forEach((p, i) => lines.push(`${i + 1}. ${p.ign} · ${p.rel.toFixed(1)}x lane-mates · ${fmtK(p.hps)} healing/s`)); else lines.push("No healing stats yet.");
-    H("💥 BEST ROUNDS OF THE SEASON", "each player's best");
-    if (S.best.length) S.best.forEach((b, i) => lines.push(`${i + 1}. ${b.ign} · W${b.k} R${b.round} · ${LANE_LABEL[b.lane]} · ${fmtRate(b.dps)}`)); else lines.push("No rounds with stats yet.");
-    H("⚔️ RECORD VS EACH OPPONENT");
-    if (S.opponents.length) S.opponents.forEach(o => lines.push(`${o.guild} · ${o.n} round${o.n === 1 ? "" : "s"} · ${o.w > o.l ? "**" : ""}${o.w}–${o.l}${o.d ? "–" + o.d : ""}${o.w > o.l ? "**" : ""} · ${o.lw} of ${o.ln} lanes`)); else lines.push("No rounds played yet.");
-    const tks = tk.split("\n").map(t => t.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean);
-    if (tks.length) { H("🧠 TAKEAWAYS"); tks.forEach(t => lines.push(`- ${t}`)); }
-    return lines.join("\n");
+    const L = S.ladder, thrTxt = `${S.thr}+ rounds`, LIM = 2000, sec = [];
+    const add = (pri, title, sub, lines) => { if (lines.length) sec.push({ pri, text: [`**${title}**${sub ? ` *(${sub})*` : ""}`, ...lines].join("\n") }); };
+    const head = `🏆 **ArchAcademy · ${S.final ? "Season " + S.sn + " recap" : "Season " + S.sn + " so far"}** · ${seasonRange(S.sn)}`;
+    const nxt = L.tier && L.current != null ? TIERS[TIERS.indexOf(L.tier) - 1] : null;
+    add(0, "🪜 LADDER", "", [`**${L.tier ? L.tier.name : "Tier unknown"}**${L.start != null && L.current != null ? ` · ${L.start} → ${L.current} pts (${L.current - L.start >= 0 ? "+" : ""}${L.current - L.start})` : L.current != null ? ` · ${L.current} pts` : ""}${nxt ? ` · ${nxt.lo - L.current} to ${nxt.short}` : ""}`,
+      L.chips.filter(c => c.how !== "upcoming" && c.place).map(c => `W${c.k} ${ordN(c.place)}${c.how === "worked out" ? "*" : ""}`).join(" · ")]);
+    add(0, "📊 AT A GLANCE", "", seasonGlance(S).map(([k, v, sub]) => `${k}: **${v}**${sub ? (/^rounds/.test(sub) ? " " : " · ") + sub : ""}`));
+    add(3, "🎖️ SEASON MVPS", "weekly MVP points", S.mvps.slice(0, 5).map((p, i) => i < 3 ? `${["🥇", "🥈", "🥉"][i]} **${p.ign}** · ${p.pts} pts` : `${i + 1}. ${p.ign} · ${p.pts} pts`));
+    add(3, "🔥 TOP DAMAGE", `avg DPS, ${thrTxt}`, S.top.slice(0, 5).map((t, i) => `${i + 1}. ${t.ign} · ${fmtRate(t.avg)}`));
+    add(5, "📈 MOST IMPROVED DPS", "1st half → 2nd half", S.improved.slice(0, 3).map(p => `${p.ign} · ${fmtRate(p.early)} → ${fmtRate(p.late)}`));
+    add(6, "🛡️ TOP TANKS", "time alive vs lane-mates", S.tanks.slice(0, 3).map((p, i) => `${i + 1}. ${p.ign} · ${Math.round(p.longer * 100)}% longer`));
+    add(7, "💚 TOP HEALERS", "vs lane-mates", S.healers.slice(0, 3).map((p, i) => `${i + 1}. ${p.ign} · ${p.rel.toFixed(1)}x · ${fmtK(p.hps)} healing/s`));
+    add(9, "💥 BEST ROUNDS", "", S.best.slice(0, 3).map((b, i) => `${i + 1}. ${b.ign} · ${fmtRate(b.dps)} · W${b.k} R${b.round} ${LANE_LABEL[b.lane]}`));
+    add(8, "⚔️ VS EACH OPPONENT", "rounds", [S.opponents.map(o => `${o.guild} ${o.w}–${o.l}${o.d ? "–" + o.d : ""}`).join(" · ")].filter(Boolean));
+    add(0, "🧠 TAKEAWAYS", "", tk.split("\n").map(t => t.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean).map(t => `- ${t}`));
+    const out = () => [head, ...sec.map(x => x.text)].join("\n\n");
+    while (out().length > LIM) { const drop = sec.reduce((m, x) => x.pri > 0 && (!m || x.pri > m.pri) ? x : m, null); if (!drop) break; sec.splice(sec.indexOf(drop), 1); }
+    const t = out(); return t.length > LIM ? t.slice(0, LIM - 1) + "…" : t;
   }
   function seasonSpec(S, tk) {
     const L = S.ladder, tbl = (heading, cols, rowsA) => rowsA.length ? { heading, table: { columns: cols, rows: rowsA } } : null;
