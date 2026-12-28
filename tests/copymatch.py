@@ -23,14 +23,11 @@ async def main():
         md = await pg.evaluate("window.__recapMd && window.__recapMd()")
         check("recap Copy text exists", bool(md), str(md)[:80])
         md = md or ""
-        heads = await pg.eval_on_selector_all("#rep-body h3", "l=>l.map(h=>h.childNodes[0].textContent.trim()).filter(t=>t && !/anchor check|watch list/i.test(t))")
-        miss = [h for h in heads if h.upper() not in md.upper()]
-        check("recap text has a section for every heading on screen", not miss, f"missing {miss} of {heads}")
+        # Daby 12/28: the short weekly text it always was, plus the takeaways at the bottom (the image has the full tables)
+        base = await pg.evaluate("window.__weekResultsMd(document.getElementById('rep-week').value)")
+        check("recap text = the weekly results text + takeaways", md.startswith(base) and "📌 **TAKEAWAYS**" in md[len(base):], f"{len(base)} + {len(md) - len(base)}")
         tk = await pg.eval_on_selector_all("#rep-takeaways li", "l=>l.map(x=>x.textContent.trim())")
         check("recap text carries every takeaway on screen", tk and all(t in md for t in tk), f"{len(tk)} takeaways")
-        check("recap text has no round notes or 'What we learned'", "WHAT WE LEARNED" not in md.upper() and "📝" not in md)
-        top = await pg.eval_on_selector_all("#rep-top-h + .replist .reprow", "l=>l.map(r=>r.innerText.replace(/\\s+/g,' ').trim())")
-        check("recap text's top damage lines are the screen's", top and all(t.split(" ", 1)[1].split(" ")[0] in md and re.search(r"\d+K DPS", t) for t in top), str(top[:2]))
         # Trends and Season: same placements and MVP points
         await pg.click("#rep-sub button[data-rep=season]"); await pg.wait_for_timeout(600)
         smv = await pg.evaluate("window.__buildSeason(+document.getElementById('rep-season2').value).mvps.map(m=>[m.ign,m.pts])")
@@ -70,16 +67,18 @@ async def main():
             await pg.evaluate("void (navigator.clipboard.writeText = () => Promise.reject(new Error('no')))")
             await pg.click("#round-copy"); await pg.click(".copylist [role=menuitem]:text-matches('^Copy results text')"); await pg.wait_for_timeout(200)
             pre = await pg.text_content("#discord-dlg pre"); await pg.keyboard.press("Escape")
-            check("round results text leads with lanes and the plan", "Lanes: " in pre and ("Plan in short" in pre or "LEFT" in pre))
+            check("round results text: one Discord message, each lane with Us/Them lines", len(pre) <= 2000 and pre.count("\nUs: ") == 3, f"len={len(pre)}")
             names = re.findall(r"^[-•]?\s*([^\s·]+) ·", card, re.M)
-            check("round results text has the card's players", names and all(x in pre for x in names), f"{len(names)} players")
+            check("round results text names each lane's anchor on both sides", pre.count("Us: ⚓") == 3 and pre.count("Them: ⚓") in (0, 3))
             # second pass (Daby 12/27): the lane board's lines, ours and theirs, are in the text and the image
             board = await pg.eval_on_selector_all(".laneboard .lanecard .small.muted", "l=>l.map(x=>x.textContent.trim()).filter(t=>/^⚓|^Avg DPS sum|^DPS est/.test(t))")
             await pg.evaluate("window.__lastImgSpec=null"); await pg.click("#round-copy"); await pg.click(".copylist [role=menuitem]:text-is('Copy results image')"); await pg.wait_for_timeout(1500)
             spec = json.loads(await pg.evaluate("JSON.stringify(window.__lastImgSpec)") or "null")
             if await pg.locator(".imgov").count(): await pg.click(".imgov button")
             subs = [t for sec in (spec or {}).get("sections", []) for g in (sec.get("grid") or []) if g for t in (g.get("sub") or [])]
-            check("round image has each lane's ours/theirs summary lines from the board", board and all(any(b in t for t in subs) for b in board), f"{len(board)} lines")
+            pairs = [[g.get("sub") for g in (sec.get("grid") or []) if g] for sec in spec["sections"] if sec.get("grid")]
+            same = lambda a: a and len(a) == 2 and a[0].startswith("⚓") and "lane HP" in a[0] and "power" in a[0] and bool(a[1])
+            check("round image: our and their summary lines say the same things", pairs and all(same(p[0]) and (len(p) < 2 or same(p[1]) or p[1] == ["Their lineup wasn't recorded."]) for p in pairs), str(pairs[:1]))
             check("round image tables: Player, Damage, Time, DPS", any(g and g.get("table") and [c["label"] for c in g["table"]["columns"]] == ["Player", "Damage", "Time", "DPS"] for sec in spec["sections"] for g in (sec.get("grid") or [])))
         else: check("a played round to check", False)
         check("no page errors", not errs, str(errs[:2]))

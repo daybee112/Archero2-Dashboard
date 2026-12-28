@@ -2918,38 +2918,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       ...(tUp || tTankUp ? [{ grid: [tUp, tTankUp].filter(Boolean) }] : []),
       ...(tHeal || tPb ? [{ grid: [tPb, tHeal].filter(Boolean) }] : []),   // personal bests left, healers right (Daby 12/20)
       { heading: "Takeaways", md: tk }] });
-    // Copy text (Daby 12/27): the screen, top to bottom, in Discord markdown: same sections, same numbers, same takeaways.
-    // Round notes, "What we learned" and the officer box stay off it (notes aren't the week's takeaways, per Daby)
+    // Copy text (Daby 12/28): the short weekly text it always was (standings, rounds, MVPs, top damage, what we learned),
+    // with the recap's takeaways added at the bottom; the image carries the full tables
     const md = () => {
-      const L = [], H = (t, sub) => L.push("", `**${t}**${sub ? ` *(${sub})*` : ""}`), dash = (s) => String(s || "").replace("-", "–");
-      L.push(`${R.final ? "🏁" : "📊"} **ArchAcademy · ${seasonLabel(w.id)} recap · ${weekRange(w.id)}${R.final ? " · final" : " · in progress"}**`);
-      if (!weekIsFinal(w)) L.push(`*Partial results: ${R.played} of 3 rounds in. The numbers change as the rest come in.*`);
-      if (R.standings.length) { H(`🏆 ${R.final ? "FINAL RANKING" : "RANKING SO FAR"}`);
-        R.standings.forEach((g, i) => L.push(`${PLACE[i] || (i + 1) + "th"} · ${g.guild === "ArchAcademy" ? "**ArchAcademy**" : g.guild} · ${g.pts} points · ${g.flags} flags${g.dmg != null ? ` · ${g.dmg.toFixed(2)}M total damage` : ""}`)); }
-      H("📈 THE WEEK");
-      L.push(`Record: **${R.wins}–${R.losses} rounds** · ${R.lanesWon} of ${R.played * 3} lanes won${R.place ? ` · ${ord(R.place)} place` : ""}`);
-      L.push(`Guild Avg DPS: **${fmtK(R.avgDps)}**${dDelta == null ? "" : ` · ${dDelta >= 0 ? "▲" : "▼"} ${Math.round(Math.abs(dDelta) * 100)}% vs ${R.prevLabel.replace("Week of ", "")}`}`);
-      L.push(`Survivability: **${R.surv.n ? `${pctTxt(R.surv.avg)} of fight` : "—"}**${R.surv.n ? ` · avg time alive · ${R.surv.end} of ${R.surv.n} lasted to the end` : ""}`);
-      if (R.power.rank) L.push(`Power rank in group: **#${R.power.rank} of ${R.power.of}**${R.power.ours != null ? ` · ${R.power.ours}M${R.power.min != null ? ` vs ${R.power.min === R.power.max ? R.power.min : R.power.min + " to " + R.power.max}M` : ""}` : ""}`);
-      H("⚔️ ROUNDS");
-      for (const r of R.rounds) L.push(`R${r.n} · ${r.opponent} · ${LANES.map((l, i) => (r.lanes[i] === "won" ? "✅" : r.lanes[i] === "lost" ? "❌" : "▫️") + LANE_LABEL[l][0]).join(" ")} · ${r.result === "W" ? `**Won ${dash(r.score)}**` : r.result === "L" ? `Lost ${dash(r.score)}` : "—"}`);
-      if (MV && MV.top.length) { H(`🎯 WEEKLY MVPS${mvSo.toUpperCase()}`, "points: lane MVP 1 each · top 3 damage, tanks, healers 3/2/1 · personal best 1");
-        MV.top.forEach(p => L.push(`${["🥇", "🥈", "🥉"][p.place - 1]} **${anc(p.ign)}** · ${MVP_PLACE[p.place - 1]} · ${p.pts} pts · ${p.how}`)); }
-      if (R.mvps.length) { H("🏅 LANE MVPS", "most DPS vs lane-mates");
-        R.mvps.forEach(m => L.push(`R${m.n} vs ${m.opponent}: ${m.lanes.map((c, i) => `${LANE_LABEL[LANES[i]]} ${c ? `${c.ign} ${xf(c.idx)}` : "—"}`).join(" · ")}`)); }
-      if (R.top.length) { H("🔥 TOP 10 DAMAGE DEALERS", "avg DPS this week"); R.top.forEach((t, i) => L.push(`${i + 1}. ${anc(t.ign)} · ${fmtRate(t.avg)} · ${t.n} round${t.n === 1 ? "" : "s"}`)); }
-      if (R.improved.length) { H("📈 MOST IMPROVED DPS", "vs their own average"); R.improved.forEach(p => L.push(`${p.ign} · ▲ ${Math.round(p.gain * 100)}% · ${fmtRate(p.avg)} vs ${fmtRate(p.prior)}`)); }
-      if (R.tanks.length) { H("🛡️ TOP 10 TANKS", "time alive vs lane-mates this week");
-        R.tanks.forEach((t, i) => { const c = tankCtx(t); L.push(`${i + 1}. ${anc(t.ign)} · ${tankHead(t)}${t.kind === "absorbed" ? " vs lane-mates" : Math.round(t.v * 100) ? " than lane-mates" : ""} · ${nb(t.n)}${c ? " · " + c : ""}`); });
-        if (R.tanks.some(t => t.kind === "absorbed")) L.push("*When everyone in a lane survived, players rank by damage absorbed instead.*"); }
-      if (R.tanksUp.length) { H("💪 MOST IMPROVED TANKS", "vs their own last 6 battles"); R.tanksUp.forEach(p => L.push(`${anc(p.ign)} · ▲ ${aliveTxt(p.v)} · usually ${Math.round(p.prior * 100) ? lm(p.prior) : "the same"}`)); }
-      if (R.healers.length) { H("💚 TOP HEALERS", "healing per second vs lane-mates"); R.healers.forEach((p, i) => L.push(`${i + 1}. ${anc(p.ign)} · ${xf(p.rel)} lane-mates · ${fmtK(p.hps)} healing/s · ${nb(p.n)}`)); }
-      if (R.pbs.length) { H("⭐ PERSONAL BESTS", "best round ever recorded"); R.pbs.forEach(p => L.push(`${anc(p.ign)} · **${fmtRate(p.dps)}** · old best ${fmtRate(p.old)} · R${p.round} ${LANE_LABEL[p.lane]}`)); }
-      if (R.season) { H(`📅 SEASON ${R.season.n} SO FAR`);
-        L.push(`Rounds ${R.season.w}–${R.season.l} · current streak ${R.season.streak ? `${R.season.streak} win${R.season.streak === 1 ? "" : "s"} in a row` : "—"} · ${R.season.weeks} week${R.season.weeks === 1 ? "" : "s"} played`); }
+      const base = emb ? emb.md : weekResultsMd(w, weekResults(w));
       const tl = tk.split("\n").map(t => t.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean);
-      if (tl.length) { H("🧠 TAKEAWAYS"); tl.forEach(t => L.push(`- ${t}`)); }
-      return L.join("\n");
+      return tl.length ? `${base}\n\n📌 **TAKEAWAYS**\n${tl.map(t => `- ${t}`).join("\n")}` : base;
     };
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-recap-${w.id}.xlsx`, makeXlsx([
@@ -3185,7 +3159,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const ids = new Set(), deployed = new Set(), unknown = new Set(); let full = false;
     for (const r of w.rounds || []) {
       const reg = r.registered ? [...LANES.flatMap(l => r.registered[l] || []), ...(r.registered.subs || [])] : [];
-      if (reg.length) full = true;
+      // Daby 12/28: a list holding only the players left on the bench (none of the round's lineup) isn't the whole sign-up
+      // (week 12 read 33, it was 44); it still adds its names, and the week counts as complete only from a whole list
+      const lineup = new Set(LANES.flatMap(l => r.our?.[l]?.players || []).map(idByName).filter(Boolean));
+      if (reg.length && (!lineup.size || reg.some(p => lineup.has(idByName(p.name))))) full = true;
       for (const p of reg) { const id = idByName(p.name); if (id) ids.add(id); else unknown.add(p.name); }
       const dep = [...(r.stats || []).map(s => s.ign), ...LANES.flatMap(l => r.our?.[l]?.players || [])];
       for (const ign of dep) { const id = idByName(ign); if (id) { ids.add(id); if ((r.stats || []).length || r.result) deployed.add(id); } }
@@ -3756,7 +3733,6 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const lw = played.reduce((a, x) => a + x.R.lanesWon, 0), ln = played.reduce((a, x) => a + x.R.played * 3, 0);
     const places = played.filter(x => x.R.final && x.R.place).map(x => x.R.place);
     const placeCount = [1, 2, 3, 4].map(n => [n, places.filter(p => p === n).length]).filter(([, c]) => c);
-    const noDpsWeeks = played.filter(x => x.R.avgDps == null);
     // top 10 damage dealers: average DPS over counted rounds, at least 3 (per Daby)
     const per = act.map(m => { const r = playerRounds(m.ign).filter(inScope), c = r.filter(x => x.counts), pc = r.filter(x => x.pct != null), tk = r.filter(x => x.taken && x.t);
       return { m, n: c.length, avg: meanOf(c.map(x => x.dps)), alive: meanOf(pc.map(x => x.pct)), nt: tk.length, takenR: meanOf(tk.map(x => x.taken)), takenPs: meanOf(tk.map(x => x.taken / x.t)), aliveT: meanOf(tk.filter(x => x.pct != null).map(x => x.pct)),
@@ -3794,8 +3770,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const dpsTop = Math.max(1, ...W.map(x => x.R?.avgDps).filter(v => v != null)), survTop = Math.max(1, ...W.map(x => x.R?.surv.avg).filter(v => v != null));
     const spec = () => ({ title: `ArchAcademy · ${scopeTxt} trends`, subtitle: `${allT ? "Every week on record" : `Season ${repSeason} · 12 weeks, Tue to Mon`} · ${played.length} week${played.length === 1 ? "" : "s"} with results`, w: 860,
       sections: [{ kpis: K.map(([label, value, sub]) => ({ label, value, sub })) },
-        { heading: "Guild Avg DPS by week", chart: chartOf(R => R.avgDps, dpsTop, ["0", fmtK(dpsTop / 2), fmtK(dpsTop)]),
-          notes: [noDpsWeeks.length ? `No DPS for ${noDpsWeeks.map(x => wkDate(x.w.id)).join(", ")}: every round that week was left out of DPS by an officer.` : ""] },
+        { heading: "Guild Avg DPS by week", chart: chartOf(R => R.avgDps, dpsTop, ["0", fmtK(dpsTop / 2), fmtK(dpsTop)]) },
         { heading: "Survivability by week (avg time alive)", chart: { ...chartOf(R => R.surv.avg, survTop, ["0%", Math.round(survTop / 2) + "%", Math.round(survTop) + "%"]), h: 90 } },
         { heading: "Week by week", table: { columns: [{ label: "Week", w: 1.7 }, { label: "Record" }, { label: "Lanes" }, { label: "Rank" }, { label: "DPS", align: "right" }, { label: "Alive", align: "right" }, { label: "Registered", align: "right" }],
           rows: [...W].reverse().map(x => [{ light: true, segs: [{ text: wkDate(x.w.id), bold: true }, { text: wkTag(x), color: "muted", bold: false }] }, x.R ? `${x.R.wins}–${x.R.losses}${x.R.final ? "" : "…"}` : "—", x.R ? `${x.R.lanesWon}/${x.R.played * 3}` : "—", x.R && x.R.place ? ord(x.R.place) : "—", x.R && x.R.avgDps != null ? fmtK(x.R.avgDps) : "—", x.R ? pctOr(x.R.surv.avg) : "—", regTxt(x)]) },
@@ -3821,7 +3796,6 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const rankList = (id, list, line) => list.length ? el("div", { class: "replist", id }, ...list.map((p, i) => el("div", { class: "reprow" }, el("span", {}, el("span", { class: "muted", text: `${i + 1}. ` }), el("b", { text: p.m.ign })), (() => { const v = line(p); return typeof v === "string" ? el("span", { text: v }) : v; })()))) : null;
     box.append(kpis,
       el("h3", { text: "Guild Avg DPS by week" }), lineChart(W.map(x => ({ label: wkDate(x.w.id), v: x.R ? x.R.avgDps : null, hollow: x.R && !x.R.final, tip: `${wkDate(x.w.id)}: ${x.R && x.R.avgDps != null ? fmtRate(x.R.avgDps) : "no results"}${x.R && !x.R.final ? " (in progress)" : ""}` })), { fmt: fmtK, h: 140, id: "rep-trend-chart" }),
-      noDpsWeeks.length ? el("p", { class: "small muted", style: "margin:0", id: "rep-trend-nodps", text: `No DPS for ${noDpsWeeks.map(x => wkDate(x.w.id)).join(", ")}: every round that week was left out of DPS by an officer.` }) : null,
       el("h3", { text: "Survivability by week (avg time alive)" }), lineChart(W.map(x => ({ label: wkDate(x.w.id), v: x.R ? x.R.surv.avg : null, hollow: x.R && !x.R.final })), { fmt: (v) => Math.round(v) + "%", h: 110, id: "rep-trend-surv" }),
       el("h3", { text: "Week by week" }),
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-trend-table" }, el("colgroup", {}, ...["18%", "13%", "12%", "11%", "12%", "12%", "22%"].map((w, k) => el("col", { ...(k ? {} : { class: "pcol" }), style: `width:${w}` }))),
@@ -7097,29 +7071,30 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const m = memberByName(ign), ws = m ? weaponSet(m) : ""; return { ign, gear: ws, anchor: ign === anc, ...(line((r.stats || []).find(x => x.ign === ign)) || { dmg: "", t: "", dps: "" }) }; });
       const theirs = ts ? byPower(tl, (x) => oppPlayerInfo(r.opponent, x).scan?.power ?? null).map(n => { const g = gearOf(oppPlayerInfo(r.opponent, n).scan);
         return { ign: n, gear: g, anchor: n === tAnc, ...(line((r.theirStats || []).find(x => x.name === n)) || { dmg: "", t: "", dps: "" }) }; }) : [];
-      return { ln, label: LANE_LABEL[ln], result: lr.result || "", dur: lr.dur || null,
-        ourMeta: `⚓ ${anc || "—"} +${Math.round(os.hp)}% · DR ${os.sg.toFixed(1)}% · ${os.dragoon}/${os.n} Dragoon · ${os.power.toFixed(1)}M`,
-        ourDps: `Avg DPS sum ${fmtRate(os.dps)}${os.estimated ? ` (${os.estimated} estimated)` : ""}`, ourAlive: lr.ourAlive != null ? `${lr.ourAlive} of ${igns.length || 8} alive at the end` : "",
-        theirMeta: ts ? `⚓ ${tAnc || "—"} +${Math.round(ts.hp)}% · ${Object.entries(ts.gear).map(([g, c]) => `${c} ${g}`).join(", ") || "gear unknown"}${ts.power ? " · " + ts.power.toFixed(1) + "M" : ""}` : "",
-        theirDps: ts ? `DPS est. ${fmtRate(ts.dps)}${ts.estimated ? ` (${ts.estimated} from gear)` : ""}` : "", theirAlive: lr.theirAlive != null ? `${lr.theirAlive} of ${tl.length || 8} alive at the end` : "",
-        damage: lr.ourDmg != null ? `Damage ${lr.ourDmg.toFixed(2)}M vs ${lr.theirDmg != null ? lr.theirDmg.toFixed(2) + "M" : "?"}` : "", note: lr.note || "", ours, theirs };
+      // Daby 12/28: the same two plain lines for both sides: anchor and the lane HP it gives, power; gear mix, damage dealt, survivors
+      const mix = (list) => { const c = {}; for (const x of list) { const g = x.gear ? x.gear.split(" ")[0] : "unknown"; c[g] = (c[g] || 0) + 1; } return Object.entries(c).sort((p, q) => q[1] - p[1]).map(([g, n]) => `${n} ${g}`).join(" · "); };
+      const side = (ancName, hp, power, list, dmg, alive, n) => [`⚓ ${ancName || "—"}${hp != null ? ` · lane HP +${Math.round(hp)}%` : ""}${power ? ` · ${power.toFixed(1)}M power` : ""}`,
+        [list.length ? mix(list) : "", dmg != null ? `${dmg.toFixed(2)}M damage` : "", alive != null ? `${alive} of ${n} alive` : ""].filter(Boolean).join(" · ")];
+      return { ln, label: LANE_LABEL[ln], result: lr.result || "", dur: lr.dur || null, ourDmg: lr.ourDmg, theirDmg: lr.theirDmg,
+        our: side(anc, os.hp, os.power, ours, lr.ourDmg, lr.ourAlive, igns.length || 8),
+        their: ts ? side(tAnc, ts.hp, ts.power, theirs, lr.theirDmg, lr.theirAlive, tl.length || 8) : null, ourAlive: lr.ourAlive, theirAlive: lr.theirAlive,
+        note: lr.note || "", ours, theirs };
     });
   }
+  // Daby 12/28: one Discord message (2,000 characters at most): each lane's result, both sides in the same few numbers,
+  // our top 3 and their best by DPS; round notes after that only while they fit
   function roundResultsText(w, r) {
-    const word = r.result === "W" ? "WON" : r.result === "L" ? "LOST" : "DRAW", B = roundBoard(w, r), g = (x) => x.gear ? x.gear[0] : "?";
-    const pl = (x) => `- ${g(x)} ${x.ign}${x.anchor ? " ⚓" : ""}${x.dps ? ` · ${[x.dmg, x.t, x.dps + " DPS"].filter(Boolean).join(" · ")}` : ""}`;
-    const L = [`${r.result === "W" ? "🏆" : "⚔️"} **R${r.n} vs ${r.opponent}: ${word} ${(r.score || "").replace("-", "–")}**`, `*${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + dayLabel(r.date) : ""}*`];
-    L.push(`Lanes: ${B.map(b => `${b.result === "won" ? "✅" : b.result === "lost" ? "❌" : "▫️"} ${b.label}`).join(" · ")}`);
-    if (r.strategy) L.push("", `**Plan in short:** ${r.strategy}`);
-    for (const b of B) {
-      L.push("", `**${b.label.toUpperCase()}** · ${b.result === "won" ? "✅ won" : b.result === "lost" ? "❌ lost" : b.result || "no result"}${b.dur ? ` · ${b.dur}s` : ""}${b.damage ? ` · ${b.damage}` : ""}`);
-      L.push(`**ArchAcademy** · ${b.ourMeta}`, `*${[b.ourDps, b.ourAlive].filter(Boolean).join(" · ")}*`, ...b.ours.map(pl));
-      if (b.theirs.length) L.push(`**${r.opponent}** · ${b.theirMeta}`, `*${[b.theirDps, b.theirAlive].filter(Boolean).join(" · ")}*`, ...b.theirs.map(pl));
-      if (b.note) L.push(`*${b.note}*`);
-    }
-    L.push("", "*D = Dragoon, O = Oracle, G = Griffin · ⚓ = anchor · damage · seconds survived · DPS (damage ÷ seconds survived)*");
-    if (r.notes) L.push("", "📝 **Notes**", ...noteLines(r.notes).map(l => { const m = l.match(/^([A-Z][\w '’-]{1,24}):\s+(.*)$/); return m ? `- **${m[1]}:** ${m[2]}` : `- ${l}`; }));
-    return L.join("\n");
+    const word = r.result === "W" ? "WON" : r.result === "L" ? "LOST" : "DRAW", B = roundBoard(w, r), LIM = 2000;
+    const best = (list, k) => list.filter(x => x.dps).map(x => ({ ...x, v: parseFloat(x.dps) * (/M$/.test(x.dps) ? 1000 : 1) })).sort((p, q) => q.v - p.v).slice(0, k).map(x => `${x.ign} ${x.dps}`).join(", ");
+    const head = [`${r.result === "W" ? "🏆" : "⚔️"} **R${r.n} vs ${r.opponent}: ${word} ${(r.score || "").replace("-", "–")}**`, `*${seasonLabel(w.id)} · ${r.date ? dayLabel(r.date) : weekRange(w.id)}*`];
+    const lanes = B.map(b => { const L = [`**${b.label} · ${b.result === "won" ? "✅ won" : b.result === "lost" ? "❌ lost" : b.result || "no result"}${b.dur ? ` in ${b.dur}s` : ""}**`];
+      L.push(`Us: ${b.our.join(" · ")}`); if (b.their) L.push(`Them: ${b.their.join(" · ")}`);
+      const ob = best(b.ours, 3), tb = best(b.theirs, 1); if (ob || tb) L.push(`Top DPS: ${ob || "—"}${tb ? ` · theirs ${tb}` : ""}`);
+      return L.join("\n"); });
+    let out = [...head, "", lanes.join("\n\n")].join("\n");
+    const notes = r.notes ? noteLines(r.notes) : [];
+    if (notes.length) { let add = "\n\n📝 **Notes**"; for (const n of notes) { const ln = `\n- ${n}`; if ((out + add + ln).length > LIM) break; add += ln; } if (add.includes("\n- ")) out += add; }
+    return out.length > LIM ? out.slice(0, LIM - 1) + "…" : out;
   }
   function roundResultsSpec(w, r) {
     const B = roundBoard(w, r), cols = [{ label: "Player", w: 2 }, { label: "Damage", align: "right" }, { label: "Time", align: "right", w: 0.7 }, { label: "DPS", align: "right" }];
@@ -7127,12 +7102,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const sections = [];
     if (r.strategy) sections.push({ sub: [`Plan in short: ${r.strategy}`] });
     for (const b of B) {
-      sections.push({ raw: true, heading: `${b.label} · ${b.result === "won" ? "✅ won" : b.result === "lost" ? "❌ lost" : b.result || "no result"}${b.dur ? " · " + b.dur + "s" : ""}${b.damage ? " · " + b.damage : ""}` });
-      sections.push({ grid: [{ heading: "ArchAcademy", sub: [b.ourMeta, [b.ourDps, b.ourAlive].filter(Boolean).join(" · ")], table: { columns: cols, rows: rows(b.ours) } },
-        b.theirs.length ? { heading: r.opponent, sub: [b.theirMeta, [b.theirDps, b.theirAlive].filter(Boolean).join(" · ")], table: { columns: cols, rows: rows(b.theirs) } } : { heading: r.opponent, sub: ["Their lineup wasn't recorded."] }] });
+      sections.push({ raw: true, heading: `${b.label} · ${b.result === "won" ? "✅ won" : b.result === "lost" ? "❌ lost" : b.result || "no result"}${b.dur ? ` in ${b.dur}s` : ""}` });
+      sections.push({ grid: [{ heading: "ArchAcademy", sub: b.our, table: { columns: cols, rows: rows(b.ours) } },
+        b.theirs.length ? { heading: r.opponent, sub: b.their, table: { columns: cols, rows: rows(b.theirs) } } : { heading: r.opponent, sub: ["Their lineup wasn't recorded."] }] });
       if (b.note) sections.push({ notes: [b.note] });
     }
-    sections.push({ notes: ["Color bar = gear set (red Dragoon, blue Oracle, gold Griffin, dark mixed, grey unknown) · ⚓ = anchor · Time = seconds survived · DPS = damage ÷ seconds survived."] });
+    sections.push({ notes: ["⚓ = anchor · lane HP = the anchor's artifact bonus for the whole lane · color bar = gear set · Time = seconds survived · DPS = damage ÷ seconds survived."] });
     if (r.notes) sections.push({ heading: "Notes", bullets: noteLines(r.notes) });
     return { title: `R${r.n} vs ${r.opponent}: ${r.result === "W" ? "won" : r.result === "L" ? "lost" : "draw"} ${(r.score || "").replace("-", "–")}`, subtitle: `${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + dayLabel(r.date) : ""}`, w: 900, sections };
   }
