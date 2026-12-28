@@ -3561,7 +3561,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // still too long, the least important sections drop first (best rounds, opponents, healers, tanks, improved), never the
   // ladder, the season at a glance or the takeaways. The image has everything
   function seasonMd(S, tk) {
-    const L = S.ladder, thrTxt = `${S.thr}+ rounds`, LIM = 2000, sec = [];
+    const L = S.ladder, thrTxt = `${S.thr}+ rounds`, LIM = DISCORD_MAX, sec = [];
     const add = (pri, title, sub, lines) => { if (lines.length) sec.push({ pri, text: [`**${title}**${sub ? ` *(${sub})*` : ""}`, ...lines].join("\n") }); };
     const head = `🏆 **ArchAcademy · ${S.final ? "Season " + S.sn + " recap" : "Season " + S.sn + " so far"}** · ${seasonRange(S.sn)}`;
     add(0, "📊 AT A GLANCE", "", seasonGlance(S).map(([k, v, sub]) => `${k}: **${v}**${sub ? (/^rounds/.test(sub) ? " " : " · ") + sub : ""}`));
@@ -7079,7 +7079,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // Daby 12/28: one Discord message (2,000 characters at most): each lane's result, both sides in the same few numbers,
   // our top 3 and their best by DPS; round notes after that only while they fit
   function roundResultsText(w, r) {
-    const word = r.result === "W" ? "WON" : r.result === "L" ? "LOST" : "DRAW", B = roundBoard(w, r), LIM = 2000;
+    const word = r.result === "W" ? "WON" : r.result === "L" ? "LOST" : "DRAW", B = roundBoard(w, r), LIM = DISCORD_MAX;
     const best = (list, k) => list.filter(x => x.dps).map(x => ({ ...x, v: parseFloat(x.dps) * (/M$/.test(x.dps) ? 1000 : 1) })).sort((p, q) => q.v - p.v).slice(0, k).map(x => `${x.ign} ${x.dps}`).join(", ");
     const head = [`${r.result === "W" ? "🏆" : "⚔️"} **R${r.n} vs ${r.opponent}: ${word} ${(r.score || "").replace("-", "–")}**`, `*${seasonLabel(w.id)} · ${r.date ? dayLabel(r.date) : weekRange(w.id)}*`];
     const lanes = B.map(b => { const L = [`**${b.label} · ${b.result === "won" ? "✅ won" : b.result === "lost" ? "❌ lost" : b.result || "no result"}${b.dur ? ` in ${b.dur}s` : ""}**`];
@@ -9042,7 +9042,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // Copy for Discord (Daby 12/21): the text and the image in one place, since a page can't post to Discord itself (the host's
   // security rules block it). Text over Discord's 2,000-character limit splits into parts at blank lines. No Share button:
   // the claude.ai frame refuses the share sheet (12/21), and iPhones give no way to check for that first.
-  function discordParts(text, n = 1900) {
+  // one limit for the splitter and the texts built to fit one message (Daby 12/28: Season text split at 1,900 though built
+  // for 2,000). Discord counts characters; .length counts an emoji as 2, so this never undercounts
+  const DISCORD_MAX = 2000;
+  function discordParts(text, n = DISCORD_MAX) {
     const out = []; let cur = "";
     for (const para of String(text).split("\n\n")) {
       if (cur && cur.length + para.length + 2 > n) { out.push(cur); cur = ""; }

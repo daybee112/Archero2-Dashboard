@@ -31,6 +31,9 @@ async def main():
         # Trends and Season: same placements and MVP points
         await pg.click("#rep-sub button[data-rep=season]"); await pg.wait_for_timeout(600)
         smv = await pg.evaluate("window.__buildSeason(+document.getElementById('rep-season2').value).mvps.map(m=>[m.ign,m.pts])")
+        await pg.click("#season-copy"); await pg.wait_for_timeout(250)
+        sitems = await pg.eval_on_selector_all(".copylist [role=menuitem]", "l=>l.map(x=>x.textContent.replace(' ✓',''))"); await pg.keyboard.press("Escape")
+        check("Season Copy text is one Discord message (no parts)", sitems == ["Copy text", "Copy image"], str(sitems))
         await pg.click("#rep-sub button[data-rep=trends]"); await pg.wait_for_timeout(600)
         tmv = await pg.eval_on_selector_all("#rep-trend-mvp .reprow", "l=>l.map(r=>[r.querySelector('b').textContent, +r.querySelector('.mvptally .muted').textContent.replace(/\\D/g,'')])")
         sd = dict(smv)
@@ -68,6 +71,9 @@ async def main():
             await pg.click("#round-copy"); await pg.click(".copylist [role=menuitem]:text-matches('^Copy results text')"); await pg.wait_for_timeout(200)
             pre = await pg.text_content("#discord-dlg pre"); await pg.keyboard.press("Escape")
             check("round results text: one Discord message, each lane with Us/Them lines", len(pre) <= 2000 and pre.count("\nUs: ") == 3, f"len={len(pre)}")
+            await pg.click("#round-copy"); await pg.wait_for_timeout(250)
+            ritems = await pg.eval_on_selector_all(".copylist [role=menuitem]", "l=>l.map(x=>x.textContent)"); await pg.keyboard.press("Escape")
+            check("round results text is a single menu item (no parts)", sum(1 for x in ritems if x.startswith("Copy results text")) == 1 and not any(x.startswith("Copy results text, part") for x in ritems), str(ritems))
             names = re.findall(r"^[-•]?\s*([^\s·]+) ·", card, re.M)
             check("round results text names each lane's anchor on both sides", pre.count("Us: ⚓") == 3 and pre.count("Them: ⚓") in (0, 3))
             # second pass (Daby 12/27): the lane board's lines, ours and theirs, are in the text and the image
