@@ -3438,7 +3438,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       for (let i = 1; i < pts.length; i++) ln(X(pts[i - 1].k), Y(pts[i - 1].v), X(pts[i].k), Y(pts[i].v), pts[i].k - pts[i - 1].k === 1 ? "ptline" : "ptgap");
       chart.append(svg);
       for (const p of pts) chart.append(el("span", { class: "laddot" + (p.k === 0 ? " start" : ""), style: `left:${X(p.k)}%;top:${Y(p.v)}%`, title: p.k ? `After Week ${p.k}: ${p.v}` : `Season start: ${p.v}` }));
-      const lastP = pts[pts.length - 1]; chart.append(el("span", { class: "ladlab", style: `left:${X(lastP.k)}%;top:${Y(lastP.v)}%;transform:translate(-50%,-140%)`, text: String(lastP.v) }));
+      // no weeks played yet: the start label already shows the only point (Daby 12/28: the end label clipped to "000")
+      const lastP = pts[pts.length - 1]; if (lastP.k > 0) chart.append(el("span", { class: "ladlab", style: `left:${X(lastP.k)}%;top:${Y(lastP.v)}%;transform:translate(-50%,-140%)`, text: String(lastP.v) }));
       if (L.start != null) chart.append(el("span", { class: "ladlab", style: `left:0;top:${Y(L.start)}%;transform:translate(12px,-50%)`, text: `${L.start} start` }));
     }
     inner.append(chart);
@@ -3453,7 +3454,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     }
     inner.append(row); scroll.append(inner); wrap.append(scroll);
     const firstK = (L.chips.find(c => c.how !== "unknown" && c.how !== "upcoming") || {}).k;
-    wrap.append(noteList(["? means no result on record, or the tier that week is unknown.", L.chips.some(c => c.how === "worked out") ? "* means worked out from the points." : "", L.chips.some(c => c.how === "upcoming") ? "A dot means still to play." : "",
+    const anyQ = L.chips.some(c => c.how !== "upcoming" && (!c.place || c.delta == null));
+    wrap.append(noteList([anyQ ? "? means no result on record, or the tier that week is unknown." : "", L.chips.some(c => c.how === "worked out") ? "* means worked out from the points." : "", L.chips.some(c => c.how === "upcoming") ? "A dot means still to play." : "",
         firstK > 1 && L.chips.slice(0, firstK - 1).every(c => c.how === "unknown") ? `Weeks 1–${firstK - 1} are before tracking` : "",
         L.tier && L.current != null && TIERS[TIERS.indexOf(L.tier) - 1] ? `${TIERS[TIERS.indexOf(L.tier) - 1].lo - L.current} points to ${TIERS[TIERS.indexOf(L.tier) - 1].name}` : "",
         L.conflict ? "The points don't add up with these placements: an officer can correct them." : ""].map(t => t && !/[.]$/.test(t) ? t + "." : t), { id: "season-ladder-key" }));
