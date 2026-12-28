@@ -6,6 +6,15 @@
  },
  "releases": [
   {
+   "id": "v12.4.3",
+   "date": "2026-12-28",
+   "by": "Daby",
+   "title": "Weekly recap Copy text fits one Discord message",
+   "changes": [
+    "Fix: the weekly recap and Expedition results Copy text always come out as one Discord message (2,000 characters). When a week's text is too long, \"What we learned\" goes first, then round notes (in favor of the takeaways), and takeaways only if they still don't fit; standings, rounds, MVPs and top damage always stay."
+   ]
+  },
+  {
    "id": "v12.4.2",
    "date": "2026-12-28",
    "by": "Daby",
