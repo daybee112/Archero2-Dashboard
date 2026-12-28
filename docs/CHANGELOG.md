@@ -80,6 +80,7 @@ remove them from this list.
 - **v12.3.0:** same for `dashboard/releases/v12.3.0/` (`index.html`, `changelog.json`, `expedition-seed.json`).
 - **v12.4.0:** same for `dashboard/releases/v12.4.0/` (`index.html`, `changelog.json`).
 - **v12.4.1:** same for `dashboard/releases/v12.4.1/` (`index.html`, `changelog.json`).
+- **v12.4.2:** same for `dashboard/releases/v12.4.2/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -174,7 +175,33 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.4.1 — 2026-12-27 — live
+### v12.4.2 — 2026-12-28 — live
+- **Type:** patch (bug fixes; Daby chose patch: the copies were meant to match the screen all along). Branches
+  `feature/copy-matches-screen`, `feature/copy-closer-to-screen`, `fix/copy-third-pass`, `fix/season-text-2000`,
+  `fix/season-text-no-ladder`, `fix/ladder-start-label`, `fix/discord-limit-2000` → `staging`; their 8 commits
+  cherry-picked onto `release/v12.4.2`, cut from `main` (held `fix/result-name-snap` stays out) → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.4.1 (platform version `1798356915-f7d2`; `index.html` and `changelog.json`
+  matched v12.4.1's fingerprints).
+- **Headless test before publish:** full suite (`tests/run_all.sh`) on `release/v12.4.2`: 1065 of 1066 checks
+  passed across 40 files; the one miss is run.py's "no JS errors" check, which fails offline as expected (blocked fonts
+  and sign-in requests).
+- **Changes:** weekly recap and Expedition results Copy text = the weekly text plus takeaways, one message. Round results
+  text and image follow the lane board (same lines for both sides; text one message, image every player). Trends image:
+  stat boxes, both charts, newest-first weeks, Weekly MVPs, notes; "No DPS for…" note removed. DPS by week image: heat
+  colors and key. Report card image: MVP badges, Damage by round. Season Copy text: one message, short lists, no ladder.
+  Fixes: Trends placements from the saved recap and one MVP-points tally with the Season recap; bench-only sign-up lists
+  aren't whole lists (week 12: 33 → 44); one 2,000-character Discord limit; ladder start label and "?" note. Image
+  renderer: chart sections, colored/centered cells, MVP badge tallies, sub lines, KPI boxes.
+- **Platform version:** `1798448777-68eb`
+- **Files** (23; 2 changed):
+  - `index.html` · 884542 bytes · `892ae6ed01c5d59bd7f75d7860a04329f1d6eb252b845c43c94a6b761d08fc49`
+  - `changelog.json` · 56500 bytes · `6e34d6ba2f9f4ead04f82773cce03305d065e4606d9163957df8af0b24655afb`
+  - the other 21 unchanged from v12.4.1
+- **Permission rules:** unchanged from v7.0.0.
+- **Archive:** GitHub `main`, release branch `release/v12.4.2`.
+
+### v12.4.1 — 2026-12-27
 - **Type:** patch (bug fix + report card image fix). Branch `fix/lock-and-card` → `staging`; its commit cherry-picked onto
   `release/v12.4.1`, cut from `main` (held `fix/result-name-snap` stays out) → `main`.
 - **Requested by:** Daby · **Published by:** Claude

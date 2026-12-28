@@ -6,6 +6,24 @@
  },
  "releases": [
   {
+   "id": "v12.4.2",
+   "date": "2026-12-28",
+   "by": "Daby",
+   "title": "Copy text and images match the dashboard; sign-up count fixed",
+   "changes": [
+    "Weekly recap and Expedition results Copy text: the same weekly text as before, now with the week's takeaways at the bottom, in one Discord message.",
+    "Round results Copy text and image follow the round page lane by lane, ours and theirs: the result, then the anchor and the lane HP it gives, power, gear mix, damage dealt and how many survived. The text fits in one Discord message (our top 3 DPS and their best per lane); the image has every player's damage, time and DPS.",
+    "Trends image: the stat boxes, both charts, week by week (newest first), Weekly MVPs and the screen's notes. The 'No DPS for…' note is gone.",
+    "DPS by week image: cells colored like the screen, with the color key.",
+    "Player report card image: weekly MVP badges and the Damage by round table with the screen's columns.",
+    "Season recap Copy text: one Discord message (2,000 characters), short lists, no ladder.",
+    "Fix: Trends placements come from the saved recap (Week 10 showed 1st, it was 3rd), and Trends and the Season recap count MVP points the same way.",
+    "Fix: a sign-up upload with only the bench in it no longer counts as the whole list (week 12 read 33 registered, it was 44).",
+    "Fix: text past Discord's limit split at 1,900 characters; it's 2,000 now, so a one-message text stays one message.",
+    "Fix: with no weeks played the ladder no longer clips the start label, and its '?' note only shows when there's a '?'."
+   ]
+  },
+  {
    "id": "v12.4.1",
    "date": "2026-12-27",
    "by": "Daby",
