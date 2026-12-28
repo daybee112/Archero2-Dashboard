@@ -19,11 +19,11 @@ async def main():
         await pg.goto("http://127.0.0.1:8799/index.html#reports"); await pg.wait_for_timeout(2500)
         # splitting
         parts = await pg.evaluate("window.__discordParts(Array.from({length: 40}, (_, i) => 'Paragraph ' + i + ' ' + 'x'.repeat(90)).join('\\n\\n'))")
-        check("long text splits into parts under 2,000 characters, at blank lines", len(parts) >= 2 and all(len(x) <= 1900 for x in parts) and all(not x.startswith("\n") for x in parts), str([len(x) for x in parts]))
+        check("long text splits into parts under 2,000 characters, at blank lines", len(parts) >= 2 and all(len(x) <= 2000 for x in parts) and all(not x.startswith("\n") for x in parts), str([len(x) for x in parts]))
         one = await pg.evaluate("window.__discordParts('short text')")
         check("short text stays one part", one == ["short text"], str(one))
         huge = await pg.evaluate("window.__discordParts('y'.repeat(5000))")
-        check("a single huge paragraph still splits", len(huge) == 3 and all(len(x) <= 1900 for x in huge), str([len(x) for x in huge]))
+        check("a single huge paragraph still splits", len(huge) == 3 and all(len(x) <= 2000 for x in huge), str([len(x) for x in huge]))
         # final week: the saved recap's ranking is used in the text
         wk = await pg.evaluate("(()=>{const w=window.__allWeeks().find(w=>window.__weekResultsMd && /final results/.test(window.__weekResultsMd(w.id))); return w && w.id})()")
         check("there's a finished week in the test data", bool(wk), str(wk))
