@@ -111,7 +111,7 @@ Agreed with Daby on Dec 29, 2026. Every report image (weekly recap and Expeditio
 
 **Background**
 - Deep navy-to-purple gradient, always dark, with a gold strip across the top.
-- Faint diamond pattern over the whole image.
+- No diamond pattern behind the image (removed Dec 29; the ranking cards keep their own faint diamonds).
 - A soft purple glow from the top center, slightly darker side edges, and gold and lavender sparkles. Sparkles get thicker further down so long images don't go flat.
 - **Sparkles never sit behind bare text** (notes, subtitles, the footer). They only show in the gaps between panels and headings.
 
@@ -134,6 +134,7 @@ Agreed with Daby on Dec 29, 2026. Every report image (weekly recap and Expeditio
 - Numbers are bold. A header too wide for its column splits onto two lines.
 - **Top 3 medals:** in ranked tables (a "#" column), places 1 to 3 get gold, silver and bronze hex medals.
 - Lane results (✓L ✗M ✓R) are green and red L / M / R tiles, and Won / Lost results are colored pills.
+- Line charts (Trends, the report card's DPS by round) sit in the same panel as tables.
 
 **Stat tiles and lists**
 - Stat rows (Record, Guild Avg DPS…) are tiles with a gold top bar, a small gold label and a big white value.
