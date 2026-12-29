@@ -8881,7 +8881,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // a cell is a string or { text, color, bold }, { chips: [{text, set}] } (gear by slot) or { spark: [{v, counts}], text } (DPS history)
   // spec.w widens the picture for tables with many columns
   function renderImage(spec) {
-    const C = imgColors(), W = spec.w || IMG.w, P = IMG.pad, inner = W - P * 2;
+    // the game style is always dark, whatever the viewer's theme (Daby 12/29), so it always uses the dark theme's colors
+    const C = spec.theme !== "plain" ? { ...imgColors(), bg: "#1b1e27", ink: "#e9ebf1", muted: "#9aa1b2", line: "#2c303c", alt: "#12141a", accent: "#e0a63e", good: "#4fc488", bad: "#ff7468", Dragoon: "#ff6b5e", Oracle: "#6f9dff", Griffin: "#e6b84a" } : imgColors(), W = spec.w || IMG.w, P = IMG.pad, inner = W - P * 2;
     const scale = 2;
     const G = spec.theme !== "plain";   // game-styled images (Daby 12/29): panels, plaque headings, row strips, medals; "plain" keeps the old look
     const grr = (c, x, y0, w, h, r) => { c.beginPath(); c.moveTo(x + r, y0); c.arcTo(x + w, y0, x + w, y0 + h, r); c.arcTo(x + w, y0 + h, x, y0 + h, r); c.arcTo(x, y0 + h, x, y0, r); c.arcTo(x, y0, x + w, y0, r); c.closePath(); };
