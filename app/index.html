@@ -2919,7 +2919,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       ...(tDmg || tTank ? [{ grid: [tDmg, tTank].filter(Boolean) }] : []),
       ...(tUp || tTankUp ? [{ grid: [tUp, tTankUp].filter(Boolean) }] : []),
       ...(tHeal || tPb ? [{ grid: [tPb, tHeal].filter(Boolean) }] : []),   // personal bests left, healers right (Daby 12/20)
-      { heading: "Takeaways", md: tk }] });
+      { heading: "Takeaways", bullets: tk.split("\n").map(t => t.replace(/^\s*[-•]\s*/, "").trim()).filter(Boolean) }] });
     // Copy text (Daby 12/28): the short weekly text it always was (standings, rounds, MVPs, top damage),
     // with the recap's takeaways at the bottom, in ONE Discord message (Daby 12/28). When it's too long: "What we learned"
     // goes first, then round notes (3, 2, 1, none a round) in favor of the takeaways, and takeaways from the end only if
@@ -8856,19 +8856,21 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const GOLD = "#f2c24a", METAL = ["#f2c24a", "#c9d1dc", "#d4935a"];
     const measure = document.createElement("canvas").getContext("2d");
     // layout pass: compute height
-    let ops = [], y = P;
+    let ops = [], y = P, yBase = 0; const bare = [];   // bare: text drawn straight on the background, kept clear of sparkles
     const font = (sz, wt, fam) => `${wt || 400} ${sz}px ${fam || IMG.font}`;
     const push = (fn, h) => { ops.push({ fn, y }); y += h; };
     measure.font = font(26, 700, IMG.head);
     for (const ln of wrapText(measure, spec.title, inner)) push((c, yy) => { if (G) { c.font = font(28, 800, IMG.head); c.lineJoin = "round"; c.lineWidth = 5; c.strokeStyle = "rgba(0,0,0,.55)"; c.strokeText(ln, P, yy + 27); c.fillStyle = "#fff"; c.fillText(ln, P, yy + 27); return; } c.font = font(26, 700, IMG.head); c.fillStyle = C.ink; c.fillText(ln, P, yy + 26); }, 34);
-    if (spec.subtitle) { measure.font = font(15); for (const ln of wrapText(measure, spec.subtitle, inner)) push((c, yy) => { c.font = font(15); c.fillStyle = C.muted; c.fillText(ln, P, yy + 16); }, 21); }
+    if (spec.subtitle) { measure.font = font(15); for (const ln of wrapText(measure, spec.subtitle, inner)) bare.push([P, y, inner, 21]), push((c, yy) => { c.font = font(15); c.fillStyle = C.muted; c.fillText(ln, P, yy + 16); }, 21); }
     y += 10;
     // one section at x = P, width = inner. A { grid: [section, …] } section lays its sections side by side (Daby 12/20: the
     // recap's tables were stretched across the whole image with a lot of space in every column), as tall as the tallest
     const grid = (kids, P0, inner0) => {
       kids = kids.filter(Boolean); if (!kids.length) return;
       const gap = 24, cw = (inner0 - gap * (kids.length - 1)) / kids.length, saved = { ops, y }; let h = 0; const sub = [];
+      const yb = yBase; yBase = saved.y;
       kids.forEach((k, i) => { ops = []; y = 0; section(k, P0 + i * (cw + gap), cw); sub.push(ops); h = Math.max(h, y); });
+      yBase = yb;
       ops = saved.ops; y = saved.y;
       push((c, yy) => { for (const list of sub) for (const op of list) op.fn(c, yy + op.y); }, h);
     };
@@ -8883,7 +8885,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           for (const [dx, a] of [[12, .55], [20, 1]]) { c.beginPath(); c.moveTo(P + dx, yy + 8); c.lineTo(P + dx + 6, yy + 14); c.lineTo(P + dx, yy + 20); c.lineWidth = 2.5; c.strokeStyle = `rgba(242,194,74,${a})`; c.lineCap = "round"; c.stroke(); }
           c.lineJoin = "round"; c.lineWidth = 4; c.strokeStyle = "rgba(0,0,0,.5)"; c.strokeText(t, P + 36, yy + 20); c.fillStyle = "#fff"; c.fillText(t, P + 36, yy + 20); }, 36);
       else if (s.heading) push((c, yy) => { c.font = font(s.raw ? 16 : 14, 700); c.fillStyle = s.raw ? C.ink : C.muted; c.fillText(s.raw ? s.heading : s.heading.toUpperCase(), P, yy + 16); }, 26);
-      if (s.sub) { measure.font = font(13); for (const t of s.sub.filter(Boolean)) for (const ln of wrapText(measure, t, inner)) push((c, yy) => { c.font = font(13); c.fillStyle = C.muted; c.fillText(ln, P, yy + 14); }, 19); y += 6; }
+      if (s.sub) { measure.font = font(13); for (const t of s.sub.filter(Boolean)) for (const ln of wrapText(measure, t, inner)) bare.push([P, yBase + y, inner, 19]), push((c, yy) => { c.font = font(13); c.fillStyle = C.muted; c.fillText(ln, P, yy + 14); }, 19); y += 6; }
       if (s.ladder) {   // season ladder (Daby 12/21): tier line, points chart, one chip per week (week, placement, tier points)
         const Lg = s.ladder, n = Lg.chips.length, gap = 4, cw = (inner - gap * (n - 1)) / n, tl = Lg.lines || [];
         push((c, yy) => { if (G) { const g = c.createLinearGradient(P, 0, P + inner, 0); g.addColorStop(0, "#4a3590"); g.addColorStop(1, "#272449"); grr(c, P, yy, inner, 34, 8); c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "rgba(242,194,74,.45)"; c.stroke();
@@ -9060,7 +9062,17 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         }
         y += 6;
       }
-      if (s.bullets) for (const b of s.bullets) { measure.font = font(16); const lines = wrapText(measure, b, inner - 18); lines.forEach((ln, i) => push((c, yy) => { c.font = font(16); c.fillStyle = C.ink; if (!i) { if (G) { c.beginPath(); c.moveTo(P + 5, yy + 6); c.lineTo(P + 10, yy + 12); c.lineTo(P + 5, yy + 18); c.lineTo(P, yy + 12); c.closePath(); c.fillStyle = GOLD; c.fill(); c.fillStyle = C.ink; } else c.fillText("•", P, yy + 17); } c.fillText(ln, P + 18, yy + 17); }, 23)); }
+      if (s.bullets) {   // bullet lists (takeaways, round notes); in the game style they sit in a table-style panel (Daby 12/29)
+        const pad = G ? 16 : 0, bx = P + pad, lineH = 23, all = []; measure.font = font(16);
+        s.bullets.forEach(b => wrapText(measure, b, inner - pad * 2 - 18).forEach((ln, i) => all.push({ ln, first: !i })));
+        const H = all.length * lineH + pad * 1.2;
+        if (G) push((c, yy) => { const g = c.createLinearGradient(0, yy, 0, yy + H); g.addColorStop(0, "#272449"); g.addColorStop(1, "#1e1b3a"); grr(c, P, yy, inner, H, 12); c.fillStyle = g; c.fill(); c.lineWidth = 1; c.strokeStyle = "rgba(255,255,255,.09)"; c.stroke(); }, 0);
+        else bare.push([P, yBase + y, inner, H]);
+        y += pad * 0.6;
+        for (const it of all) push((c, yy) => { c.font = font(16); c.fillStyle = C.ink;
+          if (it.first) { if (G) { c.beginPath(); c.moveTo(bx + 5, yy + 6); c.lineTo(bx + 10, yy + 12); c.lineTo(bx + 5, yy + 18); c.lineTo(bx, yy + 12); c.closePath(); c.fillStyle = GOLD; c.fill(); c.fillStyle = C.ink; } else c.fillText("•", bx, yy + 17); }
+          c.fillText(it.ln, bx + 18, yy + 17); }, lineH);
+        y += pad * 0.6; }
       if (s.table) {
         const cols = s.table.columns, totalW = cols.reduce((a, cl) => a + (cl.w || 1), 0);
         const xs = []; let x = P; for (const cl of cols) { xs.push(x); x += inner * (cl.w || 1) / totalW; }
@@ -9142,20 +9154,33 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         }, rowH));
         tb.h = y - ty0;
         if (G) y += 6;
-        if (s.note) { measure.font = font(12); y += 4; for (const ln of noteSplit(s.note).flatMap(t => wrapText(measure, t, inner))) push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(ln, P, yy + 13); }, 17); }
+        if (s.note) { measure.font = font(12); y += 4; for (const ln of noteSplit(s.note).flatMap(t => wrapText(measure, t, inner))) bare.push([P, yBase + y, inner, 17]), push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(ln, P, yy + 13); }, 17); }
         y += 10;
       }
-      if (s.notes) { measure.font = font(12); for (const nt of s.notes.filter(Boolean).flatMap(noteSplit)) for (const ln of wrapText(measure, nt, inner)) push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(ln, P, yy + 13); }, 17); y += 6; }
+      if (s.notes) { measure.font = font(12); for (const nt of s.notes.filter(Boolean).flatMap(noteSplit)) for (const ln of wrapText(measure, nt, inner)) bare.push([P, yBase + y, inner, 17]), push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(ln, P, yy + 13); }, 17); y += 6; }
       y += 6;
     };
     for (const s of spec.sections || []) section(s, P, inner);
     const foot = spec.footer || `ArchAcademy · ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
-    push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(foot, P, yy + 14); }, 20);
+    bare.push([P, y, inner, 20]); push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(foot, P, yy + 14); }, 20);
     y += P - 6;
     const cv = document.createElement("canvas"); cv.width = W * scale; cv.height = Math.ceil(y) * scale;
     const ctx = cv.getContext("2d"); ctx.scale(scale, scale);
     if (G) { const g = ctx.createLinearGradient(0, 0, 0, y); g.addColorStop(0, "#1b1836"); g.addColorStop(1, "#141226"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, y);
-      ctx.fillStyle = "rgba(255,255,255,.025)"; for (let yy = 0; yy < y; yy += 36) for (let xx = (yy / 36) % 2 ? 18 : 0; xx < W; xx += 36) { ctx.beginPath(); ctx.moveTo(xx, yy - 9); ctx.lineTo(xx + 7, yy); ctx.lineTo(xx, yy + 9); ctx.lineTo(xx - 7, yy); ctx.closePath(); ctx.fill(); }
+      const Y = y;
+      ctx.fillStyle = "rgba(255,255,255,.025)"; for (let yy = 0; yy < y; yy += 36) for (let xx = (yy / 36) % 2 ? 18 : 0; xx < W; xx += 36) { ctx.beginPath(); ctx.moveTo(xx, yy - 9); ctx.lineTo(xx + 7, yy); ctx.lineTo(xx, yy + 9); ctx.lineTo(xx - 7, yy); ctx.closePath(); ctx.fill(); }   // faint diamonds
+      {   // spotlight (Daby 12/29): soft glow from the top, dark edges, scattered gold sparkles
+        const rg = ctx.createRadialGradient(W / 2, 0, 20, W / 2, 0, W * 0.9); rg.addColorStop(0, "rgba(124,92,230,.38)"); rg.addColorStop(.55, "rgba(70,50,150,.12)"); rg.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, Y);
+        const vg = ctx.createLinearGradient(0, 0, W, 0); vg.addColorStop(0, "rgba(0,0,0,.35)"); vg.addColorStop(.18, "rgba(0,0,0,0)"); vg.addColorStop(.82, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.35)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, Y);
+        let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+        for (let k = 0; k < Y / 9; k++) { const x = rnd() * W, yy = rnd() * Y, r = rnd() * 1.6 + .4, a = rnd() * .5 + .15; if (bare.some(([bx, by, bw, bh]) => x > bx - 8 && x < bx + bw + 8 && yy > by - 6 && yy < by + bh + 6)) continue; ctx.fillStyle = rnd() < .3 ? `rgba(242,194,74,${a})` : `rgba(200,190,255,${a * .7})`; ctx.beginPath(); ctx.arc(x, yy, r, 0, Math.PI * 2); ctx.fill();
+          if (r > 1.6) { ctx.strokeStyle = `rgba(242,194,74,${a * .6})`; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(x - 5, yy); ctx.lineTo(x + 5, yy); ctx.moveTo(x, yy - 5); ctx.lineTo(x, yy + 5); ctx.stroke(); } } }
+      {   // more sparkles the further down, so long images don't go flat (Daby 12/29); never behind bare text
+        let sd = 11; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+        for (let k = 0; k < Y / 5; k++) { const yy = Math.sqrt(rnd()) * Y, x = rnd() * W, r = rnd() * 1.8 + .5, a = (rnd() * .45 + .2) * Math.min(1, yy / (Y * .6) + .2);
+          if (bare.some(([bx, by, bw, bh]) => x > bx - 8 && x < bx + bw + 8 && yy > by - 6 && yy < by + bh + 6)) continue;
+          ctx.fillStyle = rnd() < .45 ? `rgba(242,194,74,${a})` : `rgba(200,190,255,${a * .7})`; ctx.beginPath(); ctx.arc(x, yy, r, 0, Math.PI * 2); ctx.fill();
+          if (r > 1.9) { ctx.strokeStyle = `rgba(242,194,74,${a * .6})`; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(x - 6, yy); ctx.lineTo(x + 6, yy); ctx.moveTo(x, yy - 6); ctx.lineTo(x, yy + 6); ctx.stroke(); } } }
       const gb = ctx.createLinearGradient(0, 0, W, 0); gb.addColorStop(0, "#e08a12"); gb.addColorStop(.5, "#ffd86a"); gb.addColorStop(1, "#e08a12"); ctx.fillStyle = gb; ctx.fillRect(0, 0, W, 6); }
     else { ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, y);
     ctx.fillStyle = C.accent; ctx.fillRect(0, 0, W, 5); }

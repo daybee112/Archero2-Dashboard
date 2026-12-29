@@ -66,6 +66,8 @@ async def main():
         await pg.click("#rep-sub button[data-rep=recap]"); await pg.wait_for_timeout(500)
         spec, _ = await img(pg, "#rep-discord")
         wm = next((s for s in spec["sections"] if s and (s.get("heading") or "").startswith("Weekly MVPs")), None)
+        tks = next((s for s in spec["sections"] if s and s.get("heading") == "Takeaways"), None)
+        check("recap image: takeaways as a bullet list (drawn in a panel), not markdown", tks and tks.get("bullets") and not tks.get("md"), str(tks)[:120])
         check("recap image: MVP points note is one rule per line", wm and wm.get("notes", [None])[0] == "How MVP points add up:" and len(wm["notes"]) == 4 and wm["notes"][1].startswith("• ") and not wm.get("note"), str(wm and wm.get("notes")))
         check("no page errors", not errs, str(errs[:2]))
         await b.close()
