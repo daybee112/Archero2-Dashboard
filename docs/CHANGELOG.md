@@ -82,6 +82,7 @@ remove them from this list.
 - **v12.4.1:** same for `dashboard/releases/v12.4.1/` (`index.html`, `changelog.json`).
 - **v12.4.2:** same for `dashboard/releases/v12.4.2/` (`index.html`, `changelog.json`).
 - **v12.4.3:** same for `dashboard/releases/v12.4.3/` (`index.html`, `changelog.json`).
+- **v12.5.0:** same for `dashboard/releases/v12.5.0/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -176,7 +177,39 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.4.3 — 2026-12-28 — live
+### v12.5.0 — 2026-12-29 — live
+- **Type:** minor (a new look for existing screens and images, plus fixes). Branches `fix/card-image-tiles-chart`,
+  `feature/game-style-images`, `feature/dashboard-game-theme`, `fix/round-results-dupe`, `fix/no-diamonds-dashboard`,
+  `fix/img-test-lanecards`, `docs/style-guide-images`, `docs/style-guide-dashboard-theme` → `staging`; their 17 commits
+  cherry-picked onto `release/v12.5.0`, cut from `main` (held `fix/result-name-snap` stays out) → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.4.3 (platform version `1798479385-73f4`; index.html and changelog.json
+  matched v12.4.3's fingerprints).
+- **Headless test before publish:** full suite (`tests/run_all.sh`) on `release/v12.5.0`, 41 files (new `gamestyle.py`):
+  every check passed except run.py's "no JS errors" (fails offline, as expected). One stale check in img.py (it expected
+  the removed results card) was updated and re-run: 11 of 11.
+- **Changes:**
+  - Dashboard in the game style, dark only (light mode option on What's next): navy-purple and gold theme with a top
+    glow, plaque headings, every heading uppercase at one size, table panels with row strips (pinned player column
+    included), gold column headers, stat tiles, gold selected tab, retuned recap ranking, a full-width top bar.
+  - Copy images in the game style: background (diamonds, glow, sparkles kept off bare text), plaque headings, table
+    panels, top-3 medals, lane tiles, result pills, stat tiles, takeaways panel; the weekly recap's final ranking drawn
+    like the game's ranking screen (our guild with a white border); always dark.
+  - Player report card image: eight stat tiles, DPS by round chart, Survivability by round.
+  - Notes in images split at " · "; MVP scoring as bullets; lane key dropped from the report card.
+  - ⚓ in reports only for players who anchored a lane that week (screen and images).
+  - Rounds: no duplicate Round results card; lane cards show who was alive at the end; the posted plan folded.
+  - "Player report card" → "Player performance".
+- **Platform version:** `1798573002-c9b6`
+- **Files** (23; 2 changed):
+  - `index.html` · 914478 bytes · `0168edfaeac3c2c5c8e53a849e262ef7fdd8036be4b9e7c565ef942c752f01ea`
+  - `changelog.json` · 58620 bytes · `6197a94ca22f2790e950d0cc847bbf228dab0ac0343920efa246c83847516408`
+  - the other 21 unchanged from v12.4.3
+- **Permission rules:** unchanged from v7.0.0.
+- **Data:** roadmap item `r-lightmode` added (live and staging); release logged in the activity log.
+- **Archive:** GitHub `main`, release branch `release/v12.5.0`.
+
+### v12.4.3 — 2026-12-28
 - **Type:** patch (bug fix). Branch `fix/recap-text-2000` → `staging`; its 2 commits cherry-picked onto `release/v12.4.3`,
   cut from `main` (held `fix/result-name-snap` stays out) → `main`.
 - **Requested by:** Daby · **Published by:** Claude

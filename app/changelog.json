@@ -6,6 +6,21 @@
  },
  "releases": [
   {
+   "id": "v12.5.0",
+   "date": "2026-12-29",
+   "by": "Daby",
+   "title": "The game style: dashboard and copy images",
+   "changes": [
+    "New look, dark only: the dashboard uses the copy images' navy-purple and gold theme with a soft glow at the top. Headings are plaques with a gold edge, all uppercase at one size. Tables sit in rounded panels with row strips, stat boxes have a gold top bar, and the selected tab is gold. A light mode option is on What's next.",
+    "Copy images in the game style: every report image (weekly recap and Expedition results, Season recap, player performance, Trends, DPS by week, Registration, round results) gets the new background, plaque headings, table panels, top-3 medals, lane tiles, result pills and stat tiles. The weekly recap's final ranking is drawn like the game's ranking screen, and our guild gets a white border. Images are always dark, whatever the viewer's theme.",
+    "Player report card image: the screen's eight stat tiles, the DPS by round chart and Survivability by round, in screen order.",
+    "Notes in images: each \" · \" piece goes on its own line; related notes are split up; MVP scoring is a short bulleted list in the recap and Trends; takeaways sit in a panel.",
+    "⚓ in reports marks only players who anchored a lane that week (screen and images). The Roster and Players tables keep the top-5 marks.",
+    "Rounds: no duplicate Round results card for a played round; the lane cards carry the results, now with who was alive at the end. The plan posted before the round is one tap away.",
+    "\"Player report card\" is now \"Player performance\"."
+   ]
+  },
+  {
    "id": "v12.4.3",
    "date": "2026-12-28",
    "by": "Daby",
