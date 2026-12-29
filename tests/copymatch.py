@@ -69,6 +69,10 @@ async def main():
         spec = json.loads(await pg.evaluate("JSON.stringify(window.__lastImgSpec)") or "null")
         if await pg.locator(".imgov").count(): await pg.click(".imgov button")
         t = next((s for s in (spec or {}).get("sections", []) if s.get("heading") == "Damage by round"), None)
+        scr = await pg.eval_on_selector_all("#rep-card-kpis > *", "l=>l.map(x=>[...x.children].slice(0,2).map(c=>c.textContent.trim()))")
+        tl = [(k["label"], k["value"]) for s2 in (spec or {}).get("sections", []) for k in (s2.get("kpis") or [])]
+        check("card image: the eight tiles, same labels and values as the screen", len(tl) == 8 and [tuple(x) for x in scr] == tl, f"{tl[:2]} vs {scr[:2]}")
+        check("card image: DPS by round chart and Survivability by round", any(s2.get("chart") for s2 in spec["sections"]) and any(s2.get("heading") == "Survivability by round" for s2 in spec["sections"]))
         check("card image: Damage by round, same columns and rows as the screen", t and [c["label"] for c in t["table"]["columns"]] == ["Round", "Lane", "Damage", "DPS", "×lane"] and len(t["table"]["rows"]) == n, f"{n} rows on screen")
         # a played round: results text = the Round results card
         await pg.goto("http://127.0.0.1:8799/index.html#expedition"); await pg.wait_for_timeout(2000)
