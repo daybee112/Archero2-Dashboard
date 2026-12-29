@@ -9219,8 +9219,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const ctx = cv.getContext("2d"); ctx.scale(scale, scale);
     if (G) { const g = ctx.createLinearGradient(0, 0, 0, y); g.addColorStop(0, "#1b1836"); g.addColorStop(1, "#141226"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, y);
       const Y = y;
-      ctx.fillStyle = "rgba(255,255,255,.025)"; for (let yy = 0; yy < y; yy += 36) for (let xx = (yy / 36) % 2 ? 18 : 0; xx < W; xx += 36) { ctx.beginPath(); ctx.moveTo(xx, yy - 9); ctx.lineTo(xx + 7, yy); ctx.lineTo(xx, yy + 9); ctx.lineTo(xx - 7, yy); ctx.closePath(); ctx.fill(); }   // faint diamonds
-      {   // spotlight (Daby 12/29): soft glow from the top, dark edges, scattered gold sparkles
+      {   // spotlight (Daby 12/29; no diamond pattern behind images since 12/29): soft glow from the top, dark edges, scattered gold sparkles
         const rg = ctx.createRadialGradient(W / 2, 0, 20, W / 2, 0, W * 0.9); rg.addColorStop(0, "rgba(124,92,230,.38)"); rg.addColorStop(.55, "rgba(70,50,150,.12)"); rg.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, Y);
         const vg = ctx.createLinearGradient(0, 0, W, 0); vg.addColorStop(0, "rgba(0,0,0,.35)"); vg.addColorStop(.18, "rgba(0,0,0,0)"); vg.addColorStop(.82, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.35)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, Y);
         let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
