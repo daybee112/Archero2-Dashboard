@@ -2909,8 +2909,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const tUp = R.improved.length ? { heading: "Most improved DPS", table: { columns: [{ label: "Player", w: 1.9 }, { label: "This week", align: "right" }, { label: "Change", align: "right" }], rows: R.improved.map(p => [p.ign, fmtK(p.avg), { text: "▲ " + Math.round(p.gain * 100) + "%", color: "good" }]) } } : null;
     const tTankUp = R.tanksUp.length ? { heading: "Most improved tanks", table: { columns: [{ label: "Player", w: 1.9 }, { label: "This week", align: "right", w: 2.1 }, { label: "Usually", align: "right", w: 1.1 }], rows: R.tanksUp.map(p => [anc(p.ign), { text: aliveTxt(p.v), color: "good" }, Math.round(p.prior * 100) ? lm(p.prior) : "the same"]) } } : null;
     const spec = () => ({ title: `ArchAcademy · ${seasonLabel(w.id)} recap`, subtitle: `${weekRange(w.id)}${R.final ? " · final" : " · in progress"}`, sections: [
-      { grid: [R.standings.length ? { heading: R.final ? "Final ranking" : "Ranking so far", table: { columns: [{ label: "Place", w: 0.6 }, { label: "Guild", w: 2 }, { label: "Points", align: "right", w: 0.8 }, { label: "Flags", align: "right", w: 0.7 }, { label: "Damage", align: "right", w: 1.1 }], rows: R.standings.map((g, i) => [PLACE[i] || (i + 1) + "th", { text: g.guild, bold: g.guild === "ArchAcademy" }, String(g.pts), String(g.flags), g.dmg != null ? g.dmg.toFixed(2) + "M" : "—"]) } } : null, { heading: "Rounds", table: { columns: [{ label: "Round", w: 2 }, { label: "Lanes" }, { label: "Result", align: "right" }], rows: R.rounds.map(r => [`R${r.n} vs ${r.opponent}`, laneSegs(r), r.result === "W" ? { text: `Won ${r.score.replace("-", "–")}`, color: "good" } : r.result === "L" ? { text: `Lost ${r.score.replace("-", "–")}`, color: "bad" } : "—"]) } }] },
-      { table: { columns: [{ label: "Record" }, { label: "Guild Avg DPS", w: 0.9 }, { label: "Survivability", w: 0.9 }, { label: "Power rank", w: 0.8 }, ...(seasonTxt ? [{ label: `Season ${R.season.n} so far`, w: 1.5 }] : [])], rows: [[`${R.wins}–${R.losses} · ${R.lanesWon}/${R.played * 3} lanes`, fmtRate(R.avgDps), R.surv.n ? `${pctTxt(R.surv.avg)} alive` : "—", R.power.rank ? `#${R.power.rank} of ${R.power.of}` : "—", ...(seasonTxt ? [seasonTxt] : [])]] } },
+      ...(R.standings.length ? [{ heading: R.final ? "Final ranking" : "Ranking so far", standings: R.standings }] : []),
+      { grid: [{ heading: "Rounds", table: { columns: [{ label: "Round", w: 2 }, { label: "Lanes" }, { label: "Result", align: "right" }], rows: R.rounds.map(r => [`R${r.n} vs ${r.opponent}`, laneSegs(r), r.result === "W" ? { text: `Won ${r.score.replace("-", "–")}`, color: "good" } : r.result === "L" ? { text: `Lost ${r.score.replace("-", "–")}`, color: "bad" } : "—"]) } }] },
+      { kpis: [{ label: "Record", value: `${R.wins}–${R.losses}`, sub: `${R.lanesWon} of ${R.played * 3} lanes won` }, { label: "Guild Avg DPS", value: fmtRate(R.avgDps) }, { label: "Survivability", value: R.surv.n ? pctTxt(R.surv.avg) : "—", sub: "alive on average" }, { label: "Power rank", value: R.power.rank ? `#${R.power.rank} of ${R.power.of}` : "—" }, ...(seasonTxt ? [{ label: `Season ${R.season.n} so far`, value: `${R.season.w}–${R.season.l}`, sub: R.season.streak >= 2 ? `${R.season.streak} wins in a row` : "rounds" }] : [])] },
       // two to a row (Daby 12/20): damage beside tanks, improved DPS beside improved tanks, healers beside personal bests
       ...(tMvp3 ? [tMvp3] : []),
       ...(tMvp ? [tMvp] : []),   // lane MVPs above the player lists (Daby 12/21)
@@ -8879,13 +8880,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   function renderImage(spec) {
     const C = imgColors(), W = spec.w || IMG.w, P = IMG.pad, inner = W - P * 2;
     const scale = 2;
+    const G = spec.theme !== "plain";   // game-styled images (Daby 12/29): panels, plaque headings, row strips, medals; "plain" keeps the old look
+    const grr = (c, x, y0, w, h, r) => { c.beginPath(); c.moveTo(x + r, y0); c.arcTo(x + w, y0, x + w, y0 + h, r); c.arcTo(x + w, y0 + h, x, y0 + h, r); c.arcTo(x, y0 + h, x, y0, r); c.arcTo(x, y0, x + w, y0, r); c.closePath(); };
+    const GOLD = "#f2c24a", METAL = ["#f2c24a", "#c9d1dc", "#d4935a"];
     const measure = document.createElement("canvas").getContext("2d");
     // layout pass: compute height
     let ops = [], y = P;
     const font = (sz, wt, fam) => `${wt || 400} ${sz}px ${fam || IMG.font}`;
     const push = (fn, h) => { ops.push({ fn, y }); y += h; };
     measure.font = font(26, 700, IMG.head);
-    for (const ln of wrapText(measure, spec.title, inner)) push((c, yy) => { c.font = font(26, 700, IMG.head); c.fillStyle = C.ink; c.fillText(ln, P, yy + 26); }, 34);
+    for (const ln of wrapText(measure, spec.title, inner)) push((c, yy) => { if (G) { c.font = font(28, 800, IMG.head); c.lineJoin = "round"; c.lineWidth = 5; c.strokeStyle = "rgba(0,0,0,.55)"; c.strokeText(ln, P, yy + 27); c.fillStyle = "#fff"; c.fillText(ln, P, yy + 27); return; } c.font = font(26, 700, IMG.head); c.fillStyle = C.ink; c.fillText(ln, P, yy + 26); }, 34);
     if (spec.subtitle) { measure.font = font(15); for (const ln of wrapText(measure, spec.subtitle, inner)) push((c, yy) => { c.font = font(15); c.fillStyle = C.muted; c.fillText(ln, P, yy + 16); }, 21); }
     y += 10;
     // one section at x = P, width = inner. A { grid: [section, …] } section lays its sections side by side (Daby 12/20: the
@@ -8899,7 +8903,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     };
     const section = (s, P, inner) => {
       if (s.grid) return grid(s.grid, P, inner);
-      if (s.heading) push((c, yy) => { c.font = font(s.raw ? 16 : 14, 700); c.fillStyle = s.raw ? C.ink : C.muted; c.fillText(s.raw ? s.heading : s.heading.toUpperCase(), P, yy + 16); }, 26);
+      if (s.heading && G) push((c, yy) => { const t = s.raw ? s.heading : s.heading.toUpperCase(); c.font = font(15, 800, IMG.head); const tw = c.measureText(t).width;
+          const g = c.createLinearGradient(P, 0, P + tw + 64, 0); g.addColorStop(0, "#4a3590"); g.addColorStop(1, "rgba(74,53,144,0)"); grr(c, P, yy, Math.min(inner, tw + 120), 28, 6); c.fillStyle = g; c.fill();
+          c.fillStyle = GOLD; c.fillRect(P, yy, 4, 28);
+          for (const [dx, a] of [[12, .55], [20, 1]]) { c.beginPath(); c.moveTo(P + dx, yy + 8); c.lineTo(P + dx + 6, yy + 14); c.lineTo(P + dx, yy + 20); c.lineWidth = 2.5; c.strokeStyle = `rgba(242,194,74,${a})`; c.lineCap = "round"; c.stroke(); }
+          c.lineJoin = "round"; c.lineWidth = 4; c.strokeStyle = "rgba(0,0,0,.5)"; c.strokeText(t, P + 36, yy + 20); c.fillStyle = "#fff"; c.fillText(t, P + 36, yy + 20); }, 36);
+      else if (s.heading) push((c, yy) => { c.font = font(s.raw ? 16 : 14, 700); c.fillStyle = s.raw ? C.ink : C.muted; c.fillText(s.raw ? s.heading : s.heading.toUpperCase(), P, yy + 16); }, 26);
       if (s.sub) { measure.font = font(13); for (const t of s.sub.filter(Boolean)) for (const ln of wrapText(measure, t, inner)) push((c, yy) => { c.font = font(13); c.fillStyle = C.muted; c.fillText(ln, P, yy + 14); }, 19); y += 6; }
       if (s.ladder) {   // season ladder (Daby 12/21): tier line, points chart, one chip per week (week, placement, tier points)
         const Lg = s.ladder, n = Lg.chips.length, gap = 4, cw = (inner - gap * (n - 1)) / n, tl = Lg.lines || [];
@@ -8934,8 +8943,87 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const n = s.kpis.length, gap = 10, cw = (inner - gap * (n - 1)) / n; measure.font = font(12);
         const subs = s.kpis.map(k => k.sub ? wrapText(measure, k.sub, cw - 16) : []), h = 52 + Math.max(1, ...subs.map(x => x.length)) * 16;
         push((c, yy) => s.kpis.forEach((k, i) => { const x0 = P + i * (cw + gap);
-          c.fillStyle = C.alt; c.fillRect(x0, yy, cw, h); c.font = font(12); c.fillStyle = C.muted; c.fillText(k.label, x0 + 8, yy + 17);
-          c.font = font(20, 700); c.fillStyle = C.ink; c.fillText(k.value, x0 + 8, yy + 41); c.font = font(12); c.fillStyle = C.muted; subs[i].forEach((ln, j) => c.fillText(ln, x0 + 8, yy + 58 + j * 16)); }), h + 12);
+          if (G) { const g = c.createLinearGradient(0, yy, 0, yy + h); g.addColorStop(0, "#2e2a58"); g.addColorStop(1, "#211d40"); grr(c, x0, yy, cw, h, 10); c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "rgba(242,194,74,.35)"; c.stroke();
+            c.fillStyle = GOLD; grr(c, x0 + 10, yy, cw - 20, 3, 1.5); c.fill();
+            c.font = font(11, 800); c.fillStyle = "#d9b866"; c.fillText(k.label.toUpperCase(), x0 + 12, yy + 19);
+            c.font = font(22, 800, IMG.head); c.fillStyle = "#fff"; c.fillText(k.value, x0 + 12, yy + 44); }
+          else { c.fillStyle = C.alt; c.fillRect(x0, yy, cw, h); c.font = font(12); c.fillStyle = C.muted; c.fillText(k.label, x0 + 8, yy + 17);
+          c.font = font(20, 700); c.fillStyle = C.ink; c.fillText(k.value, x0 + 8, yy + 41); } c.font = font(12); c.fillStyle = C.muted; subs[i].forEach((ln, j) => c.fillText(ln, x0 + 8, yy + 58 + j * 16)); }), h + 12);
+      }
+      if (s.standings) {   // final ranking as the game's ranking screen (Daby 12/29): rank-colored cards, outlined place, chevrons, a shield with the MVP rank marks, icon pills
+        const R = s.standings, rr = grr, ORD = ["1st", "2nd", "3rd", "4th"];
+        {
+   // game-style cards (Daby 12/29): emblem panel, outlined place, chevrons, icon pills, slanted edge
+          const TH = [
+            { l0: "#f08a12", l1: "#ffc23a", r: "#fff07c", r2: "#ffe45a", name: "#9a5a10", pill: "rgba(214,160,20,.35)", txt: "#7a4a08", glow: "rgba(255,170,40,.75)", ch: "rgba(214,104,6,.8)" },
+            { l0: "#3442c8", l1: "#6c7cf2", r: "#c4d6fd", r2: "#adc4fb", name: "#4a4fae", pill: "rgba(90,110,210,.22)", txt: "#3a3f96", ch: "rgba(34,48,170,.75)" },
+            { l0: "#a8442e", l1: "#d06a52", r: "#f6cccc", r2: "#efbcbc", name: "#7e3a30", pill: "rgba(170,90,90,.2)", txt: "#6e3028", ch: "rgba(140,48,34,.75)" },
+            { l0: "#6f8288", l1: "#9fb0b4", r: "#d6dfe1", r2: "#c6d1d4", name: "#3e464c", pill: "rgba(80,95,105,.18)", txt: "#38424a", ch: "rgba(84,100,106,.75)" } ];
+          const shape = (c, x, y0, w, h) => { const r = 16, sl = 22; c.beginPath(); c.moveTo(x + r, y0); c.lineTo(x + w - r, y0); c.quadraticCurveTo(x + w, y0, x + w - 2, y0 + r);
+            c.lineTo(x + w - sl, y0 + h - r); c.quadraticCurveTo(x + w - sl - 3, y0 + h, x + w - sl - r, y0 + h); c.lineTo(x + r, y0 + h); c.quadraticCurveTo(x, y0 + h, x, y0 + h - r); c.lineTo(x, y0 + r); c.quadraticCurveTo(x, y0, x + r, y0); c.closePath(); };
+          const outlined = (c, t, x, yb, sz, fill, stroke, lw, italic) => { c.font = `${italic ? "italic " : ""}900 ${sz}px ${IMG.head}`; c.lineJoin = "round"; c.lineWidth = lw; c.strokeStyle = stroke; c.strokeText(t, x, yb); c.fillStyle = fill; c.fillText(t, x, yb); };
+          const emblem = (c, cx, cy, i, T) => {   // original shield in the rank's color, gold rim, the MVP rank chevrons (Daby 12/29); crown on 1st
+            const w = 94, h = 104, x = cx - w / 2, y0 = cy - h / 2;
+            c.save(); c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 10; c.shadowOffsetY = 4;
+            c.beginPath(); c.moveTo(x, y0 + 11); c.quadraticCurveTo(cx, y0 - 5, x + w, y0 + 11); c.lineTo(x + w, y0 + h * .55); c.quadraticCurveTo(x + w, y0 + h * .85, cx, y0 + h); c.quadraticCurveTo(x, y0 + h * .85, x, y0 + h * .55); c.closePath();
+            const g = c.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, ["#e07a10", "#3a4fd8", "#c0563c", "#7c8e94"][i] || "#7c8e94"); g.addColorStop(1, ["#9a4a04", "#1c2580", "#7a2a1c", "#3e4c52"][i] || "#3e4c52");
+            c.fillStyle = g; c.fill(); c.shadowColor = "transparent"; c.lineWidth = 6; c.strokeStyle = "#f2c24a"; c.stroke(); c.lineWidth = 2; c.strokeStyle = "#8a5a12"; c.stroke(); c.restore();
+            const ys = MVP_CHEV[i], kk = 1.5, oy = -5;
+            c.save(); c.lineCap = "round"; c.lineJoin = "round";
+            if (ys) { for (const [lw, col] of [[12, "rgba(40,20,0,.55)"], [7, MVP_METAL[i]]]) { c.lineWidth = lw; c.strokeStyle = col; for (const yv of ys) { c.beginPath(); c.moveTo(cx - 12 * kk, cy + oy + (yv - 14) * kk); c.lineTo(cx, cy + oy + (yv - 22) * kk); c.lineTo(cx + 12 * kk, cy + oy + (yv - 14) * kk); c.stroke(); } } }
+            else { for (const [lw, col] of [[12, "rgba(20,24,28,.5)"], [7, "#b8c2c6"]]) { c.lineWidth = lw; c.strokeStyle = col; c.beginPath(); c.moveTo(cx - 15, cy + oy); c.lineTo(cx + 15, cy + oy); c.stroke(); } }
+            c.restore();
+
+          };
+          const icon = (c, kind, cx, cy) => { c.save(); c.lineJoin = "round"; c.lineCap = "round";
+            if (kind === "pts") {   // gold hex badge, navy outline, orange coin with a cream crown
+              const hex = (r) => { c.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } c.closePath(); };
+              hex(26); c.lineWidth = 9; c.strokeStyle = "#2b3d9a"; c.stroke();
+              const g = c.createLinearGradient(0, cy - 26, 0, cy + 26); g.addColorStop(0, "#ffe06a"); g.addColorStop(1, "#f28a12"); c.fillStyle = g; c.fill(); c.lineWidth = 2; c.strokeStyle = "#ffe9a0"; c.stroke();
+              c.beginPath(); c.arc(cx, cy + 1, 16, 0, Math.PI * 2); const cg = c.createLinearGradient(0, cy - 15, 0, cy + 17); cg.addColorStop(0, "#f7962a"); cg.addColorStop(1, "#d8600c"); c.fillStyle = cg; c.fill(); c.lineWidth = 2.5; c.strokeStyle = "#a8460a"; c.stroke();
+              c.beginPath(); c.moveTo(cx - 10, cy + 7); c.lineTo(cx - 11, cy - 6); c.lineTo(cx - 4.5, cy - 1); c.lineTo(cx, cy - 9); c.lineTo(cx + 4.5, cy - 1); c.lineTo(cx + 11, cy - 6); c.lineTo(cx + 10, cy + 7); c.closePath(); c.fillStyle = "#fff1cc"; c.fill(); c.lineWidth = 2; c.strokeStyle = "#b8560c"; c.stroke(); }
+            if (kind === "flags") {   // tan stone with a hole, steel pin, orange pennant
+              c.beginPath(); c.moveTo(cx - 20, cy + 8); c.bezierCurveTo(cx - 24, cy - 10, cx - 6, cy - 16, cx + 4, cy - 12); c.bezierCurveTo(cx + 22, cy - 10, cx + 24, cy + 8, cx + 16, cy + 18); c.bezierCurveTo(cx + 6, cy + 26, cx - 16, cy + 24, cx - 20, cy + 8); c.closePath();
+              const sg = c.createLinearGradient(cx - 20, cy - 14, cx + 18, cy + 24); sg.addColorStop(0, "#fbe2bf"); sg.addColorStop(1, "#d39a66"); c.fillStyle = sg; c.fill(); c.lineWidth = 2.5; c.strokeStyle = "#9a6438"; c.stroke();
+              c.beginPath(); c.ellipse(cx - 1, cy + 3, 10, 7, 0, 0, Math.PI * 2); const hg = c.createLinearGradient(0, cy - 4, 0, cy + 10); hg.addColorStop(0, "#6a3a1c"); hg.addColorStop(1, "#a86a3a"); c.fillStyle = hg; c.fill();
+              c.beginPath(); c.moveTo(cx - 1, cy + 3); c.lineTo(cx - 3, cy - 24); c.lineWidth = 5; c.strokeStyle = "#5a5f6a"; c.stroke(); c.lineWidth = 2.5; c.strokeStyle = "#c9ced6"; c.stroke();
+              c.beginPath(); c.arc(cx - 3, cy - 26, 4.5, 0, Math.PI * 2); c.fillStyle = "#b8bec8"; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "#5a5f6a"; c.stroke(); c.beginPath(); c.arc(cx - 4.5, cy - 27.5, 1.5, 0, Math.PI * 2); c.fillStyle = "#fff"; c.fill();
+              c.beginPath(); c.moveTo(cx - 2, cy - 19); c.lineTo(cx + 25, cy - 9); c.lineTo(cx - 1, cy - 4); c.closePath(); const fg = c.createLinearGradient(0, cy - 19, 0, cy - 4); fg.addColorStop(0, "#ff9a3a"); fg.addColorStop(1, "#ec5a16"); c.fillStyle = fg; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "#b8400e"; c.stroke(); }
+            if (kind === "dmg") {   // broad crossed steel blades over a red diamond burst
+              c.beginPath(); c.moveTo(cx, cy - 26); c.lineTo(cx + 10, cy - 12); c.lineTo(cx + 26, cy - 4); c.lineTo(cx + 12, cy + 6); c.lineTo(cx + 14, cy + 24); c.lineTo(cx, cy + 14); c.lineTo(cx - 14, cy + 24); c.lineTo(cx - 12, cy + 6); c.lineTo(cx - 26, cy - 4); c.lineTo(cx - 10, cy - 12); c.closePath();
+              const bg = c.createLinearGradient(0, cy - 26, 0, cy + 24); bg.addColorStop(0, "#ff5a4a"); bg.addColorStop(1, "#c41a26"); c.fillStyle = bg; c.fill(); c.lineWidth = 2; c.strokeStyle = "#8a0e18"; c.stroke();
+              for (const d of [-1, 1]) { c.save(); c.translate(cx, cy + 1); c.rotate(d * Math.PI / 4);
+                c.beginPath(); c.moveTo(0, -25); c.lineTo(7, -17); c.lineTo(7, 12); c.lineTo(-7, 12); c.lineTo(-7, -17); c.closePath();
+                const gg = c.createLinearGradient(-7, 0, 7, 0); gg.addColorStop(0, "#f4f6f9"); gg.addColorStop(.5, "#c8ced8"); gg.addColorStop(.51, "#a6aebb"); gg.addColorStop(1, "#8a93a2"); c.fillStyle = gg; c.fill(); c.lineWidth = 2.2; c.strokeStyle = "#3e4552"; c.stroke();
+                rr(c, -10, 12, 20, 6, 2); c.fillStyle = "#9aa2ae"; c.fill(); c.stroke(); c.restore(); } }
+            c.restore(); };
+
+          R.forEach((g, i) => push((c, yy) => {
+            const T = TH[i] || TH[3], h = 150, x0 = P + 14, w = inner - 28, y0 = yy + 14, lw = 142, us = g.guild === "ArchAcademy";
+            c.save(); if (i === 0) { c.shadowColor = T.glow; c.shadowBlur = 26; } shape(c, x0, y0, w, h); c.fillStyle = T.r; c.fill(); c.restore();
+            c.save(); shape(c, x0, y0, w, h); c.clip();
+            const rg = c.createLinearGradient(0, y0, 0, y0 + h); rg.addColorStop(0, T.r); rg.addColorStop(1, T.r2); c.fillStyle = rg; c.fillRect(x0, y0, w, h);
+            const lg = c.createLinearGradient(x0, y0, x0 + lw, y0 + h); lg.addColorStop(0, T.l0); lg.addColorStop(1, T.l1); c.fillStyle = lg; c.fillRect(x0, y0, lw, h);
+            c.globalAlpha = .08; c.fillStyle = "#fff"; for (let k = 0; k * 26 < lw - 8; k++) for (let j = 0; j < 6; j++) { const dx = x0 + 12 + k * 26 + (j % 2) * 13, dy = y0 + 8 + j * 28; c.beginPath(); c.moveTo(dx, dy - 11); c.lineTo(dx + 9, dy); c.lineTo(dx, dy + 11); c.lineTo(dx - 9, dy); c.closePath(); c.fill(); } c.globalAlpha = 1;
+            {   // two chevrons a darker shade of the rank (Daby 12/29): under half the banner's height, top arm half above the edge, tucked behind the shield
+              const k = 0.9, ht = 40, hb = 54, t = 20, mid = y0 + ht / 2, tip = x0 + lw + t;
+              const chev = (tx, t) => { c.beginPath(); c.moveTo(tx - k * ht - t, mid - ht); c.lineTo(tx - k * ht, mid - ht); c.lineTo(tx, mid); c.lineTo(tx - k * hb, mid + hb); c.lineTo(tx - k * hb - t, mid + hb); c.lineTo(tx - t, mid); c.closePath(); c.fillStyle = T.ch; c.fill(); };
+              chev(tip - t - 10, t / 2); chev(tip, t); }
+            c.fillStyle = "rgba(0,0,0,.12)"; c.fillRect(x0, y0 + h - 6, w, 6); c.restore();
+            if (us) { c.save(); c.shadowColor = "rgba(255,255,255,.55)"; c.shadowBlur = 14; shape(c, x0, y0, w, h); c.lineWidth = 5; c.strokeStyle = "#fff"; c.stroke(); c.restore(); }
+            emblem(c, x0 + lw - 70, y0 + 80, i, T);
+            outlined(c, ORD[i] || (i + 1) + "th", x0 + 4, y0 + 40, 44, i === 0 ? "#ffd84a" : i === 1 ? "#c7d2ff" : i === 2 ? "#ffd1c4" : "#e6ecee", i === 0 ? "#a0420a" : i === 1 ? "#26308a" : i === 2 ? "#7a2a1c" : "#3a464c", 7, true);
+            const nx = x0 + lw + 46; c.font = `800 30px ${IMG.head}`; c.fillStyle = T.name; c.fillText(g.guild, nx, y0 + 48);
+            let px = nx + 22; const py = y0 + 70;
+            for (const [k, val, lab] of [["pts", String(g.pts), ["Points"]], ["flags", String(g.flags), ["Flags"]], ["dmg", g.dmg != null ? g.dmg.toFixed(2) + "M" : "—", ["Total", "Damage"]]]) {
+              c.font = `800 24px ${IMG.head}`; const vw = c.measureText(val).width, pw = Math.max(96, 44 + vw + 24);
+              rr(c, px, py + 4, pw, 34, 17); c.fillStyle = T.pill; c.fill();
+              c.fillStyle = T.txt; c.textAlign = "center"; c.fillText(val, px + 30 + (pw - 30) / 2, py + 30); c.textAlign = "left";
+              icon(c, k, px + 2, py + 18);
+              c.textAlign = "center"; lab.forEach((t, j) => outlined(c, t, px + 2, py + (lab.length > 1 ? 44 + j * 17 : 52), 16, "#fff", T.name, 4, false)); c.textAlign = "left";
+              px += pw + 36; }
+          }, 172));
+        }
       }
       if (s.chart) {   // the screen's line charts (Daby 12/27): gridlines at 0 / half / top, a dot per week, gaps where a week has no value,
         // hollow dots for weeks in progress, week labels thinned out when crowded
@@ -8984,17 +9072,39 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         }
         y += 6;
       }
-      if (s.bullets) for (const b of s.bullets) { measure.font = font(16); const lines = wrapText(measure, b, inner - 18); lines.forEach((ln, i) => push((c, yy) => { c.font = font(16); c.fillStyle = C.ink; if (!i) c.fillText("•", P, yy + 17); c.fillText(ln, P + 18, yy + 17); }, 23)); }
+      if (s.bullets) for (const b of s.bullets) { measure.font = font(16); const lines = wrapText(measure, b, inner - 18); lines.forEach((ln, i) => push((c, yy) => { c.font = font(16); c.fillStyle = C.ink; if (!i) { if (G) { c.beginPath(); c.moveTo(P + 5, yy + 6); c.lineTo(P + 10, yy + 12); c.lineTo(P + 5, yy + 18); c.lineTo(P, yy + 12); c.closePath(); c.fillStyle = GOLD; c.fill(); c.fillStyle = C.ink; } else c.fillText("•", P, yy + 17); } c.fillText(ln, P + 18, yy + 17); }, 23)); }
       if (s.table) {
         const cols = s.table.columns, totalW = cols.reduce((a, cl) => a + (cl.w || 1), 0);
         const xs = []; let x = P; for (const cl of cols) { xs.push(x); x += inner * (cl.w || 1) / totalW; }
-        const rowH = 30;
-        push((c, yy) => { c.fillStyle = C.alt; c.fillRect(P, yy, inner, rowH); c.font = font(13, 700); c.fillStyle = C.muted;
-          cols.forEach((cl, i) => { const cw = inner * (cl.w || 1) / totalW; c.textAlign = cl.align === "right" ? "right" : "left"; c.fillText(cl.label, cl.align === "right" ? xs[i] + cw - 8 : xs[i] + 8, yy + 20); }); c.textAlign = "left"; }, rowH);
+        const rowH = 30, tb = { h: 0 }, ty0 = y;
+        if (G) push((c, yy) => { const g = c.createLinearGradient(0, yy, 0, yy + tb.h); g.addColorStop(0, "#272449"); g.addColorStop(1, "#1e1b3a"); grr(c, P - 6, yy - 4, inner + 12, tb.h + 8, 12); c.fillStyle = g; c.fill(); c.lineWidth = 1; c.strokeStyle = "rgba(255,255,255,.09)"; c.stroke(); }, 0);
+        push((c, yy) => { if (!G) { c.fillStyle = C.alt; c.fillRect(P, yy, inner, rowH); } c.font = G ? font(11, 800) : font(13, 700); c.fillStyle = G ? "#d9b866" : C.muted;
+          cols.forEach((cl, i) => { const cw = inner * (cl.w || 1) / totalW; c.textAlign = cl.align === "right" ? "right" : "left"; let lab = G ? cl.label.toUpperCase() : cl.label;
+            if (G) { c.font = font(11, 800); if (c.measureText(lab).width > cw - 10 && lab.includes(" ")) {   // too wide: two short lines
+              const wds = lab.split(" "), half = Math.ceil(wds.length / 2), l1 = wds.slice(0, half).join(" "), l2 = wds.slice(half).join(" "); c.font = font(10, 800);
+              const xx = cl.align === "right" ? xs[i] + cw - 8 : xs[i] + 8; c.fillText(l1, xx, yy + 13); c.fillText(l2, xx, yy + 25); return; } }
+            c.fillText(lab, cl.align === "right" ? xs[i] + cw - 8 : xs[i] + 8, yy + 20); }); c.textAlign = "left"; }, rowH);
+        const rankCol = G && cols[0] && cols[0].label === "#";
         s.table.rows.forEach((row, ri) => push((c, yy) => {
-          if (ri % 2) { c.fillStyle = C.alt; c.globalAlpha = 0.45; c.fillRect(P, yy, inner, rowH); c.globalAlpha = 1; }
-          c.strokeStyle = C.line; c.beginPath(); c.moveTo(P, yy + rowH - 0.5); c.lineTo(P + inner, yy + rowH - 0.5); c.stroke();
+          if (G) { grr(c, P, yy + 2, inner, rowH - 4, 7); c.fillStyle = ri % 2 ? "rgba(255,255,255,.035)" : "rgba(255,255,255,.07)"; c.fill(); }
+          else { if (ri % 2) { c.fillStyle = C.alt; c.globalAlpha = 0.45; c.fillRect(P, yy, inner, rowH); c.globalAlpha = 1; }
+          c.strokeStyle = C.line; c.beginPath(); c.moveTo(P, yy + rowH - 0.5); c.lineTo(P + inner, yy + rowH - 0.5); c.stroke(); }
           row.forEach((cell, i) => {
+            if (rankCol && i === 0) {   // rank medals: hex in gold / silver / bronze for the top 3, a plain number after
+              const n = ri + 1, cx = xs[0] + 18, cy = yy + rowH / 2;
+              if (n <= 3) { c.beginPath(); for (let q = 0; q < 6; q++) { const a = Math.PI / 6 + q * Math.PI / 3; c.lineTo(cx + Math.cos(a) * 12, cy + Math.sin(a) * 12); } c.closePath(); c.fillStyle = METAL[n - 1]; c.fill(); c.lineWidth = 2; c.strokeStyle = "rgba(0,0,0,.45)"; c.stroke();
+                c.font = font(13, 800, IMG.head); c.fillStyle = "#2a1a06"; c.textAlign = "center"; c.fillText(String(n), cx, cy + 5); c.textAlign = "left"; }
+              else { c.font = font(13, 700, IMG.head); c.fillStyle = C.muted; c.textAlign = "center"; c.fillText(String(n), cx, cy + 5); c.textAlign = "left"; }
+              return; }
+            if (G && typeof cell === "object" && cell && cell.segs && cell.segs.every(sg => /^[✓✗]/.test(sg.text))) {   // lane results as tiles
+              let cx = xs[i] + 8; for (const sg of cell.segs) { const win = sg.text[0] === "✓", L = sg.text.slice(1);
+                grr(c, cx, yy + 6, 26, rowH - 12, 5); c.fillStyle = win ? "#2f9e5b" : "#b83a3a"; c.fill(); c.lineWidth = 1.5; c.strokeStyle = win ? "#7be0a0" : "#ff8a8a"; c.stroke();
+                c.font = font(12, 800, IMG.head); c.fillStyle = "#fff"; c.textAlign = "center"; c.fillText(L, cx + 13, yy + 20); c.textAlign = "left"; cx += 32; }
+              return; }
+            if (G && typeof cell === "object" && cell && /^(Won|Lost)/.test(cell.text || "")) {   // result pill
+              const win = /^Won/.test(cell.text), cw0 = inner * (cols[i].w || 1) / totalW; c.font = font(13, 800, IMG.head); const tw = c.measureText(cell.text).width + 20, x1 = xs[i] + cw0 - 8 - tw;
+              grr(c, x1, yy + 5, tw, rowH - 10, (rowH - 10) / 2); c.fillStyle = win ? "rgba(47,158,91,.25)" : "rgba(184,58,58,.25)"; c.fill(); c.lineWidth = 1.5; c.strokeStyle = win ? "#5fd08a" : "#ff7b7b"; c.stroke();
+              c.fillStyle = win ? "#8ff0b4" : "#ffa0a0"; c.textAlign = "center"; c.fillText(cell.text, x1 + tw / 2, yy + 20); c.textAlign = "left"; return; }
             const cl = cols[i], cw = inner * (cl.w || 1) / totalW, o = typeof cell === "object" && cell !== null ? cell : { text: cell == null ? "" : String(cell) };
             if (o.bg) { c.fillStyle = C.bg; c.fillRect(xs[i] + 1, yy + 1, cw - 2, rowH - 2); c.fillStyle = o.bg; c.fillRect(xs[i] + 1, yy + 1, cw - 2, rowH - 2); }   // heat-map cells: the screen's color behind the number
             if (o.badges) {   // the Trends MVP tally: chevrons ×count for each metal, then the points
@@ -9034,6 +9144,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
               return;
             }
             c.font = font(15, o.bold ? 700 : 400); c.fillStyle = o.color ? (C[o.color] || o.color) : C.ink;
+            if (G && (o.align || cl.align) === "right") c.font = font(15, 700);
             let t = o.text; while (t && t.length > 1 && c.measureText(t).width > cw - 14) t = t.slice(0, -2) + "…";   // length guard: a column narrower than "…" looped forever
             if (o.bar) { c.fillStyle = C[o.bar] || o.bar; c.fillRect(xs[i] + 4, yy + 7, 4, rowH - 14); c.fillStyle = o.color ? (C[o.color] || o.color) : C.ink; }
             const al = o.align || cl.align; c.textAlign = al === "right" ? "right" : al === "center" ? "center" : "left";
@@ -9041,6 +9152,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           });
           c.textAlign = "left";
         }, rowH));
+        tb.h = y - ty0;
+        if (G) y += 6;
         if (s.note) { measure.font = font(12); y += 4; for (const ln of wrapText(measure, s.note, inner)) push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(ln, P, yy + 13); }, 17); }
         y += 10;
       }
@@ -9053,8 +9166,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     y += P - 6;
     const cv = document.createElement("canvas"); cv.width = W * scale; cv.height = Math.ceil(y) * scale;
     const ctx = cv.getContext("2d"); ctx.scale(scale, scale);
-    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, y);
-    ctx.fillStyle = C.accent; ctx.fillRect(0, 0, W, 5);
+    if (G) { const g = ctx.createLinearGradient(0, 0, 0, y); g.addColorStop(0, "#1b1836"); g.addColorStop(1, "#141226"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, y);
+      ctx.fillStyle = "rgba(255,255,255,.025)"; for (let yy = 0; yy < y; yy += 36) for (let xx = (yy / 36) % 2 ? 18 : 0; xx < W; xx += 36) { ctx.beginPath(); ctx.moveTo(xx, yy - 9); ctx.lineTo(xx + 7, yy); ctx.lineTo(xx, yy + 9); ctx.lineTo(xx - 7, yy); ctx.closePath(); ctx.fill(); }
+      const gb = ctx.createLinearGradient(0, 0, W, 0); gb.addColorStop(0, "#e08a12"); gb.addColorStop(.5, "#ffd86a"); gb.addColorStop(1, "#e08a12"); ctx.fillStyle = gb; ctx.fillRect(0, 0, W, 6); }
+    else { ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, y);
+    ctx.fillStyle = C.accent; ctx.fillRect(0, 0, W, 5); }
     for (const op of ops) op.fn(ctx, op.y);
     return cv;
   }
