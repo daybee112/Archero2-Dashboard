@@ -2882,8 +2882,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       el("div", { class: "splace", text: PLACE[i] || (i + 1) + "th" }),
       el("div", { class: "sbody" }, el("div", { class: "sname", text: g.guild }),
         el("div", { class: "sstats" }, el("span", {}, el("b", { text: String(g.pts) }), " points"), el("span", {}, el("b", { text: String(g.flags) }), " flags"), g.dmg != null ? el("span", {}, el("b", { text: g.dmg.toFixed(2) + "M" }), " total damage") : null))))) : null;
-    const anchors = topAnchors(allMembers());
-    const anc = (ign) => { const m = allMembers().find(x => x.ign === ign); return (m && anchors.includes(m.id) ? "⚓ " : "") + ign; };
+    // ⚓ only for players who anchored a lane this week (Daby 12/29), not the Roster's top-5 artifact holders
+    const anchored = new Set((w.rounds || []).flatMap(r => LANES.map(l => r.our?.[l]?.anchor).filter(Boolean)));
+    const anc = (ign) => (anchored.has(ign) ? "⚓ " : "") + ign;
     // takeaways: shown as bullets; officers edit the text
     const tkBox = el("div", { id: ID("takeaways") });
     if (repEdit && isEditor && !emb) {
