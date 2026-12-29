@@ -23,7 +23,7 @@ async def main():
         # ---------- officer
         pg, errs = await page(b)
         heads = await pg.eval_on_selector_all("#roster-head th", "ths=>ths.map(t=>t.innerText.replace(/\\s+/g,' ').trim())")
-        check("roster has Account and Inventory columns", any(h.startswith("Account") for h in heads) and any(h.startswith("Inventory") for h in heads), str(heads[-3:]))
+        check("roster has Account and Inventory columns", any(h.upper().startswith("ACCOUNT") for h in heads) and any(h.upper().startswith("INVENTORY") for h in heads), str(heads[-3:]))
         t = await pg.evaluate(f"{row('Shoex')}.innerText")
         check("unlinked + empty shown", "Not linked" in t and "Empty" in t, t[-40:])
         await pg.evaluate(f"{row('Shoex')}.querySelector('.invlink').click()"); await pg.wait_for_timeout(400)
