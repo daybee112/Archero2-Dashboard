@@ -10,34 +10,13 @@
 <style>
 /* Layout idea: a guild war-room tool. Inventory once, builds made from it, tests logged against builds.
    Gear-set colors match the game: Dragoon red, Oracle blue, Griffin gold. */
-:root {
-  --bg: #f3f4f7;
-  --surface: #ffffff;
-  --ink: #171a22;
-  --muted: #5d6475;
-  --line: #dde0e7;
-  --accent: #b7791f;
-  --accent-ink: #ffffff;
-  --dragoon: #c23b30; --oracle: #2f6bd8; --griffin: #b8891a;
-  --good: #23824f; --warn: #a86a00; --bad: #b3261e; --hyp: #7a4fbf;
+:root {   /* one dark theme, the copy images' navy-purple and gold (Daby 12/29); a light mode option is on What's next */
+  --bg: #161430; --surface: #221f42; --ink: #eceaf7; --muted: #a7a2c9; --line: #36315f;
+  --accent: #f2c24a; --accent-ink: #2a1a06;
+  --dragoon: #ff6b5e; --oracle: #6f9dff; --griffin: #e6b84a;
+  --good: #5fd08a; --warn: #e9a83a; --bad: #ff7b7b; --hyp: #b28cff;
   --display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
   --body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #12141a; --surface: #1b1e27; --ink: #e9ebf1; --muted: #9aa1b2; --line: #2c303c;
-    --accent: #e0a63e; --accent-ink: #1a1306;
-    --dragoon: #ff6b5e; --oracle: #6f9dff; --griffin: #e6b84a;
-    --good: #4fc488; --warn: #e9a83a; --bad: #ff7468; --hyp: #b28cff;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #12141a; --surface: #1b1e27; --ink: #e9ebf1; --muted: #9aa1b2; --line: #2c303c;
-  --accent: #e0a63e; --accent-ink: #1a1306;
-  --dragoon: #ff6b5e; --oracle: #6f9dff; --griffin: #e6b84a;
-  --good: #4fc488; --warn: #e9a83a; --bad: #ff7468; --hyp: #b28cff;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -564,6 +543,49 @@ tr.rrow:hover td:first-child, tr.rrow.sel td:first-child { background: color-mix
   color: #3b2a00; background: repeating-linear-gradient(-45deg, #ffd54a, #ffd54a 12px, #ffe58a 12px, #ffe58a 24px); }
 body.env-staging .envbar { display: block; }
 .vid-preview { width: 90px; border-radius: 6px; border: 1px solid var(--line); display: block; }
+/* ── Game style (Daby 12/29): the copy images' look on screen ── */
+body { background: linear-gradient(180deg, #1b1836, #141226) fixed !important; }
+body { background:
+  radial-gradient(ellipse 900px 520px at 50% -60px, rgba(124,92,230,.35), transparent 70%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M18 9l7 9-7 9-7-9z' fill='%23ffffff' fill-opacity='.025'/%3E%3C/svg%3E"),
+  linear-gradient(180deg, #1b1836, #141226) !important; background-attachment: fixed !important; }
+.panel, details.inv { background: linear-gradient(180deg, #272449, #1e1b3a) !important; border: 1px solid rgba(255,255,255,.09) !important; border-radius: 14px !important; }
+h2 { position: relative; display: inline-block; padding: 4px 18px 4px 40px; border-left: 4px solid #f2c24a; border-radius: 6px;
+  background: linear-gradient(90deg, #4a3590, rgba(74,53,144,0)); font-family: var(--display); text-transform: uppercase; letter-spacing: .02em;
+  color: #fff !important; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+h2::before { content: "»"; position: absolute; left: 12px; top: 50%; transform: translateY(-54%); color: #f2c24a; font-size: 1.3em; font-weight: 800; text-shadow: none; }
+h3 { color: #f2c24a !important; font-family: var(--display); }
+table { border-collapse: separate !important; border-spacing: 0 !important; }
+table thead th, table thead th button { color: #d9b866 !important; text-transform: uppercase !important; font-size: .72rem !important; letter-spacing: .04em; border: 0 !important; background: transparent !important; }
+table tbody td { border: 0 !important; border-bottom: 4px solid transparent !important; background-clip: padding-box !important; }   /* the gap between row strips, without moving the pinned header */
+table tbody tr:nth-child(even) td { background: rgba(255,255,255,.035); }
+table tbody td:first-child { border-radius: 8px 0 0 8px; } table tbody td:last-child { border-radius: 0 8px 8px 0; }
+.kpi { background: linear-gradient(180deg, #2e2a58, #211d40) !important; border: 1px solid rgba(242,194,74,.35) !important; border-top: 3px solid #f2c24a !important; border-radius: 10px !important; }
+.kpi > span:first-child { color: #d9b866 !important; text-transform: uppercase; font-size: .7rem; font-weight: 800; letter-spacing: .04em; }
+nav.tabs a[aria-current="page"] { background: linear-gradient(180deg, #ffd86a, #e08a12) !important; color: #2a1a06 !important; border-color: #f2c24a !important; }
+.btn, button.btn { border-radius: 10px !important; }
+/* row strips use solid colors so the sticky player column can match them */
+table tbody td { background: #2f2c52 !important; }
+table tbody tr:nth-child(even) td { background: #29264a !important; }
+#roster-table th:first-child { background: transparent !important; }
+/* recap ranking, retuned to the image cards */
+.stand { border: 1px solid rgba(255,255,255,.08) !important; border-radius: 12px !important; }
+.stand .splace { font-family: var(--display); font-style: italic; font-size: 1.3rem !important; text-shadow: 0 0 3px rgba(0,0,0,.6), 0 1px 2px rgba(0,0,0,.6); width: 64px !important; }
+.stand.p1 .splace { background: linear-gradient(135deg, #f08a12, #ffc23a) !important; }
+.stand.p2 .splace { background: linear-gradient(135deg, #3442c8, #6c7cf2) !important; }
+.stand.p3 .splace { background: linear-gradient(135deg, #a8442e, #d06a52) !important; }
+.stand.p4 .splace, .stand:not(.p1):not(.p2):not(.p3) .splace { background: linear-gradient(135deg, #6f8288, #9fb0b4) !important; }
+.stand.p1 { background: linear-gradient(90deg, rgba(255,194,58,.30), rgba(255,194,58,.10)) !important; box-shadow: 0 0 14px rgba(255,170,40,.35); }
+.stand.p2 { background: linear-gradient(90deg, rgba(108,124,242,.32), rgba(108,124,242,.10)) !important; }
+.stand.p3 { background: linear-gradient(90deg, rgba(208,106,82,.32), rgba(208,106,82,.10)) !important; }
+.stand.p4 { background: linear-gradient(90deg, rgba(159,176,180,.22), rgba(159,176,180,.07)) !important; }
+.stand.us { border: 2px solid #fff !important; box-shadow: 0 0 10px rgba(255,255,255,.35) !important; }
+.stand .sstats b { color: #fff !important; }
+/* every heading: uppercase, one size (Daby 12/29) */
+h2, h3 { font-size: 1rem !important; text-transform: uppercase !important; letter-spacing: .03em !important; }
+@media (max-width: 560px) { h2 { padding: 3px 4px 3px 22px !important; letter-spacing: 0 !important; } h2::before { left: 6px !important; } .titlerow { gap: 6px !important; }
+  .titlerow > :not(.ttl) .btn, .titlerow > .btn { padding-left: 10px !important; padding-right: 10px !important; } }   /* phone: buttons give up a little padding so titles keep their words (style guide §2) */
+
 </style>
 <script src="env.js"></script>
 </head>
@@ -3623,7 +3645,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // ----- player report card (everyone; a member starts on their own card) -----
   function renderPlayerCard(box) {
     const act = allMembers().filter(m => (m.status || "active") === "active").sort((a, z) => a.ign.localeCompare(z.ign, undefined, { sensitivity: "base" }));
-    if (!act.length) { box.append(el("h2", { text: "Player report card" }), el("p", { class: "small muted", text: "No players yet." })); return; }
+    if (!act.length) { box.append(el("h2", { text: "Player performance" }), el("p", { class: "small muted", text: "No players yet." })); return; }
     if (!repPlayer || !act.some(m => m.id === repPlayer)) { const me = myMember(); repPlayer = (me && act.some(m => m.id === me.id) ? me : [...act].sort((a, z) => (z.power?.m ?? 0) - (a.power?.m ?? 0))[0]).id; }
     const m = act.find(x => x.id === repPlayer), seasons = seasonIds(), sn = seasons[0];
     const scopeFn = repScope === "season" ? (x) => x.season === sn : () => true, scopeTxt = repScope === "season" ? `Season ${sn}` : "All seasons";
@@ -3689,7 +3711,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         ["Trade ratio (damage ÷ taken)", S.trade != null ? +S.trade.toFixed(2) : "", G.trade != null ? +G.trade.toFixed(2) : ""]] },
       { name: "Rounds", rows: [["Week", "Round", "Opponent", "Lane", "Anchor", "Lane result", "Damage", "Seconds alive", "Alive %", "DPS", "In average", "× lane median", "Damage taken", "Healing"],
         ...rows.map(x => [x.date, x.round, x.opponent, LANE_LABEL[x.lane], x.anchor ? "yes" : "", x.laneRes || "", x.dmg ?? "", x.t ?? "", x.pct != null ? +x.pct.toFixed(1) : "", x.dps != null ? Math.round(x.dps) : "", x.counts ? "yes" : "no", x.idx != null ? +x.idx.toFixed(2) : "", x.taken ?? "", x.heal ?? ""])] }]), xlsxBtn));
-    box.append(titleRow("h2", "Player report card", copyMenu([{ label: "Copy image", image: spec }], "rep-card-copy"), scopeTxt),
+    box.append(titleRow("h2", "Player performance", copyMenu([{ label: "Copy image", image: spec }], "rep-card-copy"), scopeTxt),
       el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, el("div", { class: "field", style: "flex:2 1 160px;min-width:0" }, el("label", { for: "rep-player", text: "Player" }), pick),
         el("div", { class: "field", style: "flex:1 1 120px;min-width:0" }, el("label", { for: "rep-scope", text: "Rounds" }), scope)),
       el("p", { class: "small muted", style: "margin:0", text: head }),
@@ -3948,8 +3970,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     box.append(el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, xlsxBtn),
       el("h3", { text: "Week by week" }),
       noteList(["✓ registered · ✗ not registered", "faded ✓ = assumed", "– = not in the guild that week"], { id: "rep-sign-legend" }),
-      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${234 + cols.length * 30}px` },
-        el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:62px" }), el("col", { style: "width:54px" }), ...cols.map(() => el("col"))),   // Weeks/Rounds: just wider than "registered" / "deployed" (Daby 12/19)
+      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable signgrid", id: "rep-sign-table", style: `min-width:${260 + cols.length * 30}px` },
+        el("colgroup", {}, el("col", { class: "pcol", style: "width:118px" }), el("col", { style: "width:76px" }), el("col", { style: "width:66px" }), ...cols.map(() => el("col"))),   // Weeks/Rounds: just wider than "REGISTERED" / "DEPLOYED" in capitals (Daby 12/19, 12/29)
         // two set lines each (Daby 12/19): "Weeks / registered", "Rounds / deployed"
         el("thead", {}, el("tr", {}, el("th", { text: "Player" }), el("th", { class: "th2", title: "Weeks registered, of the weeks with lists" }, el("span", { text: "Weeks" }), el("span", { text: "registered" })),
           el("th", { class: "th2", title: "Rounds deployed" }, el("span", { text: "Rounds" }), el("span", { text: "deployed" })), ...cols.map(w => el("th", { class: signupsOf(w).full ? "" : "locol", title: signupsOf(w).assumed ? "Assumed: everyone in the guild that week except the players an officer listed" : signupsOf(w).full ? "From the preset screens" : "Lineups only", text: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") })))), tb)),
@@ -8879,8 +8901,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       if (s.grid) return grid(s.grid, P, inner);
       if (s.heading && G && s.minor) push((c, yy) => {   // a team name under a lane plaque: small, no plaque (Daby 12/29)
           c.beginPath(); c.moveTo(P + 5, yy + 5); c.lineTo(P + 10, yy + 11); c.lineTo(P + 5, yy + 17); c.lineTo(P, yy + 11); c.closePath(); c.fillStyle = s.minor === "us" ? GOLD : "#aab4d8"; c.fill();
-          c.font = font(15, 800, IMG.head); c.fillStyle = s.minor === "us" ? GOLD : "#d8def5"; c.fillText(s.heading, P + 16, yy + 16); }, 24);
-      else if (s.heading && G) push((c, yy) => { const t = s.raw ? s.heading : s.heading.toUpperCase(); c.font = font(15, 800, IMG.head); const tw = c.measureText(t).width;
+          c.font = font(15, 800, IMG.head); c.fillStyle = s.minor === "us" ? GOLD : "#d8def5"; c.fillText(s.heading.toUpperCase(), P + 16, yy + 16); }, 24);
+      else if (s.heading && G) push((c, yy) => { const t = s.heading.toUpperCase(); c.font = font(15, 800, IMG.head); const tw = c.measureText(t).width;
           const g = c.createLinearGradient(P, 0, P + tw + 64, 0); g.addColorStop(0, s.tone === "won" ? "#2a7a4c" : s.tone === "lost" ? "#8a2f3c" : "#4a3590"); g.addColorStop(1, "rgba(74,53,144,0)"); grr(c, P, yy, Math.min(inner, tw + 120), 28, 6); c.fillStyle = g; c.fill();
           c.fillStyle = GOLD; c.fillRect(P, yy, 4, 28);
           for (const [dx, a] of [[12, .55], [20, 1]]) { c.beginPath(); c.moveTo(P + dx, yy + 8); c.lineTo(P + dx + 6, yy + 14); c.lineTo(P + dx, yy + 20); c.lineWidth = 2.5; c.strokeStyle = `rgba(242,194,74,${a})`; c.lineCap = "round"; c.stroke(); }

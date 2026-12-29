@@ -75,7 +75,7 @@ async def main():
         # 2) a full read of the Nov 2 R3 screens, review, correction, save
         await pg.click('#exp-sub [data-sub="uploads"]'); await pg.wait_for_timeout(300)
         await pg.evaluate("window.__openResultsFor({ week: '2026-11-02', round: 3 })")
-        check("results panel opens for the round", await pg.is_visible("#res-panel") and "Round 3 results" in await pg.inner_text("#res-title"))
+        check("results panel opens for the round", await pg.is_visible("#res-panel") and "ROUND 3 RESULTS" in (await pg.inner_text("#res-title")).upper())
         files = [_os.path.join(FIX, "w1102-r3", f) for f in sorted(_os.listdir(_os.path.join(FIX, "w1102-r3"))) if f.endswith(".png")]
         await pg.evaluate("window.__resRenumber = true; window.__resBatches = []")
         await pg.set_input_files("#res-files", files); await pg.click("#btn-res-read")
