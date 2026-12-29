@@ -29,7 +29,7 @@ async def main():
         await pg.goto("http://127.0.0.1:8772/index.html#expedition"); await pg.wait_for_timeout(1500)
         await pg.click("#exp-rounds .buildtabs button:nth-child(1)"); await pg.wait_for_timeout(200)
         t = await pg.inner_text("#exp-rounds")
-        check("R1 shows round results", "round results" in t.lower() and "WON 2–1" in t)
+        check("R1 shows its results on the lane cards (Daby 12/29: no separate results card)", "alive at the end" in t and "WON 2-1" in t.upper().replace("–", "-"), t[:200])
         items = (await pg.locator("#round-copy").count()) and (await pg.click("#round-copy") or await pg.eval_on_selector_all(".copylist [role=menuitem]", "l=>l.map(x=>x.textContent)"))
         await pg.keyboard.press("Escape")
         check("a played round's one Copy menu: plan, results text, results image (no lineup image)", items and [re.sub(r", part \d+ of \d+$", "", x) for x in items if not x.startswith("Copy plan")][-1] == "Copy results image" and all(re.sub(r", part \d+ of \d+$", "", x) == "Copy results text" for x in [y for y in items if not y.startswith("Copy plan")][:-1]), str(items))
