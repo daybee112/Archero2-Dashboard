@@ -3632,22 +3632,23 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     scope.value = repScope; scope.addEventListener("change", () => { repScope = scope.value; renderReports(); });
     const gm = (v, f) => v == null ? "" : `guild median ${f(v)}`;
     const prevS = repScope === "season" ? seasonDps(m.ign, sn - 1) : null;   // last season's average, for reference
-    const kpis = el("div", { class: "kpis", id: "rep-card-kpis" },
-      (() => { const t = stat2("Avg DPS", fmtK(S.avg), [S.idx != null ? `${S.idx.toFixed(1)}× their lane's median` : "", gm(G.avg, fmtRate)].filter(Boolean).join(" · ") || `${S.counted} rounds counted`, "rep-card-avg");
-        if (prevS && S.avg != null) t.append(el("span", { class: "small prevs", title: `Season ${sn - 1}: ${prevS.n} counted round${prevS.n === 1 ? "" : "s"}`, text: `Season ${sn - 1}: ${fmtRate(prevS.avg)} (${vsPrev(S.avg, prevS.avg)} now)` }));   // last season, own line
-        return t; })(),
-      stat2("Best round", S.best ? fmtK(S.best.dps) : "—", S.best ? `${S.best.date} R${S.best.round} vs ${S.best.opponent}` : ""),
-      stat2("Lanes won", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—", S.anchored ? `anchored ${S.anchored}` : ""),
-      (() => { const t = stat2("Time alive", pctOr(S.alive), S.endN ? `lasted to the end ${S.end} of ${S.endN}${G.alive != null ? ` · ${gm(G.alive, pctOr)}` : ""}` : "", "rep-card-alive");
-        if (S.aliveRelN >= 3 && S.aliveRel != null) { const v = Math.round(S.aliveRel * 100);   // needs 3+ battles to mean anything
-          const nb = `${S.aliveRelN} battle${S.aliveRelN === 1 ? "" : "s"}`;   // wording per Daby 12/19 (% of the battle, not "% longer", which would overstate it)
-          t.append(el("span", { class: "small prevs", title: `Over ${nb}: how long they stayed alive compared with the others in their lane. Example: lane-mates lasted 60% of the battle on average and they lasted 77%, that's 28% longer. Comparing within the lane means a lost lane doesn't count against anyone. Only battles of 8+ seconds with 4+ players count.`,
-            text: v > 0 ? `${v}% longer than lane-mates (${nb})` : v < 0 ? `${-v}% shorter than lane-mates (${nb})` : `Same as lane-mates (${nb})` })); }   // no "Alive": the tile already says Time alive (Daby 12/19)
-        return t; })(),
-      stat2("Damage taken / s", S.takenPs != null ? fmtK(S.takenPs) : "—", gm(G.takenPs, fmtK)),
-      stat2("Healing / s", S.healPs != null ? fmtK(S.healPs) : "—", gm(G.healPs, fmtK)),
-      stat2("Sustain", fmtX(S.sustain), ["healing ÷ damage taken", gm(G.sustain, (v) => v.toFixed(2))].filter(Boolean).join(" · ")),
-      stat2("Trade ratio", S.trade != null ? S.trade.toFixed(1) + "×" : "—", ["damage dealt ÷ taken", gm(G.trade, (v) => v.toFixed(1) + "×")].filter(Boolean).join(" · ")));
+    // the tiles as data (Daby 12/29): the screen and the Copy image show the same eight, with the same second lines
+    const aliveRelTxt = (() => { if (!(S.aliveRelN >= 3 && S.aliveRel != null)) return "";   // needs 3+ battles to mean anything
+      const v = Math.round(S.aliveRel * 100), nb = `${S.aliveRelN} battle${S.aliveRelN === 1 ? "" : "s"}`;   // wording per Daby 12/19 (% of the battle, not "% longer", which would overstate it)
+      return v > 0 ? `${v}% longer than lane-mates (${nb})` : v < 0 ? `${-v}% shorter than lane-mates (${nb})` : `Same as lane-mates (${nb})`; })();   // no "Alive": the tile already says Time alive (Daby 12/19)
+    const tiles = [
+      { label: "Avg DPS", value: fmtK(S.avg), sub: [S.idx != null ? `${S.idx.toFixed(1)}× their lane's median` : "", gm(G.avg, fmtRate)].filter(Boolean).join(" · ") || `${S.counted} rounds counted`, id: "rep-card-avg",
+        extra: prevS && S.avg != null ? `Season ${sn - 1}: ${fmtRate(prevS.avg)} (${vsPrev(S.avg, prevS.avg)} now)` : "", extraTitle: prevS ? `Season ${sn - 1}: ${prevS.n} counted round${prevS.n === 1 ? "" : "s"}` : "" },
+      { label: "Best round", value: S.best ? fmtK(S.best.dps) : "—", sub: S.best ? `${S.best.date} R${S.best.round} vs ${S.best.opponent}` : "" },
+      { label: "Lanes won", value: S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—", sub: S.anchored ? `anchored ${S.anchored}` : "" },
+      { label: "Time alive", value: pctOr(S.alive), sub: S.endN ? `lasted to the end ${S.end} of ${S.endN}${G.alive != null ? ` · ${gm(G.alive, pctOr)}` : ""}` : "", id: "rep-card-alive", extra: aliveRelTxt,
+        extraTitle: aliveRelTxt ? `Over ${S.aliveRelN} battles: how long they stayed alive compared with the others in their lane. Example: lane-mates lasted 60% of the battle on average and they lasted 77%, that's 28% longer. Comparing within the lane means a lost lane doesn't count against anyone. Only battles of 8+ seconds with 4+ players count.` : "" },
+      { label: "Damage taken / s", value: S.takenPs != null ? fmtK(S.takenPs) : "—", sub: gm(G.takenPs, fmtK) },
+      { label: "Healing / s", value: S.healPs != null ? fmtK(S.healPs) : "—", sub: gm(G.healPs, fmtK) },
+      { label: "Sustain", value: fmtX(S.sustain), sub: ["healing ÷ damage taken", gm(G.sustain, (v) => v.toFixed(2))].filter(Boolean).join(" · ") },
+      { label: "Trade ratio", value: S.trade != null ? S.trade.toFixed(1) + "×" : "—", sub: ["damage dealt ÷ taken", gm(G.trade, (v) => v.toFixed(1) + "×")].filter(Boolean).join(" · ") }];
+    const kpis = el("div", { class: "kpis", id: "rep-card-kpis" }, ...tiles.map(t => { const n = stat2(t.label, t.value, t.sub, t.id);
+      if (t.extra) n.append(el("span", { class: "small prevs", title: t.extraTitle || null, text: t.extra })); return n; }));
     const chartPts = rows.filter(x => x.dps != null).map(x => ({ label: `${x.date} R${x.round}`.replace(/^(\w+ \d+) R1$/, "$1"), v: x.dps, hollow: !x.counts, tip: `${x.date} · Round ${x.round} vs ${x.opponent}: ${fmtRate(x.dps)}${x.counts ? "" : " (not in the average)"}` }));
     const rdCell = (x) => el("td", {}, el("b", { text: `${x.date} R${x.round}` }), el("div", { class: "small muted", text: "vs " + x.opponent }));
     const laneCell = (x) => el("td", { class: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "err" : "", title: `${LANE_LABEL[x.lane]} lane${x.laneRes ? ", " + x.laneRes : ""}${x.anchor ? ", anchor" : ""}`, text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane] });
@@ -3662,17 +3663,20 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const mvpCnt = [1, 2, 3].map(n => [n, won.filter(p => p.place === n).length]).filter(([, c]) => c).map(([n, c]) => `${c} ${["gold", "silver", "bronze"][n - 1]}`).join(" · ");
     const head = `${m.ign}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`;
     const spec = () => ({ title: `${m.ign}: Expedition report card`, subtitle: `${scopeTxt} · ${S.n} round${S.n === 1 ? "" : "s"}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`, w: 760,
-      sections: [{ heading: "Damage", table: { columns: [{ label: "", w: 1.1 }, { label: "Avg DPS", align: "right" }, { label: "Best round", w: 1.5 }, { label: "vs lane median", align: "right" }, { label: "Lanes won", align: "right" }],
-          rows: [[{ text: m.ign, bold: true }, fmtK(S.avg), S.best ? `${fmtK(S.best.dps)} (${S.best.date} R${S.best.round})` : "—", S.idx != null ? S.idx.toFixed(1) + "×" : "—", S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—"],
-            [{ text: "guild median", color: "muted" }, { text: G.avg != null ? fmtK(G.avg) : "—", color: "muted" }, "", { text: "1.0×", color: "muted" }, ""]] } },
-        { heading: "Survivability", table: { columns: [{ label: "", w: 1.1 }, { label: "Time alive", align: "right" }, { label: "Lasted to end", align: "right" }, { label: "Taken / s", align: "right" }, { label: "Healing / s", align: "right" }, { label: "Sustain", align: "right" }, { label: "Trade", align: "right" }],
-          rows: [[{ text: m.ign, bold: true }, pctOr(S.alive), S.endN ? `${S.end} of ${S.endN}` : "—", S.takenPs != null ? fmtK(S.takenPs) : "—", S.healPs != null ? fmtK(S.healPs) : "—", fmtX(S.sustain), S.trade != null ? S.trade.toFixed(1) + "×" : "—"],
-            [{ text: "guild median", color: "muted" }, { text: G.alive != null ? pctOr(G.alive) : "", color: "muted" }, "", { text: G.takenPs != null ? fmtK(G.takenPs) : "", color: "muted" }, { text: G.healPs != null ? fmtK(G.healPs) : "", color: "muted" }, { text: G.sustain != null ? G.sustain.toFixed(2) : "", color: "muted" }, { text: G.trade != null ? G.trade.toFixed(1) + "×" : "", color: "muted" }]] } },
-        // Daby 12/27: the MVP badges and the screen's "Damage by round" table (same columns, every round)
+      // Daby 12/29: the screen top to bottom: MVP badges, the eight tiles, the DPS chart, Damage by round, Survivability by round
+      sections: [
         won.length ? { heading: `Weekly MVP (${mvpCnt} · ${scopeTxt})`, table: { columns: [{ label: "", w: 0.45 }, { label: "Week", w: 1.3 }, { label: "Place", w: 1 }, { label: "How", w: 3.2 }],
           rows: won.map(p => [{ badge: p.place }, wkDate(p.week), `${MVP_PLACE[p.place - 1]} · ${p.pts} pts`, p.how]) } } : null,
-        rows.length ? { heading: "Damage by round", note: "* = left out of the average (other gear set, partial stats or a round an officer left out). Lane: green = won, red = lost, ⚓ = anchor.", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Lane", w: 0.6 }, { label: "Damage", align: "right" }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.7 }],
-          rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, { text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane], color: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "bad" : null }, x.dmg != null ? fmtK(x.dmg) : "—", x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—"]) } } : null,
+        ...(rows.length ? [
+          { kpis: tiles.slice(0, 4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
+          { kpis: tiles.slice(4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
+          chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)] },
+            notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out). Lane: L / M / R, green = lane won, red = lost, ⚓ = anchor."] }; })() : null,
+          { heading: "Damage by round", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Lane", w: 0.6 }, { label: "Damage", align: "right" }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.7 }],
+            rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, { text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane], color: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "bad" : null }, x.dmg != null ? fmtK(x.dmg) : "—", x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—"]) } },
+          { heading: "Survivability by round", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Alive", align: "right", w: 0.7 }, { label: "% fight", align: "right", w: 0.8 }, { label: "Taken", align: "right" }, { label: "Heal", align: "right" }, { label: "Sust.", align: "right", w: 0.7 }],
+            rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, x.t != null ? Math.round(x.t) + "s" : "—", { text: pctOr(x.pct), color: x.end ? "good" : null }, x.taken && x.t ? fmtK(x.taken / x.t) : "—", x.heal != null && x.t ? fmtK(x.heal / x.t) : "—", x.taken && x.heal != null ? (x.heal / x.taken).toFixed(2) : "—"]) },
+            notes: ["% fight green = lasted to the end. Taken and Heal are per second; Sust. = healing ÷ damage taken.", "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it. Guild median = the middle active player on that stat."] }] : [])
         ].filter(Boolean) });
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-${m.ign.replace(/[^\w-]+/g, "_")}-report-card.xlsx`, makeXlsx([
