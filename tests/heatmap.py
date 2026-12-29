@@ -20,7 +20,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         pg, errs = await page(b)
-        check("DPS by week opens with a season picker", await pg.locator("#rep-heatseason").count() == 1 and "DPS by week" == await pg.inner_text("#rep-body h2"))
+        check("DPS by week opens with a season picker", await pg.locator("#rep-heatseason").count() == 1 and "DPS BY WEEK" == (await pg.inner_text("#rep-body h2")).upper())
         heads = await pg.eval_on_selector_all("#rep-heat-table thead th", "t=>t.map(x=>x.textContent)")
         check("columns: Player, Avg, Trend, then weeks newest first", heads[:3] == ["Player", "Avg", "Trend"] and heads[3:] == ["Nov 17", "Nov 10", "Nov 3"], str(heads))
         key = await pg.eval_on_selector_all("#rep-heat-key .heatki", "k=>k.map(x=>x.innerText.trim())")

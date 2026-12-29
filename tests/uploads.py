@@ -25,7 +25,7 @@ async def main():
         await pg.click("#exp-new-week-box >> text=Create week"); await pg.wait_for_timeout(800)
         await pg.click("#exp-sub button[data-sub=uploads]"); await pg.wait_for_timeout(300)
         t = await pg.inner_text("#exp-uploads")
-        check("title names the week", "Uploads for the week of Nov 24" in t, t[:80])
+        check("title names the week", "UPLOADS FOR THE WEEK OF NOV 24" in t.upper(), t[:80])
         tl = t.lower()
         check("sections in order", all(x in tl for x in ("this week", "round 1 · vs unity", "round 2 · vs 그랑", "round 3 · vs happiness")) and tl.index("this week") < tl.index("round 1 · vs unity") < tl.index("round 2 · vs 그랑") < tl.index("round 3 · vs happiness"), t[:400])
         check("each round has our roster and our lanes rows", tl.count("our roster and profiles") == 3 and tl.count("our lanes and presets") == 3)

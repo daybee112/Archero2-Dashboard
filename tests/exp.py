@@ -97,7 +97,7 @@ async def main():
         await pg.screenshot(path="/tmp/shots/exp-players.png", full_page=False)
         await pg.click("#exp-players tbody tr:first-child"); await pg.wait_for_timeout(200)
         t = await pg.inner_text("#exp-players")
-        check("player detail rounds", "vs lane" in t and "Week of Nov" in t)
+        check("player detail rounds", "VS LANE" in t.upper() and "WEEK OF NOV" in t.upper())
         await pg.screenshot(path="/tmp/shots/exp-player-detail.png", full_page=False)
         # findings
         await pg.click("#exp-sub button[data-sub=findings]"); await pg.wait_for_timeout(200)
