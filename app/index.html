@@ -9038,14 +9038,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const top = ch.max != null ? ch.max : Math.max(1, ...vals) * 1.05, X = (k) => P + lw + (n > 1 ? k * (inner - lw - 16) / (n - 1) : (inner - lw) / 2), Y = (v, yy) => yy + 8 + H - v / top * H;
         measure.font = font(12); const lab = Math.max(...pts.map(q => measure.measureText(q.label).width), 1), every = Math.max(1, Math.ceil((lab + 14) / ((inner - lw) / Math.max(1, n))));
         push((c, yy) => {
+          if (G) { const g = c.createLinearGradient(0, yy, 0, yy + H + 40); g.addColorStop(0, "#272449"); g.addColorStop(1, "#1e1b3a"); grr(c, P - 6, yy - 4, inner + 12, H + 44, 12); c.fillStyle = g; c.fill(); c.lineWidth = 1; c.strokeStyle = "rgba(255,255,255,.09)"; c.stroke(); }   // charts sit in the table-style panel (Daby 12/29)
           c.font = font(12); c.lineWidth = 1;
           for (const f of [0, 0.5, 1]) { const v = top * f, yv = Y(v, yy); c.strokeStyle = C.line; c.beginPath(); c.moveTo(P + lw, yv + 0.5); c.lineTo(P + inner, yv + 0.5); c.stroke();
             c.fillStyle = C.muted; c.textAlign = "right"; c.fillText(ch.fmt ? ch.fmt[[0, 0.5, 1].indexOf(f)] : String(Math.round(v)), P + lw - 8, yv + 4); }
           c.strokeStyle = C.accent; c.lineWidth = 3;
           for (let k = 1; k < n; k++) if (pts[k].v != null && pts[k - 1].v != null) { c.beginPath(); c.moveTo(X(k - 1), Y(pts[k - 1].v, yy)); c.lineTo(X(k), Y(pts[k].v, yy)); c.stroke(); }
-          pts.forEach((q, k) => { if (q.v == null) return; c.beginPath(); c.arc(X(k), Y(q.v, yy), 5, 0, Math.PI * 2); c.fillStyle = q.hollow ? C.bg : C.accent; c.fill(); c.lineWidth = 2; c.stroke(); });
+          pts.forEach((q, k) => { if (q.v == null) return; c.beginPath(); c.arc(X(k), Y(q.v, yy), 5, 0, Math.PI * 2); c.fillStyle = q.hollow ? (G ? "#232043" : C.bg) : C.accent; c.fill(); c.lineWidth = 2; c.stroke(); });
           c.fillStyle = C.muted; c.textAlign = "center"; pts.forEach((q, k) => { if (k % every === 0 || k === n - 1) c.fillText(q.label, X(k), yy + H + 28); }); c.textAlign = "left"; c.lineWidth = 1;
         }, H + 38);
+        if (G) y += 6;
       }
       if (s.text) { measure.font = font(16); for (const ln of wrapText(measure, s.text, inner)) push((c, yy) => { c.font = font(16); c.fillStyle = C.ink; c.fillText(ln, P, yy + 17); }, ln ? 23 : 12); y += 6; }
       if (s.md) {
