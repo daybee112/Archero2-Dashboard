@@ -42,7 +42,10 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px 56px; }
 header.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; padding: 20px 0 12px; }
 .brand small { display: block; color: var(--muted); font-size: .9rem; }
-.topbar { position: sticky; top: 0; z-index: 20; background: var(--bg); margin-bottom: 20px; }   /* title + tabs stay visible while scrolling */
+.topbar { position: sticky; top: 0; z-index: 20; background: var(--bg); margin-bottom: 20px; }
+html, body { overflow-x: clip; }   /* the top bar's full-width band must not widen the page */
+.topbar { background: transparent; isolation: isolate; }
+.topbar::before { content: ""; position: absolute; inset: 0 -100vw; z-index: -1; pointer-events: none; background: linear-gradient(180deg, #1b1836, #19163a); box-shadow: 0 8px 18px -12px rgba(0,0,0,.7); }   /* game style (Daby 12/29): the title and tabs float over the page's glow instead of sitting on a flat band */   /* title + tabs stay visible while scrolling */
 .panel, details.inv { scroll-margin-top: 130px; }
 nav.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; }
 nav.tabs a { padding: 10px 14px; text-decoration: none; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; white-space: nowrap; }
@@ -7138,19 +7141,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (r.notes) sections.push({ heading: "Notes", bullets: noteLines(r.notes) });
     return { title: `R${r.n} vs ${r.opponent}: ${r.result === "W" ? "won" : r.result === "L" ? "lost" : "draw"} ${(r.score || "").replace("-", "–")}`, subtitle: `${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + dayLabel(r.date) : ""}`, w: 900, sections };
   }
-  function resultsCard(w, r) {
-    const md = resultsMd(w, r);
-    const card = el("div", { class: "briefing results stack" });
-    card.append(el("h3", { style: "margin:0", text: "Round results" }));
-    const body = el("div", { class: "brief-body" }, mdToEl(md));
-    card.append(body);
-    const b = roundBriefing(w, r);
-    if (b) {
-      const d = el("details", { class: "small" }, el("summary", { text: "The plan we posted before the round" }));
-      d.addEventListener("toggle", () => { if (d.open && d.childNodes.length === 1) d.append(el("div", { class: "brief-body", style: "margin-top:8px" }, mdToEl(b.text))); });
-      card.append(d);
-    }
-    return card;
+  function planDetails(w, r) {
+    const b = roundBriefing(w, r); if (!b) return null;
+    const d = el("details", { class: "small", id: "round-plan-posted" }, el("summary", { text: "The plan we posted before the round" }));
+    d.addEventListener("toggle", () => { if (d.open && d.childNodes.length === 1) d.append(el("div", { class: "brief-body", style: "margin-top:8px" }, mdToEl(b.text))); });
+    return d;
   }
   // ----- image specs -----
   function lineupSpec(w, r, theirLanes) {
@@ -7433,7 +7428,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         (r.stats || []).length ? line("ArchAcademy", !!r.noDps, "btn-nodps", "noDps") : null,
         (r.theirStats || []).length ? line(r.opponent || "Opponent", !!r.theirNoDps, "btn-their-nodps", "theirNoDps") : null));
     }
-    const bc = r.result ? resultsCard(w, r) : briefingCard(w, r); if (bc) panel.append(bc);
+    // a played round shows its results in the lane cards below, not a second results card (Daby 12/29); the posted plan stays one tap away
+    const bc = r.result ? planDetails(w, r) : briefingCard(w, r); if (bc) panel.append(bc);
     if (r.strategy) panel.append(el("p", { class: "small", style: "margin:0" }, el("b", { text: "Plan in short: " }), r.strategy));
     if (expEditing === "info") panel.append(roundDetails(w, r));
     // lane board
@@ -7497,7 +7493,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         theirCard.append(list);
       } else theirCard.append(el("div", { class: "small muted", text: "Unknown until lanes lock (their lineup is viewable for about 2 hours after the lock)." }));
       col.append(theirCard);
-      if (lr && (lr.ourDmg || lr.note)) col.append(el("div", { class: "small muted", text: [lr.ourDmg != null ? `Damage ${lr.ourDmg.toFixed(2)}M vs ${lr.theirDmg != null ? lr.theirDmg.toFixed(2) + "M" : "?"}` : "", lr.note || ""].filter(Boolean).join(" · ") }));
+      if (lr && (lr.ourDmg || lr.note || lr.ourAlive != null)) col.append(el("div", { class: "small muted", text: [lr.ourDmg != null ? `Damage ${lr.ourDmg.toFixed(2)}M vs ${lr.theirDmg != null ? lr.theirDmg.toFixed(2) + "M" : "?"}` : "", lr.ourAlive != null || lr.theirAlive != null ? `alive at the end ${lr.ourAlive ?? "?"} of ${igns.length || 8} vs ${lr.theirAlive ?? "?"} of ${tl.length || 8}` : "", lr.note || ""].filter(Boolean).join(" · ") }));
       board.append(col);
     }
     if (editing) panel.append(lineupEditorBar(w, r, draft));
