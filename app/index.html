@@ -3672,12 +3672,13 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           { kpis: tiles.slice(0, 4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
           { kpis: tiles.slice(4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
           chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)] },
-            notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out). Lane: L / M / R, green = lane won, red = lost, ⚓ = anchor."] }; })() : null,
+            notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out)."] }; })() : null,
           { heading: "Damage by round", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Lane", w: 0.6 }, { label: "Damage", align: "right" }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.7 }],
-            rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, { text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane], color: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "bad" : null }, x.dmg != null ? fmtK(x.dmg) : "—", x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—"]) } },
+            rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, { text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane], color: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "bad" : null }, x.dmg != null ? fmtK(x.dmg) : "—", x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—"]) },
+            notes: ["Lane: L / M / R · green = lane won · red = lost · ⚓ = anchor that round"] },
           { heading: "Survivability by round", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Alive", align: "right", w: 0.7 }, { label: "% fight", align: "right", w: 0.8 }, { label: "Taken", align: "right" }, { label: "Heal", align: "right" }, { label: "Sust.", align: "right", w: 0.7 }],
             rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, x.t != null ? Math.round(x.t) + "s" : "—", { text: pctOr(x.pct), color: x.end ? "good" : null }, x.taken && x.t ? fmtK(x.taken / x.t) : "—", x.heal != null && x.t ? fmtK(x.heal / x.t) : "—", x.taken && x.heal != null ? (x.heal / x.taken).toFixed(2) : "—"]) },
-            notes: ["% fight green = lasted to the end. Taken and Heal are per second; Sust. = healing ÷ damage taken.", "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it. Guild median = the middle active player on that stat."] }] : [])
+            notes: ["% fight green = lasted to the end", "Taken and Heal are per second · Sust. = healing ÷ damage taken", "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it.", "Guild median = the middle active player on that stat."] }] : [])
         ].filter(Boolean) });
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-${m.ign.replace(/[^\w-]+/g, "_")}-report-card.xlsx`, makeXlsx([
@@ -3705,10 +3706,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (!rows.length) { box.append(el("p", { class: "small", id: "rep-card-empty" }, el("b", { text: `No rounds for ${m.ign} ${repScope === "season" ? "this season" : "yet"}.` }), repScope === "season" ? " Try All seasons." : " Rounds show up once results with their stats are saved.")); return; }
     box.append(kpis,
       el("h3", { text: "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart" }),
-      el("p", { class: "small muted", style: "margin:0", text: "Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out). Lane: L / M / R, green = lane won, red = lost, ⚓ = anchor." }),
+      el("p", { class: "small muted", style: "margin:0", text: "Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out)." }),
       el("h3", { text: "Damage by round" }),
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-card-table" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col")),
         el("thead", {}, el("tr", {}, ...[["Round"], ["Lane", "L / M / R lane: green = lane won, red = lost, ⚓ = anchor"], ["Damage"], ["DPS"], ["×lane", "DPS ÷ their lane's median"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)),
+      el("p", { class: "small muted", style: "margin:0", text: "Lane: L / M / R, green = lane won, red = lost, ⚓ = anchor that round." }),
       el("h3", { text: "Survivability by round" }),
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-card-surv" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col"), el("col")),
         el("thead", {}, el("tr", {}, ...[["Round"], ["Alive", "Seconds alive"], ["% fight", "Time alive, % of the fight (green = lasted to the end)"], ["Taken", "Damage taken per second"], ["Heal", "Healing per second"], ["Sust.", "Sustain: healing ÷ damage taken"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tbS)),
@@ -3781,7 +3783,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           notes: ["Seasons are 12 weeks, Tuesday to Monday. Hollow dots on the charts = week still in progress.", "Registered * = assumed: everyone in the guild that week except the players an officer listed, for weeks without the preset screens' lists."] },
         MB.length ? { heading: `Weekly MVPs (${allT ? "all time" : scopeTxt}: gold, silver, bronze)`, table: { columns: [{ label: "Player", w: 1.4 }, { label: "Medals · points", align: "right", w: 1.6 }],
           rows: MB.map((p, i) => [{ light: true, segs: [{ text: `${i + 1}.`, color: "muted", bold: false }, { text: p.ign, bold: true }] }, { badges: [0, 1, 2].filter(k => p.c[k]).map(k => ({ place: k + 1, n: p.c[k] })), text: `${p.pts} pts` }]) },
-          notes: ["Top 3 each week from a points tally: lane MVP 1 each, top 3 damage dealers, tanks and healers 3/2/1, a personal best 1. Pts = every MVP point earned, the same total as the Season recap. Finished weeks only."] } : null,
+          notes: ["Top 3 each week from a points tally: lane MVP 1 each, top 3 damage dealers, tanks and healers 3/2/1, a personal best 1.", "Pts = every MVP point earned, the same total as the Season recap.", "Finished weeks only."] } : null,
         top.length ? { heading: "Top 10 damage dealers (avg DPS, 3+ battles)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.6 }, { label: "Avg DPS", align: "right" }, { label: "Battles", align: "right" }, { label: "Alive", align: "right" }],
           rows: top.map((p, i) => [String(i + 1), p.m.ign, fmtK(p.avg), String(p.n), pctOr(p.alive)]) }, notes: ["DPS = damage ÷ seconds survived, from the same counted battles as the Roster's averages."] } : null,
         tanks.length ? { heading: "Top 10 tanks (time alive vs lane-mates, 3+ battles)", table: { columns: [{ label: "#", w: 0.4 }, { label: "Player", w: 1.4 }, { label: "vs lane-mates", align: "right", w: 2.3 }, { label: "Battles", align: "right", w: 0.8 }, { label: "Taken/round", align: "right" }, { label: "Healing/s", align: "right" }],
@@ -3810,7 +3812,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         return L.length ? el("div", {}, el("h3", { id: "rep-trend-mvp-h" }, "Weekly MVPs", el("span", { class: "h3sub", text: `(${scopeTxt.toLowerCase() === "all time" ? "all time" : scopeTxt}: gold, silver, bronze)` })),
           el("div", { class: "replist", id: "rep-trend-mvp" }, ...L.map((p, i) => el("div", { class: "reprow" }, el("span", {}, el("span", { class: "muted", text: `${i + 1}. ` }), el("b", { text: anc0(p.ign) })),
             el("span", { class: "mvptally" }, ...[0, 1, 2].filter(k => p.c[k]).map(k => el("span", {}, mvpBadge(k + 1, 20), `×${p.c[k]}`)), el("span", { class: "muted", text: `${p.pts} pts` }))))),
-          noteList(["Top 3 each week from a points tally: lane MVP 1 each, top 3 damage dealers, tanks and healers 3/2/1, a personal best 1. Pts = every MVP point earned, the same total as the Season recap. Finished weeks only."], { id: "rep-trend-note-mvp" })) : null; })(),
+          noteList(["Top 3 each week from a points tally: lane MVP 1 each, top 3 damage dealers, tanks and healers 3/2/1, a personal best 1.", "Pts = every MVP point earned, the same total as the Season recap.", "Finished weeks only."], { id: "rep-trend-note-mvp" })) : null; })(),
       el("h3", { id: "rep-trend-top-h" }, "Top 10 damage dealers", el("span", { class: "h3sub", text: "(avg DPS, 3+ battles)" })),
       rankList("rep-trend-top", top, (p) => `${fmtRate(p.avg)} · ${p.n} battles · alive ${pctOr(p.alive)}`) || el("p", { class: "small muted", text: "No one has 3 counted battles yet." }),
       noteList(["DPS = damage ÷ seconds survived, from the same counted battles as the Roster's averages."], { id: "rep-trend-note-dps" }),
@@ -3926,7 +3928,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       sections: [latest ? { heading: `Not registered for ${wkDate(latest.id)} (${lMiss.length})`, text: nm(lMiss).join(", ") || "Everyone registered." } : null,
         { heading: "Week by week", table: { columns: [{ label: "Player", w: 1.6 }, { label: "Weeks registered" }, { label: "Rounds deployed" }, ...cols.map(w => ({ label: wkDate(w.id) + (signupsOf(w).assumed ? "*" : "") }))],
           rows: rows.map(r => [r.m.ign, r.of ? `${r.yes}/${r.of}` : "—", String(r.rounds), ...r.cells.map(c => ({ text: cellTxt(c), color: c.k === "yes" ? "good" : c.k === "no" ? "bad" : "muted" }))]) } },
-        { text: "✓ registered · ✗ not registered · – = not in the guild that week. Weeks marked * are assumed: everyone in the guild that week except the players an officer listed." }].filter(Boolean) });
+        { notes: ["✓ registered · ✗ not registered · – = not in the guild that week", "Weeks marked * are assumed: everyone in the guild that week except the players an officer listed."] }].filter(Boolean) });
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-registration-${allT ? "all-time" : "season-" + repSignSeason}.xlsx`, makeXlsx([
       { name: "Registration", rows: [["Player", ...cols.map(w => wkDate(w.id) + (signupsOf(w).assumed ? " (assumed)" : signupsOf(w).full ? "" : " (lineups only)")), "Weeks registered", "Rounds deployed", "Weeks missed"],
@@ -7106,9 +7108,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const sections = [];
     if (r.strategy) sections.push({ sub: [`Plan in short: ${r.strategy}`] });
     for (const b of B) {
-      sections.push({ raw: true, heading: `${b.label} · ${b.result === "won" ? "✅ won" : b.result === "lost" ? "❌ lost" : b.result || "no result"}${b.dur ? ` in ${b.dur}s` : ""}` });
-      sections.push({ grid: [{ heading: "ArchAcademy", sub: b.our, table: { columns: cols, rows: rows(b.ours) } },
-        b.theirs.length ? { heading: r.opponent, sub: b.their, table: { columns: cols, rows: rows(b.theirs) } } : { heading: r.opponent, sub: ["Their lineup wasn't recorded."] }] });
+      sections.push({ raw: true, tone: b.result, heading: `${b.label} · ${b.result === "won" ? "✅ won" : b.result === "lost" ? "❌ lost" : b.result || "no result"}${b.dur ? ` in ${b.dur}s` : ""}` });
+      sections.push({ grid: [{ heading: "ArchAcademy", minor: "us", sub: b.our, table: { columns: cols, rows: rows(b.ours) } },
+        b.theirs.length ? { heading: r.opponent, minor: "them", sub: b.their, table: { columns: cols, rows: rows(b.theirs) } } : { heading: r.opponent, minor: "them", sub: ["Their lineup wasn't recorded."] }] });
       if (b.note) sections.push({ notes: [b.note] });
     }
     sections.push({ notes: ["⚓ = anchor · lane HP = the anchor's artifact bonus for the whole lane · color bar = gear set · Time = seconds survived · DPS = damage ÷ seconds survived."] });
@@ -8861,6 +8863,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return { bg: v("--surface") || "#fff", ink: v("--ink") || "#111", muted: v("--muted") || "#666", line: v("--line") || "#ddd", accent: v("--accent") || "#b7791f",
       good: v("--good"), bad: v("--bad"), Dragoon: v("--dragoon"), Oracle: v("--oracle"), Griffin: v("--griffin"), alt: v("--bg") || "#f3f4f7" };
   }
+  // a note's " · " pieces each go on their own line (Daby 12/29); a trailing period stays on the last piece
+  function noteSplit(t) { return String(t).split(" · ").map(x => x.trim()).filter(Boolean); }
   function wrapText(ctx, text, maxW) {
     const out = [];
     for (const para of String(text).split("\n")) {
@@ -8903,8 +8907,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     };
     const section = (s, P, inner) => {
       if (s.grid) return grid(s.grid, P, inner);
-      if (s.heading && G) push((c, yy) => { const t = s.raw ? s.heading : s.heading.toUpperCase(); c.font = font(15, 800, IMG.head); const tw = c.measureText(t).width;
-          const g = c.createLinearGradient(P, 0, P + tw + 64, 0); g.addColorStop(0, "#4a3590"); g.addColorStop(1, "rgba(74,53,144,0)"); grr(c, P, yy, Math.min(inner, tw + 120), 28, 6); c.fillStyle = g; c.fill();
+      if (s.heading && G && s.minor) push((c, yy) => {   // a team name under a lane plaque: small, no plaque (Daby 12/29)
+          c.beginPath(); c.moveTo(P + 5, yy + 5); c.lineTo(P + 10, yy + 11); c.lineTo(P + 5, yy + 17); c.lineTo(P, yy + 11); c.closePath(); c.fillStyle = s.minor === "us" ? GOLD : "#aab4d8"; c.fill();
+          c.font = font(15, 800, IMG.head); c.fillStyle = s.minor === "us" ? GOLD : "#d8def5"; c.fillText(s.heading, P + 16, yy + 16); }, 24);
+      else if (s.heading && G) push((c, yy) => { const t = s.raw ? s.heading : s.heading.toUpperCase(); c.font = font(15, 800, IMG.head); const tw = c.measureText(t).width;
+          const g = c.createLinearGradient(P, 0, P + tw + 64, 0); g.addColorStop(0, s.tone === "won" ? "#2a7a4c" : s.tone === "lost" ? "#8a2f3c" : "#4a3590"); g.addColorStop(1, "rgba(74,53,144,0)"); grr(c, P, yy, Math.min(inner, tw + 120), 28, 6); c.fillStyle = g; c.fill();
           c.fillStyle = GOLD; c.fillRect(P, yy, 4, 28);
           for (const [dx, a] of [[12, .55], [20, 1]]) { c.beginPath(); c.moveTo(P + dx, yy + 8); c.lineTo(P + dx + 6, yy + 14); c.lineTo(P + dx, yy + 20); c.lineWidth = 2.5; c.strokeStyle = `rgba(242,194,74,${a})`; c.lineCap = "round"; c.stroke(); }
           c.lineJoin = "round"; c.lineWidth = 4; c.strokeStyle = "rgba(0,0,0,.5)"; c.strokeText(t, P + 36, yy + 20); c.fillStyle = "#fff"; c.fillText(t, P + 36, yy + 20); }, 36);
@@ -8912,25 +8919,39 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       if (s.sub) { measure.font = font(13); for (const t of s.sub.filter(Boolean)) for (const ln of wrapText(measure, t, inner)) push((c, yy) => { c.font = font(13); c.fillStyle = C.muted; c.fillText(ln, P, yy + 14); }, 19); y += 6; }
       if (s.ladder) {   // season ladder (Daby 12/21): tier line, points chart, one chip per week (week, placement, tier points)
         const Lg = s.ladder, n = Lg.chips.length, gap = 4, cw = (inner - gap * (n - 1)) / n, tl = Lg.lines || [];
-        push((c, yy) => { c.fillStyle = C.alt; c.fillRect(P, yy, inner, 30); c.font = font(16, 700); c.fillStyle = C.accent; c.fillText(Lg.tier, P + 10, yy + 21);
+        push((c, yy) => { if (G) { const g = c.createLinearGradient(P, 0, P + inner, 0); g.addColorStop(0, "#4a3590"); g.addColorStop(1, "#272449"); grr(c, P, yy, inner, 34, 8); c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "rgba(242,194,74,.45)"; c.stroke();
+            c.font = font(18, 800, IMG.head); c.lineJoin = "round"; c.lineWidth = 4; c.strokeStyle = "rgba(0,0,0,.5)"; c.strokeText(Lg.tier, P + 12, yy + 24); c.fillStyle = GOLD; c.fillText(Lg.tier, P + 12, yy + 24);
+            if (Lg.line) { c.font = font(14, 700); c.fillStyle = "#fff"; c.textAlign = "right"; c.fillText(Lg.line, P + inner - 12, yy + 22); c.textAlign = "left"; } return; }
+          c.fillStyle = C.alt; c.fillRect(P, yy, inner, 30); c.font = font(16, 700); c.fillStyle = C.accent; c.fillText(Lg.tier, P + 10, yy + 21);
           if (Lg.line) { c.font = font(14); c.fillStyle = C.ink; c.textAlign = "right"; c.fillText(Lg.line, P + inner - 10, yy + 20); c.textAlign = "left"; } }, 52);
         const pts = [{ k: 0, v: Lg.start }, ...Lg.chips.map(x => ({ k: x.k, v: x.after }))].filter(q => q.v != null);
         if (pts.length) {
           const lo = Math.min(...pts.map(q => q.v), ...tl.map(t => t.lo)), hi = Math.max(...pts.map(q => q.v), ...tl.map(t => t.lo)), pad = Math.max(30, (hi - lo) * 0.12), y0 = lo - pad, y1 = hi + pad, H = 130;
           const X = (k) => k === 0 ? P : P + (k - 1) * (cw + gap) + cw / 2, Y = (v, yy) => yy + H - (v - y0) / (y1 - y0) * H;
           push((c, yy) => {
-            c.lineWidth = 1; c.setLineDash([4, 4]); c.strokeStyle = C.accent; c.font = font(12); c.fillStyle = C.accent;
+            if (G) { grr(c, P - 6, yy - 8, inner + 12, H + 20, 12); const g = c.createLinearGradient(0, yy, 0, yy + H); g.addColorStop(0, "#272449"); g.addColorStop(1, "#1e1b3a"); c.fillStyle = g; c.fill(); c.lineWidth = 1; c.strokeStyle = "rgba(255,255,255,.09)"; c.stroke(); }
+            const LC = G ? GOLD : (C.Oracle || C.accent);
+            c.lineWidth = 1; c.setLineDash([4, 4]); c.strokeStyle = G ? "rgba(242,194,74,.45)" : C.accent; c.font = font(12); c.fillStyle = G ? "#d9b866" : C.accent;
             tl.forEach((t, i) => { c.beginPath(); c.moveTo(P, Y(t.lo, yy)); c.lineTo(P + inner, Y(t.lo, yy)); c.stroke(); c.textAlign = "right"; c.fillText(`${t.lo} ${t.short}`, P + inner - 2, Y(t.lo, yy) + (i ? -5 : 14)); c.textAlign = "left"; });
             for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], cont = b.k - a.k === 1;
-              c.setLineDash(cont ? [] : [3, 5]); c.lineWidth = cont ? 3 : 1.5; c.strokeStyle = cont ? C.Oracle || C.accent : C.muted;
+              c.setLineDash(cont ? [] : [3, 5]); c.lineWidth = cont ? 3 : 1.5; c.strokeStyle = cont ? LC : C.muted;
               c.beginPath(); c.moveTo(X(a.k), Y(a.v, yy)); c.lineTo(X(b.k), Y(b.v, yy)); c.stroke(); }
             c.setLineDash([]);
-            for (const q of pts) { c.fillStyle = q.k === 0 ? C.muted : C.Oracle || C.accent; c.beginPath(); c.arc(X(q.k), Y(q.v, yy), 4, 0, Math.PI * 2); c.fill(); }
+            for (const q of pts) { c.fillStyle = q.k === 0 ? C.muted : LC; c.beginPath(); c.arc(X(q.k), Y(q.v, yy), G ? 5 : 4, 0, Math.PI * 2); c.fill(); if (G) { c.lineWidth = 2; c.strokeStyle = "#1b1836"; c.stroke(); } }
             const lp = pts[pts.length - 1]; c.font = font(13, 700); c.fillStyle = C.ink; c.textAlign = "center"; c.fillText(String(lp.v), X(lp.k), Y(lp.v, yy) - 9); c.textAlign = "left";
             if (Lg.start != null) { c.font = font(12); c.fillStyle = C.muted; c.fillText(`${Lg.start} start`, P + 8, Y(Lg.start, yy) - 6); }
-          }, H + 10);
+          }, H + (G ? 22 : 10));
         }
         push((c, yy) => {
+          if (G) return Lg.chips.forEach((x, i) => { const x0 = P + i * (cw + gap), up = x.how === "upcoming", est = x.how === "worked out" || x.how === "unknown";   // rank-colored tiles, the ranking cards' colors
+            const TC = [["#ffc23a", "#f08a12", "#7a4a08"], ["#6c7cf2", "#3442c8", "#fff"], ["#d06a52", "#a8442e", "#fff"], ["#9fb0b4", "#6f8288", "#fff"]][x.place - 1];
+            grr(c, x0, yy, cw, 62, 8);
+            if (TC) { const g = c.createLinearGradient(0, yy, 0, yy + 62); g.addColorStop(0, TC[0]); g.addColorStop(1, TC[1]); c.fillStyle = g; c.fill(); } else { c.fillStyle = "rgba(255,255,255,.04)"; c.fill(); }
+            c.lineWidth = 1.5; c.setLineDash(est || up || !x.place ? [3, 3] : []); c.strokeStyle = TC ? "rgba(255,255,255,.45)" : "rgba(255,255,255,.18)"; c.stroke(); c.setLineDash([]);
+            c.textAlign = "center"; c.font = font(11, 800); c.fillStyle = TC ? (x.place === 1 ? "#7a4a08" : "rgba(255,255,255,.85)") : C.muted; c.fillText(`W${x.k}`, x0 + cw / 2, yy + 15);
+            const pl = x.place ? ordN(x.place) + (x.how === "worked out" ? "*" : "") : up ? "·" : "?";
+            c.font = font(17, 800, IMG.head); c.lineJoin = "round"; if (TC) { c.lineWidth = 3.5; c.strokeStyle = "rgba(0,0,0,.4)"; c.strokeText(pl, x0 + cw / 2, yy + 37); c.fillStyle = "#fff"; } else c.fillStyle = C.muted; c.fillText(pl, x0 + cw / 2, yy + 37);
+            c.font = font(12, 700); c.fillStyle = TC ? (x.place === 1 ? "#7a4a08" : "#fff") : C.muted; c.fillText(up ? "·" : x.delta != null ? (x.delta > 0 ? "+" : x.delta < 0 ? "−" : "") + Math.abs(x.delta) : "?", x0 + cw / 2, yy + 54); c.textAlign = "left"; });
           Lg.chips.forEach((x, i) => { const x0 = P + i * (cw + gap), up = x.how === "upcoming", est = x.how === "worked out" || x.how === "unknown";
             const fill = x.place === 1 ? C.accent : x.place === 4 ? C.bad : x.place === 2 ? C.alt : C.bg, ink = x.place === 1 || x.place === 4 ? "#ffffff" : x.place ? C.ink : C.muted;
             c.fillStyle = fill; c.fillRect(x0, yy, cw, 62); c.strokeStyle = C.line; c.lineWidth = 1; c.setLineDash(est || up || !x.place ? [3, 3] : []); c.strokeRect(x0 + 0.5, yy + 0.5, cw - 1, 61); c.setLineDash([]);
@@ -9154,10 +9175,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         }, rowH));
         tb.h = y - ty0;
         if (G) y += 6;
-        if (s.note) { measure.font = font(12); y += 4; for (const ln of wrapText(measure, s.note, inner)) push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(ln, P, yy + 13); }, 17); }
+        if (s.note) { measure.font = font(12); y += 4; for (const ln of noteSplit(s.note).flatMap(t => wrapText(measure, t, inner))) push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(ln, P, yy + 13); }, 17); }
         y += 10;
       }
-      if (s.notes) { measure.font = font(12); for (const nt of s.notes.filter(Boolean)) for (const ln of wrapText(measure, nt, inner)) push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(ln, P, yy + 13); }, 17); y += 6; }
+      if (s.notes) { measure.font = font(12); for (const nt of s.notes.filter(Boolean).flatMap(noteSplit)) for (const ln of wrapText(measure, nt, inner)) push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(ln, P, yy + 13); }, 17); y += 6; }
       y += 6;
     };
     for (const s of spec.sections || []) section(s, P, inner);
