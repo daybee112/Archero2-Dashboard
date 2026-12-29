@@ -77,7 +77,7 @@ Each color family means one thing only:
 - **Character rarity:** blue = rare, purple = epic, gold = legendary mark characters only.
 - Gold is shared by accent, Griffin and legendary. That's fine while they appear in different places; change one if two ever sit together and get confusing.
 - **Everything is dark** for now: the dashboard and the copied images use one navy-purple and gold theme (section 12), whatever the viewer's device setting. A light mode option is on What's next.
-- **On screen:** headings are plaques with a gold edge and », column headers are small gold capitals, tables sit in rounded panels with row strips (the pinned player column included), stat boxes have a gold top bar, and the selected tab is gold.
+- **On screen:** a navy-purple gradient with a soft glow at the top (no diamond pattern, which only showed in the side margins); headings are plaques with a gold edge and », column headers are small gold capitals, tables sit in rounded panels with row strips (the pinned player column included), stat boxes have a gold top bar, and the selected tab is gold.
 
 ## 8. Buttons, menus and borders
 
