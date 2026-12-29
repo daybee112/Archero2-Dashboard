@@ -25,7 +25,9 @@ Agreed with Daby on Dec 21, 2026. Every build follows this. When a case isn't co
 
 ## 4. Text
 
-- **Sizes:** the five sizes in use now stay locked (page title, section heading, body, table, small gray note). Nothing smaller than about 13px on a phone. Don't add new sizes.
+- **Sizes:** the sizes in use stay locked: page title, headings, body, table and small gray note. Nothing smaller than about 13px on a phone. Don't add new sizes.
+- **Headings are uppercase, all at one size** (16px), on screen and in images (Daby 12/29). Titles (the dashboard name at the top, the big title on each image) stay larger and keep normal case.
+- On a phone, the heading plaque gets less padding, and the button beside it a little less padding, so a heading keeps its words. A heading that still doesn't fit gets "…" (rule below).
 - **Titles that are too long** get cut off with "…" on one line, never wrapped. The full title shows on hover (computer) or in the item itself.
 - **Player names in tables** get cut off with "…".
 - **Numbers never wrap or get cut off.**
@@ -74,7 +76,8 @@ Each color family means one thing only:
 - **Gear sets:** Dragoon red, Oracle blue, Griffin gold mark gear only.
 - **Character rarity:** blue = rare, purple = epic, gold = legendary mark characters only.
 - Gold is shared by accent, Griffin and legendary. That's fine while they appear in different places; change one if two ever sit together and get confusing.
-- **Copied images are always dark** (the game style in section 12), whatever the viewer's theme. The dashboard itself follows the viewer's light or dark theme.
+- **Everything is dark** for now: the dashboard and the copied images use one navy-purple and gold theme (section 12), whatever the viewer's device setting. A light mode option is on What's next.
+- **On screen:** headings are plaques with a gold edge and », column headers are small gold capitals, tables sit in rounded panels with row strips (the pinned player column included), stat boxes have a gold top bar, and the selected tab is gold.
 
 ## 8. Buttons, menus and borders
 
