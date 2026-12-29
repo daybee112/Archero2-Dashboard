@@ -63,7 +63,7 @@ async def main():
         pg, e6 = await page(b, L(start=1000)); errs += e6
         await pg.click("#rep-sub button[data-rep=season]"); await pg.wait_for_timeout(800)
         head = await pg.inner_text("#season-head")
-        check("title and season range", "Season so far" in head and "Season 5" in head and "Oct 6–Dec 28" in head and "Weeks 5–7 on record" in head, head)
+        check("title and season range", "SEASON SO FAR" in head.upper() and "Season 5" in head and "Oct 6–Dec 28" in head and "Weeks 5–7 on record" in head, head)
         S = await pg.evaluate("window.__buildSeason(5)")
         check("lists count rounds by the smooth threshold (9 rounds → 5+)", S["thr"] == 5 and S["rounds"] == 9, f'{S["thr"]} {S["rounds"]}')
         h = await pg.inner_text("#season-top-h")

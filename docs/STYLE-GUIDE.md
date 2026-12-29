@@ -25,7 +25,9 @@ Agreed with Daby on Dec 21, 2026. Every build follows this. When a case isn't co
 
 ## 4. Text
 
-- **Sizes:** the five sizes in use now stay locked (page title, section heading, body, table, small gray note). Nothing smaller than about 13px on a phone. Don't add new sizes.
+- **Sizes:** the sizes in use stay locked: page title, headings, body, table and small gray note. Nothing smaller than about 13px on a phone. Don't add new sizes.
+- **Headings are uppercase, all at one size** (16px), on screen and in images (Daby 12/29). Titles (the dashboard name at the top, the big title on each image) stay larger and keep normal case.
+- On a phone, the heading plaque gets less padding, and the button beside it a little less padding, so a heading keeps its words. A heading that still doesn't fit gets "…" (rule below).
 - **Titles that are too long** get cut off with "…" on one line, never wrapped. The full title shows on hover (computer) or in the item itself.
 - **Player names in tables** get cut off with "…".
 - **Numbers never wrap or get cut off.**
@@ -74,7 +76,8 @@ Each color family means one thing only:
 - **Gear sets:** Dragoon red, Oracle blue, Griffin gold mark gear only.
 - **Character rarity:** blue = rare, purple = epic, gold = legendary mark characters only.
 - Gold is shared by accent, Griffin and legendary. That's fine while they appear in different places; change one if two ever sit together and get confusing.
-- Copied images follow the viewer's light or dark theme.
+- **Everything is dark** for now: the dashboard and the copied images use one navy-purple and gold theme (section 12), whatever the viewer's device setting. A light mode option is on What's next.
+- **On screen:** a navy-purple gradient with a soft glow at the top (no diamond pattern, which only showed in the side margins); headings are plaques with a gold edge and », column headers are small gold capitals, tables sit in rounded panels with row strips (the pinned player column included), stat boxes have a gold top bar, and the selected tab is gold.
 
 ## 8. Buttons, menus and borders
 
@@ -101,3 +104,47 @@ Each color family means one thing only:
 - Use "anchor," "subs" (not "bench"), "deployed players," "top damage dealers." Don't use "carries."
 - "absorbed 1.6x damage vs lane mates," not "soaked."
 - "Round plan" (not "message to the officers").
+
+## 12. Copied images (game style)
+
+Agreed with Daby on Dec 29, 2026. Every report image (weekly recap and Expedition results, Season recap, player report card, Trends, DPS by week, Registration, round results) uses this look. It's built to read like an in-game screen on Discord.
+
+**Background**
+- Deep navy-to-purple gradient, always dark, with a gold strip across the top.
+- Faint diamond pattern over the whole image.
+- A soft purple glow from the top center, slightly darker side edges, and gold and lavender sparkles. Sparkles get thicker further down so long images don't go flat.
+- **Sparkles never sit behind bare text** (notes, subtitles, the footer). They only show in the gaps between panels and headings.
+
+**Title and headings**
+- The title is white with a dark outline.
+- Section headings are plaques: purple fading to clear, a gold left edge, two gold chevrons, then white outlined capitals.
+- A round's lane plaque is green when we won the lane and red when we lost it.
+- The team names under a lane plaque are small labels with a diamond (gold for us), not full plaques.
+
+**Final ranking (weekly recap)**
+- One card per guild, all the same size, styled like the game's ranking screen.
+- Each card is two-tone: a darker left panel in the rank's color (1st gold, 2nd blue, 3rd rust, 4th slate) with faint diamonds, and a lighter right panel.
+- The left panel holds the place (italic, outlined), a shield in the rank's color, and the MVP rank chevrons in it (three gold for 1st, two silver for 2nd, one bronze for 3rd, a dash for 4th). Two chevrons in a darker shade of the rank run from the card's top edge back behind the shield; the right one is thicker, and the left one is half as thick.
+- The right panel has the guild name and Points / Flags / Total Damage pills, each with its icon.
+- 1st has a gold glow. **Our guild gets a white border**, no tag.
+- We draw our own shields and icons. We never use the game's art (guild banners, icons), because these images are shared.
+
+**Tables**
+- Each table sits in its own rounded panel. Rows are separate rounded strips, with column headers in small gold capitals.
+- Numbers are bold. A header too wide for its column splits onto two lines.
+- **Top 3 medals:** in ranked tables (a "#" column), places 1 to 3 get gold, silver and bronze hex medals.
+- Lane results (✓L ✗M ✓R) are green and red L / M / R tiles, and Won / Lost results are colored pills.
+
+**Stat tiles and lists**
+- Stat rows (Record, Guild Avg DPS…) are tiles with a gold top bar, a small gold label and a big white value.
+- Bullet lists (takeaways, round notes) sit in a table-style panel with gold diamond bullets.
+
+**Notes**
+- A note's " · " pieces each go on their own line.
+- Related notes are split into separate lines, not lumped into one paragraph.
+- A rule list (like how MVP points add up) gets an intro line, then one bulleted rule per line.
+- A note goes under the table or chart it explains, not above the next one.
+
+**Anchors**
+- **⚓ marks only a player who anchored a lane in that round or week**, on screen and in images. Only the Roster and Players tables show the top-5 artifact holders' ⚓, so officers can spot possible anchors.
+

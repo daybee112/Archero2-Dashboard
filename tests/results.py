@@ -18,13 +18,13 @@ async def main():
         for n in (1, 2, 3):
             await pg.click(f"#exp-rounds .buildtabs button:nth-child({n})"); await pg.wait_for_timeout(250)
             t = await pg.inner_text("#exp-rounds .panel:nth-child(2)")
-            check(f"R{n}: results card shown, no officer message card", "round results" in t.lower() and await pg.locator(".briefing:not(.results)").count() == 0)
-            check(f"R{n}: lanes in order", t.find("Left (anchor") < t.find("Middle (anchor") < t.find("Right (anchor") and t.find("Left (anchor") > 0)
-        t = await pg.inner_text(".briefing.results")
-        check("R3 text: score + Terminus DPS", "WON 3–0" in t and "Terminus323 · Dragoon · 118K DPS" in t, t[:300])
-        await pg.click(".briefing.results summary"); await pg.wait_for_timeout(200)
-        check("plan message available folded", "R3 vs Holymoly: any win clinches" in await pg.inner_text(".briefing.results details"))
-        await pg.locator(".briefing.results").screenshot(path="/tmp/shots/results-card.png")
+            # Daby 12/29: the lane cards are the results; no second results card, no officer message card
+            check(f"R{n}: no duplicate results card, no officer message card", await pg.locator(".briefing").count() == 0)
+            check(f"R{n}: lanes in order, each with damage and who was alive", t.find("LEFT") < t.find("MIDDLE") < t.find("RIGHT") and t.find("LEFT") >= 0 and t.count("alive at the end") == 3, t[:200])
+        t = await pg.inner_text(".laneboard")
+        check("R3 lanes: Terminus DPS on the lane card", "Terminus323" in t and "118K DPS" in t, t[:300])
+        await pg.click("#round-plan-posted summary"); await pg.wait_for_timeout(200)
+        check("plan message available folded", "R3 vs Holymoly: any win clinches" in await pg.inner_text("#round-plan-posted"))
         await pg.click("#round-copy"); await pg.click(".copylist [role=menuitem]:text-is('Copy results image')"); await pg.wait_for_selector(".imgov img", timeout=8000)
         data = await pg.evaluate("""async () => { const img = document.querySelector('.imgov img'); const b = await (await fetch(img.src)).blob();
           return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); }""")
