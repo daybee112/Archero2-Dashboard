@@ -58,7 +58,7 @@ async def main():
         await pg.click("#rep-sub button[data-rep=trends]"); await pg.wait_for_timeout(700)
         spec, _ = await img(pg, "#rep-trend-copy")
         mv = next((s for s in spec["sections"] if s and (s.get("heading") or "").startswith("Weekly MVPs")), None)
-        check("trends image: MVP notes split into lines, scoring one rule per line", mv and len(mv.get("notes", [])) == 6 and mv["notes"][1].startswith("Lane MVP"), str(mv and mv.get("notes")))
+        check("trends image: MVP notes split into lines, scoring one rule per line", mv and len(mv.get("notes", [])) == 4 and mv["notes"][1].startswith("• Lane MVP"), str(mv and mv.get("notes")))
         await pg.click("#rep-sub button[data-rep=signups]"); await pg.wait_for_timeout(700)
         spec, _ = await img(pg, "#rep-sign-copy")
         nt = [n for s in spec["sections"] if s for n in (s.get("notes") or [])]
@@ -66,7 +66,7 @@ async def main():
         await pg.click("#rep-sub button[data-rep=recap]"); await pg.wait_for_timeout(500)
         spec, _ = await img(pg, "#rep-discord")
         wm = next((s for s in spec["sections"] if s and (s.get("heading") or "").startswith("Weekly MVPs")), None)
-        check("recap image: MVP points note is one rule per line", wm and wm.get("notes", [None])[0] == "How MVP points add up:" and len(wm["notes"]) == 4 and not wm.get("note"), str(wm and wm.get("notes")))
+        check("recap image: MVP points note is one rule per line", wm and wm.get("notes", [None])[0] == "How MVP points add up:" and len(wm["notes"]) == 4 and wm["notes"][1].startswith("• ") and not wm.get("note"), str(wm and wm.get("notes")))
         check("no page errors", not errs, str(errs[:2]))
         await b.close()
 asyncio.run(main())
