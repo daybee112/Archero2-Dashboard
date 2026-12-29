@@ -77,8 +77,9 @@ async def main():
         # a played round: results text = the Round results card
         await pg.goto("http://127.0.0.1:8799/index.html#expedition"); await pg.wait_for_timeout(2000)
         await pg.click("#exp-sub button[data-sub=rounds]"); await pg.wait_for_timeout(500)
-        if await pg.locator("#round-copy").count() and await pg.locator(".briefing.results").count():
-            card = await pg.inner_text(".briefing.results .brief-body")
+        # Daby 12/29: no separate Round results card on screen; the lane cards carry the results
+        check("played round: no duplicate Round results card", await pg.locator(".briefing.results").count() == 0)
+        if await pg.locator("#round-copy").count() and await pg.locator(".laneboard").count():
             await pg.evaluate("void (navigator.clipboard.writeText = () => Promise.reject(new Error('no')))")
             await pg.click("#round-copy"); await pg.click(".copylist [role=menuitem]:text-matches('^Copy results text')"); await pg.wait_for_timeout(200)
             pre = await pg.text_content("#discord-dlg pre"); await pg.keyboard.press("Escape")
@@ -86,7 +87,6 @@ async def main():
             await pg.click("#round-copy"); await pg.wait_for_timeout(250)
             ritems = await pg.eval_on_selector_all(".copylist [role=menuitem]", "l=>l.map(x=>x.textContent)"); await pg.keyboard.press("Escape")
             check("round results text is a single menu item (no parts)", sum(1 for x in ritems if x.startswith("Copy results text")) == 1 and not any(x.startswith("Copy results text, part") for x in ritems), str(ritems))
-            names = re.findall(r"^[-•]?\s*([^\s·]+) ·", card, re.M)
             check("round results text names each lane's anchor on both sides", pre.count("Us: ⚓") == 3 and pre.count("Them: ⚓") in (0, 3))
             # second pass (Daby 12/27): the lane board's lines, ours and theirs, are in the text and the image
             board = await pg.eval_on_selector_all(".laneboard .lanecard .small.muted", "l=>l.map(x=>x.textContent.trim()).filter(t=>/^⚓|^Avg DPS sum|^DPS est/.test(t))")
