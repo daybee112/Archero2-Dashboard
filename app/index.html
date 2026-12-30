@@ -3244,7 +3244,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (!tl.length || !x.rdate) return null;
     const t = isoT(x.rdate); let i = -1;
     tl.forEach((r, k) => { if (isoT(r.date) <= t) i = k; });
-    if (i < 0 && !(tl[0] && tl[0].date && ghDay(tl[0].date) === ghDay(x.rdate))) return { gear: null, set: "", known: false, setKnown: false, src: "none" };   // played before any gear was on record
+    if (i < 0 && !(tl[0] && tl[0].date && ghDay(tl[0].date) === ghDay(x.rdate))) { const f0 = !x.off && (tl.fills || []).find(f => x.rdate >= f.from && x.rdate < f.to);
+      return f0 ? { gear: null, set: f0.set, known: false, setKnown: true, src: "fill" } : { gear: null, set: "", known: false, setKnown: false, src: "none" }; }   // played before any gear was on record
     const cur = tl[Math.max(i, 0)], next = tl.slice(i + 1).find(r => r.kind === "change");
     const stale = i >= 0 && !!next && (t - isoT(tl[i].date)) > GEAR_STALE * DAY;
     const setMoves = !!next && mainSet(next.gear) !== mainSet(cur.gear);
