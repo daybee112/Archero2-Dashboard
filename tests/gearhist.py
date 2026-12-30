@@ -17,6 +17,7 @@ HIST = {"ign": "Ilportoghese", "start": {"date": "2026-11-01", "gear": O6, "note
     {"date": "2026-11-14", "src": "preset video", "changes": [{"slot": k, "from": D("Oracle", "Chaotic"), "to": D("Dragoon", "Chaotic")} for k in O6]},
     {"date": "2026-11-15", "src": "preset video", "changes": [{"slot": "helmet", "from": D("Dragoon", "Chaotic"), "to": D("Dragoon", "Godforge ★5"), "corr": True}]},
     {"date": "2026-11-16", "src": "roster edit", "changes": [{"slot": "helmet", "from": D("Dragoon", "Godforge ★5"), "to": D("Dragoon", "Chaotic"), "corr": True}]},
+    {"date": "2026-11-18", "src": "preset video", "changes": [{"slot": "armor", "from": D("Dragoon", "Chaotic"), "to": D("Dragoon", "Godforge ★1")}]},   # tier upgrade: not history (Daby 12/30)
     {"date": "2026-11-30", "src": "preset video", "changes": [{"slot": "weapon", "from": D("Dragoon", "Chaotic"), "to": D("Dragoon", "Godforge ★5")}]}]}
 SETUP = f"""window.__store.set('gearhist/m-ilportoghese', {json.dumps(HIST)}); window.__fire();"""
 async def page(b, member=False, vp=(1280, 900)):
@@ -40,7 +41,7 @@ async def main():
               bands == [(0, 1, "Oracle"), (2, 3, ""), (4, 4, "Dragoon")], str(bands))
         check("one dashed line, at the Nov 14 switch (the Nov 30 change is after the last round)", [m["i"] for m in v["marks"]] == [4], str(v["marks"]))
         items = v["items"]
-        check("change list: the switch only (corrections hidden, out-of-range change left out)", [i["date"] for i in items] == ["2026-11-14"], str([i["date"] for i in items]))
+        check("change list: the switch only (corrections hidden, tier upgrade not history, out-of-range change left out)", [i["date"] for i in items] == ["2026-11-14"], str([i["date"] for i in items]))
         g = items[0]["groups"]
         check("six slots grouped as All 6, Oracle Chaotic → Dragoon Chaotic", len(g) == 1 and g[0]["label"] == "All 6" and g[0]["from"]["set"] == "Oracle" and g[0]["to"]["set"] == "Dragoon", str(g))
         cmp = items[0]["cmp"]

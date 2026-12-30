@@ -348,6 +348,7 @@ table.lb tr.oppplayer[aria-selected="true"] td { background: color-mix(in srgb, 
 .vrow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-start; }
 .vf { gap: 2px; }
 .vnow { font-size: .78rem; color: var(--muted); }
+.vnow.swap { color: var(--accent); font-weight: 700; }
 .vslot { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 6px; }
 .vgrid { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 6px; align-items: center; }
 .vgrid .vspan { grid-column: 2 / -1; }
@@ -3240,10 +3241,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   function gearChip(g) { return g && g.set ? el("span", { class: "gchip g-" + g.set }, el("b", { text: g.set[0] }), " " + (g.q || "quality ?")) : el("span", { class: "gchip", text: g && g.q ? "? " + g.q : "not recorded" }); }
   // the changes to list and mark on the chart: logged ones (kind change) plus ones seen between rounds saved at lane lock
   function gearChanges(rows, tl) {
-    const out = tl.filter(r => r.kind === "change" && r.changes.length).map(r => ({ date: r.date, src: r.src, changes: r.changes, logged: true }));
+    const swap = (c) => !c.from || !c.to || (c.from.set || "") !== (c.to.set || "");   // gear swaps only, not tier upgrades (Daby 12/30)
+    const out = tl.filter(r => r.kind === "change" && r.changes.some(swap)).map(r => ({ date: r.date, src: r.src, changes: r.changes.filter(swap), logged: true }));
     let prev = null;
     for (const x of rows) { if (!x.snap) continue;
-      if (prev && prev.rdate && x.rdate) { const ch = GSLOTS.filter(k => !sameGear(prev.snap[k], x.snap[k])).map(k => ({ slot: k, from: prev.snap[k] || null, to: x.snap[k] || null }));
+      if (prev && prev.rdate && x.rdate) { const ch = GSLOTS.filter(k => (prev.snap[k]?.set || "") !== (x.snap[k]?.set || "")).map(k => ({ slot: k, from: prev.snap[k] || null, to: x.snap[k] || null }));
         if (ch.length && !out.some(o => o.logged && o.date > prev.rdate && o.date <= x.rdate)) out.push({ date: x.rdate, src: "lane lock", changes: ch, atRound: true }); }
       prev = x; }
     return out.sort((a, z) => a.date < z.date ? -1 : a.date > z.date ? 1 : 0);
@@ -3282,7 +3284,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return { has, tl, bands: has ? bands : null, marks, items, start: st && { date: st.date, groups: gearGroups(GSLOTS.filter(k => st.gear[k]).map(k => ({ slot: k, from: null, to: st.gear[k] }))), full: full && full.date },
       unknown: gsC.some(g => g && !g.setKnown) };
   }
-  const GEAR_SRC = { "preset video": "preset video", "roster edit": "roster edit", "Builds tab": "Builds tab", "added to roster": "added to roster", "not logged": "found later, not logged", "lane lock": "saved at lane lock", "first full record": "first full record" };
+  const GEAR_SRC = { "preset screenshot": "preset screenshot", "preset video": "preset video", "roster edit": "roster edit", "Builds tab": "Builds tab", "added to roster": "added to roster", "not logged": "found later, not logged", "lane lock": "saved at lane lock", "first full record": "first full record" };
   // survivability (per Daby): time alive, lasted to the end, damage taken and healing per second, sustain = healing ÷ taken, trade = damage ÷ taken
   function cardStats(rows) {
     const c = rows.filter(x => x.counts), sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
@@ -4979,6 +4981,18 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const before = old ? clone(old) : {}; delete before.id;
     await db.doc("roster/" + m.id).set(doc);
     logEvent(action, detail, { changes: diffObj(before, doc).filter(c => !/^(linkedUser\.at|presetDate):/.test(c)) });
+    recordGearSwaps(m.id, doc.ign, old && old.preset, doc.preset, /video/i.test(detail || "") ? "preset video" : /screenshot/i.test(detail || "") ? "preset screenshot" : "roster edit").catch(() => {});
+  }
+  // Gear history going forward (Daby 12/30): a preset slot that changes gear SET is added to gearhist/<member id> the day
+  // it's saved. Tier upgrades aren't history (the readers keep the higher tier anyway).
+  async function recordGearSwaps(id, ign, oldP, newP, src) {
+    const og = (oldP && oldP.gear) || {}, ng = (newP && newP.gear) || {};
+    const changes = GSLOTS.filter(k => og[k] && og[k].set && ng[k] && ng[k].set && og[k].set !== ng[k].set)
+      .map(k => ({ slot: k, from: { set: og[k].set, q: og[k].q || "" }, to: { set: ng[k].set, q: ng[k].q || "" } }));
+    if (!changes.length) return;
+    const h = gearHistDb[id] ? clone(gearHistDb[id]) : { ign, start: { date: localDate(Date.now()), gear: Object.fromEntries(GSLOTS.filter(k => og[k] && og[k].set).map(k => [k, { set: og[k].set, q: og[k].q || "" }])), note: "first record" }, events: [], v: 1 };
+    h.events = [...(h.events || []), { date: localDate(Date.now()), src, changes }]; h.ign = ign; h.updatedAt = Date.now(); h.updatedBy = myId;
+    await db.doc("gearhist/" + id).set(h);
   }
   // Fill the signed-in player's Inventory and Expedition preset from a roster profile.
   // Never overwrites what they already entered; unknown stars come in as ★? so they know to set them.
@@ -6416,7 +6430,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         if (val && !opts.some(([v]) => v === val)) s.append(el("option", { value: val, text: val })); s.value = val; mark(s, k);
         s.addEventListener("change", () => { set(s.value); clear(s, k); touch(d); }); return s; };
       const text = (k, val, set, attrs = {}) => { const i = el("input", { type: "text", "data-f": k, ...attrs }); i.value = val; mark(i, k); i.addEventListener("input", () => { set(i.value); clear(i, k); touch(d); }); return i; };
-      const fld = (label, input, now) => el("label", { class: "field vf" }, el("span", { class: "small muted", text: label }), input, now != null ? el("span", { class: "vnow", text: "now: " + now }) : null);
+      // swap: a big change from what's on file (other gear set, character or mystling), flagged in gold on the "now:" line (Daby 12/30)
+      const fld = (label, input, now, swap) => el("label", { class: "field vf" }, el("span", { class: "small muted", text: label }), input, now != null ? el("span", { class: "vnow" + (swap ? " swap" : ""), "data-swap": swap ? "1" : null, text: "now: " + now + (swap ? " · " + swap : "") }) : null);
       const on = el("input", { type: "checkbox", class: "von", "aria-label": "Include this preset" }); on.checked = d.on;
       on.addEventListener("change", () => { d.on = on.checked; card.classList.toggle("off", !(d.on && d.mode !== "skip")); touch(d); });
       const where = one ? "" : d.slot ? (d.slot.lane === "sub" ? "Sub" : `${d.slot.lane[0].toUpperCase() + d.slot.lane.slice(1)} · row ${d.slot.order}`) : (d.lane || "?");
@@ -6438,9 +6453,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       if (d.mode === "skip") return card;
       const now = m && m.preset ? m.preset : null, chOpts = [["", "—"], ...D.characters.map(c => [c.name, c.name])];
       keepStarCounts(d, m, false);
-      card.append(el("div", { class: "vrow" }, ...["Deployed", "Resonance 1", "Resonance 2"].map((lab, k) => fld(lab, sel("c" + k, chOpts, d.chars[k], (v) => { d.chars[k] = v; }), m ? ((now && now.chars || [])[k] && now.chars[k].name) || "—" : null))));
+      card.append(el("div", { class: "vrow" }, ...["Deployed", "Resonance 1", "Resonance 2"].map((lab, k) => fld(lab, sel("c" + k, chOpts, d.chars[k], (v) => { d.chars[k] = v; }), m ? ((now && now.chars || [])[k] && now.chars[k].name) || "—" : null,
+        m && d.chars[k] && (now && now.chars || [])[k]?.name && now.chars[k].name !== d.chars[k] ? "different character" : null))));
       card.append(el("div", { class: "vrow" },
-        fld("Mystling", sel("myst", [["", d.mystEmpty ? "none (empty slot)" : "—"], ...D.mystlings.map(x => [x.name, x.name])], d.myst.name, (v) => { d.myst.name = v; d.mystEmpty = false; }), m ? (now && now.mystling ? now.mystling.name + (now.mystling.stars != null ? " ★" + now.mystling.stars : "") : "—") : null),
+        fld("Mystling", sel("myst", [["", d.mystEmpty ? "none (empty slot)" : "—"], ...D.mystlings.map(x => [x.name, x.name])], d.myst.name, (v) => { d.myst.name = v; d.mystEmpty = false; }), m ? (now && now.mystling ? now.mystling.name + (now.mystling.stars != null ? " ★" + now.mystling.stars : "") : "—") : null,
+          m && d.myst.name && now?.mystling?.name && now.mystling.name !== d.myst.name ? "different mystling" : null),
         fld("Stars", text("mstars", d.myst.stars, (v) => { d.myst.stars = v; d.mystByHand = true; }, { inputmode: "numeric", style: "width:4.5em" }), d.mystKept != null ? "★" + d.myst.stars + starKept(d.mystKept) : null),
         fld("Range", sel("range", [["", "—"], ...D.behaviorOptions.range.map(x => [x, x])], d.behavior.range, (v) => { d.behavior.range = v; }), m ? ((now && now.behavior || {}).range || "not set") : null),
         fld("Movement", sel("movement", [["", "—"], ...D.behaviorOptions.movement.map(x => [x, x])], d.behavior.movement, (v) => { d.behavior.movement = v; }), m ? ((now && now.behavior || {}).movement || "not set") : null)));
@@ -6452,14 +6469,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         lnk.addEventListener("click", (e) => { e.preventDefault(); show(); }); box.append(sum, body); body.hidden = true; if (open) show(); return box; };
       keepGearTiers(d, m && now ? now.gear : null);
       const gs = vidGearSummary(draftGear(d)), gearIssues = D.gearSlots.some(({ id }) => d.unsure.has("g-" + id)), nKept = D.gearSlots.filter(({ id }) => d.gear[id] && d.gear[id].kept).length;
-      card.append(fold("Gear", ([gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "not read") + (nKept ? ` · ${nKept} higher tier${nKept > 1 ? "s" : ""} on file kept` : ""), gearIssues, (body) => {
+      const gSwap = (id, f) => !!(m && d.gear[id] && d.gear[id].set && f && f[id] && f[id].set && f[id].set !== d.gear[id].set), nSwap = D.gearSlots.filter(({ id }) => gSwap(id, now && now.gear)).length;
+      card.append(fold("Gear", ([gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "not read") + (nKept ? ` · ${nKept} higher tier${nKept > 1 ? "s" : ""} on file kept` : "") + (nSwap ? ` · ${nSwap} set swap${nSwap > 1 ? "s" : ""}` : ""), gearIssues || nSwap > 0, (body) => {
         for (const { id, label } of D.gearSlots) {
           const setS = sel("g-" + id + "-set", [["", "—"], ...SETS.map(x => [x, x])], d.gear[id].set, (v) => { d.gear[id].set = v; d.gear[id].byHand = true; d.gear[id].kept = null; }), qS = sel("g-" + id + "-q", [["", "—"], ...D.gearQualities.map(x => [x, x])], d.gear[id].q, (v) => { d.gear[id].q = v; d.gear[id].byHand = true; d.gear[id].kept = null; });
           if (d.unsure.has("g-" + id)) { setS.classList.add("unsure"); qS.classList.add("unsure"); }
           const fix = () => { d.unsure.delete("g-" + id); setS.classList.remove("unsure"); qS.classList.remove("unsure"); card.classList.toggle("look", !!(draftIssues(d) || d.warn)); refresh(); };
           setS.addEventListener("change", fix); qS.addEventListener("change", fix);
           const nw = now && now.gear && now.gear[id];
-          body.append(el("div", { class: "vgrid" }, el("span", { class: "small", text: label }), setS, qS, m ? el("span", { class: "vnow vspan", "data-kept": d.gear[id].kept ? "1" : null, text: "now: " + (nw ? [nw.set, nw.q].filter(Boolean).join(" ") : "—") + keptNote(d.gear[id]) }) : null));
+          const sw = gSwap(id, now && now.gear);
+          body.append(el("div", { class: "vgrid" }, el("span", { class: "small", text: label }), setS, qS, m ? el("span", { class: "vnow vspan" + (sw ? " swap" : ""), "data-kept": d.gear[id].kept ? "1" : null, "data-swap": sw ? "1" : null, text: "now: " + (nw ? [nw.set, nw.q].filter(Boolean).join(" ") : "—") + keptNote(d.gear[id]) + (sw ? " · set swap" : "") }) : null));
         }
         body.append(el("span", { class: "small muted", text: "A slot left blank keeps what's on file." }));
       }));
@@ -6661,7 +6680,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const sel = (k, opts, val, set, attrs = {}) => { const s = el("select", { "data-f": k, ...attrs }, ...opts.map(([v, t]) => el("option", { value: v, text: t })));
         if (val && !opts.some(([v]) => v === val)) s.append(el("option", { value: val, text: val })); s.value = val; mark(s, k);
         s.addEventListener("change", () => { set(s.value); clear(s, k); touch(d); }); return s; };
-      const fld = (label, input, now) => el("label", { class: "field vf" }, el("span", { class: "small muted", text: label }), input, now != null ? el("span", { class: "vnow", text: "now: " + now }) : null);
+      // swap: a big change from what's on file (other gear set, character or mystling), flagged in gold on the "now:" line (Daby 12/30)
+      const fld = (label, input, now, swap) => el("label", { class: "field vf" }, el("span", { class: "small muted", text: label }), input, now != null ? el("span", { class: "vnow" + (swap ? " swap" : ""), "data-swap": swap ? "1" : null, text: "now: " + now + (swap ? " · " + swap : "") }) : null);
       // header: tick, who, screens
       const on = el("input", { type: "checkbox", class: "von", "aria-label": "Include this player" }); on.checked = d.on;
       on.addEventListener("change", () => { d.on = on.checked; card.classList.toggle("off", !(d.on && d.mode !== "skip")); touch(d); });
@@ -6698,7 +6718,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       if (d.artNote) card.append(el("div", { class: "small muted", text: d.artNote }));
       const mystNow = m ? (m.mainBuild?.mystling?.name ? m.mainBuild.mystling.name + (Number.isInteger(m.mainBuild.mystling.stars) ? " ★" + m.mainBuild.mystling.stars : "") : (m.mystlingSeen || "—")) : null;
       card.append(el("div", { class: "vrow" },
-        fld("Mystling in use", sel("myst", [["", d.unsure.has("myst") ? "— not sure —" : "—"], ...D.mystlings.map(x => [x.name, x.name])], d.myst.name, (v) => { d.myst.name = v; }), mystNow),
+        fld("Mystling in use", sel("myst", [["", d.unsure.has("myst") ? "— not sure —" : "—"], ...D.mystlings.map(x => [x.name, x.name])], d.myst.name, (v) => { d.myst.name = v; }), mystNow,
+          m && d.myst.name && m.mainBuild?.mystling?.name && m.mainBuild.mystling.name !== d.myst.name ? "different mystling" : null),
         fld("Stars", text("mstars", d.myst.stars, (v) => { d.myst.stars = v; d.mystByHand = true; }, { inputmode: "numeric", style: "width:4.5em" }), d.mystKept != null ? "★" + d.myst.stars + starKept(d.mystKept) : null)));
       if (d.mystNote) card.append(el("div", { class: "small muted", text: d.mystNote }));
       // gear and runes: a one-line summary with "edit", opened straight away when anything is unsure
@@ -6716,7 +6737,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       };
       keepGearTiers(d, m?.mainBuild?.gear || null);
       const gs = vidGearSummary(draftGear(d)), gearIssues = D.gearSlots.some(({ id }) => d.unsure.has("g-" + id));
-      card.append(fold("Gear", d.sawGear || Object.values(d.gear).some(g => g.set) ? [gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "shown but not read: fill in the slots" : "not in the video", gearIssues, (body) => {
+      const mg = m?.mainBuild?.gear || null, gSwapP = (id) => !!(m && d.gear[id] && d.gear[id].set && mg && mg[id] && mg[id].set && mg[id].set !== d.gear[id].set), nSwapP = D.gearSlots.filter(({ id }) => gSwapP(id)).length;
+      card.append(fold("Gear", (d.sawGear || Object.values(d.gear).some(g => g.set) ? [gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "shown but not read: fill in the slots" : "not in the video") + (nSwapP ? ` · ${nSwapP} set swap${nSwapP > 1 ? "s" : ""}` : ""), gearIssues || nSwapP > 0, (body) => {
         for (const { id, label } of D.gearSlots) {
           const now = m?.mainBuild?.gear?.[id];
           const setS = sel("g-" + id + "-set", [["", "—"], ...SETS.map(x => [x, x])], d.gear[id].set, (v) => { d.gear[id].set = v; d.gear[id].byHand = true; d.gear[id].kept = null; });
@@ -6725,7 +6747,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           const fix = () => { d.unsure.delete("g-" + id); setS.classList.remove("unsure"); qS.classList.remove("unsure"); card.classList.toggle("look", !!draftIssues(d)); refresh(); };
           setS.addEventListener("change", fix); qS.addEventListener("change", fix);
           body.append(el("div", { class: "vgrid" }, el("span", { class: "small", text: label }), setS, qS,
-            m ? el("span", { class: "vnow vspan", "data-kept": d.gear[id].kept ? "1" : null, text: "now: " + (now ? [now.set, now.q].filter(Boolean).join(" ") : "—") + keptNote(d.gear[id]) }) : null));
+            m ? el("span", { class: "vnow vspan" + (gSwapP(id) ? " swap" : ""), "data-kept": d.gear[id].kept ? "1" : null, "data-swap": gSwapP(id) ? "1" : null, text: "now: " + (now ? [now.set, now.q].filter(Boolean).join(" ") : "—") + keptNote(d.gear[id]) + (gSwapP(id) ? " · set swap" : "") }) : null));
         }
       }));
       const rn = RTYPES.reduce((n, t) => n + d.runes[t].filter(r => r.name && r.name !== "__empty").length, 0), re = RTYPES.reduce((n, t) => n + d.runes[t].filter(r => r.name === "__empty").length, 0);
