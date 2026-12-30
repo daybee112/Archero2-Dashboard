@@ -164,6 +164,8 @@ async def main():
         # add member
         await pg.fill("#roster-search", ""); await pg.click("#btn-add-member"); await pg.fill("#new-ign", "NewGuy"); await pg.click("#btn-add-confirm"); await pg.wait_for_timeout(400)
         check("added member", await pg.evaluate("!!window.__store.get('roster/m-newguy')"))
+        ng = await pg.evaluate("JSON.parse(JSON.stringify(window.__store.get('roster/m-newguy')))")
+        check("new member gets a join week and a dated 'joined' entry", bool(ng.get("joinedWeek")) and (ng.get("guildHistory") or [{}])[-1].get("event") == "joined", str({k: ng.get(k) for k in ("joinedWeek", "guildHistory")}))
         # import
         await pg.click("#btn-import"); await pg.wait_for_timeout(100)
         png = "/tmp/shots/x.png"
