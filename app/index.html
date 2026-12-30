@@ -3234,7 +3234,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     let g = clone(start.gear || {}); const out = [{ date: start.date, gear: clone(g), kind: "start", src: start.note || "", changes: [] }];
     for (const e of events) { const real = (e.changes || []).filter(c => !c.corr); if (!real.length) continue;
       for (const c of real) { if (c.to) g[c.slot] = c.to; else delete g[c.slot]; }
-      out.push({ date: e.date, gear: clone(g), kind: real.every(c => c.first) ? "first" : "change", anyFirst: real.some(c => c.first), src: e.src || "", changes: real.filter(c => !c.first) }); }
+      out.push({ date: e.date, gear: clone(g), kind: real.every(c => c.first) ? "first" : "change", anyFirst: real.some(c => c.first), src: e.src || "", atRound: !!e.atRound, changes: real.filter(c => !c.first) }); }
     out.fills = ((h && h.fills) || []).filter(f => f && f.from && f.to && f.set);
     return out;
   }
@@ -3261,11 +3261,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return g && g.setKnown && g.gear && g.gear.weapon && g.gear.weapon.set ? g.gear.weapon.set : null;
   }
   const gearQ = (g) => g ? [g.set, g.q].filter(Boolean).join(" ") || "?" : "not recorded";
-  function gearChip(g) { return g && g.set ? el("span", { class: "gchip g-" + g.set }, el("b", { text: g.set[0] }), " " + (g.q || "quality ?")) : el("span", { class: "gchip", text: g && g.q ? "? " + g.q : "not recorded" }); }
+  function gearChip(g) { return g && g.set ? el("span", { class: "gchip g-" + g.set }, el("b", { text: g.set[0] }), " " + (g.q || g.set)) : el("span", { class: "gchip", text: g && g.q ? "? " + g.q : "not recorded" }); }
   // the changes to list and mark on the chart: logged ones (kind change) plus ones seen between rounds saved at lane lock
   function gearChanges(rows, tl) {
     const swap = (c) => !c.from || !c.to || (c.from.set || "") !== (c.to.set || "");   // gear swaps only, not tier upgrades (Daby 12/30)
-    const out = tl.filter(r => r.kind === "change" && r.changes.some(swap)).map(r => ({ date: r.date, src: r.src, changes: r.changes.filter(swap), logged: true }));
+    const out = tl.filter(r => r.kind === "change" && r.changes.some(swap)).map(r => ({ date: r.date, src: r.src, changes: r.changes.filter(swap), logged: true, atRound: r.atRound }));
     let prev = null;
     for (const x of rows) { if (!x.snap) continue;
       if (prev && prev.rdate && x.rdate) { const ch = GSLOTS.filter(k => (prev.snap[k]?.set || "") !== (x.snap[k]?.set || "")).map(k => ({ slot: k, from: prev.snap[k] || null, to: x.snap[k] || null }));
@@ -3306,7 +3306,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const items = shown.map(c => ({ ...c, n: numOf(c), groups: gearGroups(c.changes), cmp: gearCmpText(gearCompare(rows, gsAll, all, all.indexOf(c))) }));
     const st = tl[0] || null, full = tl.find(r => r.anyFirst);
     return { has, tl, bands: has ? bands : null, marks, items, start: st && { date: st.date, late: cRows.some(x => x.rdate && x.rdate < st.date), unrec: cRows.filter((x, i) => x.rdate && x.rdate < st.date && !(gsC[i] && gsC[i].set)).length, groups: gearGroups(GSLOTS.filter(k => st.gear[k]).map(k => ({ slot: k, from: null, to: st.gear[k] }))), full: full && full.date },
-      unknown: !has || bands.some(b => !b.set) || timeBands(tl, cRows)?.some(b => !b.set), mixed: bands.some(b => b.set === "Mixed") || !!timeBands(tl, cRows)?.some(b => b.set === "Mixed"), times: cRows.map(x => x.rdate ? isoT(x.rdate) : NaN), tBands: has ? timeBands(tl, cRows) : null };
+      unknown: !has || (timeBands(tl, cRows) || bands).some(b => !b.set), mixed: (timeBands(tl, cRows) || bands).some(b => b.set === "Mixed"), times: cRows.map(x => x.rdate ? isoT(x.rdate) : NaN), tBands: has ? timeBands(tl, cRows) : null };
   }
   // gear set shading by date for calendar-spaced charts (Daby 12/30): gray before the first record and where a set change
   // was only found later than GEAR_STALE days, the set's color (teal = Mixed) everywhere else, rounds or not
