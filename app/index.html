@@ -1303,6 +1303,19 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   const star = (n) => (owned(n) ? (Number.isInteger(inv.chars[n]) ? inv.chars[n] : 0) : -1);   // unknown counts as ★0 for scoring
   const starTxt = (n) => Number.isInteger(inv.chars[n]) ? `★${inv.chars[n]}` : "★?";
   const gq = (q) => (q ? D.gearQualities.indexOf(q) + 1 : 0);
+  // Readers never lower a gear tier on file (Daby 12/30): they can't tell Godforge levels apart and read them all as
+  // Chaotic. Same set + lower tier read → keep the tier on file. A different set is taken as read (a real set change).
+  const keepTier = (readG, fileG) => !!(readG && fileG && readG.set && readG.q && readG.set === fileG.set && gq(fileG.q) > gq(readG.q));
+  // review cards: apply the rule to the draft for whoever the card is matched to now (redone when the match changes);
+  // a slot the officer changed by hand is left alone
+  function keepGearTiers(d, fileGear) {
+    for (const { id } of D.gearSlots) { const g = d.gear[id]; if (!g || g.byHand) continue;
+      if (g.readQ === undefined) g.readQ = g.q || "";
+      g.q = g.readQ; g.kept = null;
+      const f = fileGear && fileGear[id];
+      if (keepTier({ set: g.set, q: g.readQ }, f)) { g.q = f.q; g.kept = g.readQ; } }
+  }
+  const keptNote = (g) => g && g.kept ? ` · kept (read as ${g.kept}; the reader can't tell Godforge levels apart)` : "";
   const rq = (q) => (q ? D.runeQualities.indexOf(q) + 1 : 0);
   const ownsRune = (n) => !!inv.runes[n];
   const ownsMyst = (n) => hasOwn(inv.mystlings, n) && (inv.mystlings[n] === null || Number.isInteger(inv.mystlings[n]));
@@ -6425,15 +6438,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const sum = el("div", { class: "small row", style: "gap:8px;align-items:center" }, el("span", {}, el("b", { text: title + ": " }), summary + " · ")), lnk = el("a", { href: "#", text: "edit", "data-f": "edit-" + title.toLowerCase() }); sum.append(lnk);
         const show = () => { sum.hidden = true; body.hidden = false; if (!built) { built = true; body.append(el("b", { class: "small", text: title })); build(body); } };
         lnk.addEventListener("click", (e) => { e.preventDefault(); show(); }); box.append(sum, body); body.hidden = true; if (open) show(); return box; };
-      const gs = vidGearSummary(draftGear(d)), gearIssues = D.gearSlots.some(({ id }) => d.unsure.has("g-" + id));
-      card.append(fold("Gear", [gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "not read", gearIssues, (body) => {
+      keepGearTiers(d, m && now ? now.gear : null);
+      const gs = vidGearSummary(draftGear(d)), gearIssues = D.gearSlots.some(({ id }) => d.unsure.has("g-" + id)), nKept = D.gearSlots.filter(({ id }) => d.gear[id] && d.gear[id].kept).length;
+      card.append(fold("Gear", ([gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "not read") + (nKept ? ` · ${nKept} higher tier${nKept > 1 ? "s" : ""} on file kept` : ""), gearIssues, (body) => {
         for (const { id, label } of D.gearSlots) {
-          const setS = sel("g-" + id + "-set", [["", "—"], ...SETS.map(x => [x, x])], d.gear[id].set, (v) => { d.gear[id].set = v; }), qS = sel("g-" + id + "-q", [["", "—"], ...D.gearQualities.map(x => [x, x])], d.gear[id].q, (v) => { d.gear[id].q = v; });
+          const setS = sel("g-" + id + "-set", [["", "—"], ...SETS.map(x => [x, x])], d.gear[id].set, (v) => { d.gear[id].set = v; d.gear[id].byHand = true; d.gear[id].kept = null; }), qS = sel("g-" + id + "-q", [["", "—"], ...D.gearQualities.map(x => [x, x])], d.gear[id].q, (v) => { d.gear[id].q = v; d.gear[id].byHand = true; d.gear[id].kept = null; });
           if (d.unsure.has("g-" + id)) { setS.classList.add("unsure"); qS.classList.add("unsure"); }
           const fix = () => { d.unsure.delete("g-" + id); setS.classList.remove("unsure"); qS.classList.remove("unsure"); card.classList.toggle("look", !!(draftIssues(d) || d.warn)); refresh(); };
           setS.addEventListener("change", fix); qS.addEventListener("change", fix);
           const nw = now && now.gear && now.gear[id];
-          body.append(el("div", { class: "vgrid" }, el("span", { class: "small", text: label }), setS, qS, m ? el("span", { class: "vnow vspan", text: "now: " + (nw ? [nw.set, nw.q].filter(Boolean).join(" ") : "—") }) : null));
+          body.append(el("div", { class: "vgrid" }, el("span", { class: "small", text: label }), setS, qS, m ? el("span", { class: "vnow vspan", "data-kept": d.gear[id].kept ? "1" : null, text: "now: " + (nw ? [nw.set, nw.q].filter(Boolean).join(" ") : "—") + keptNote(d.gear[id]) }) : null));
         }
         body.append(el("span", { class: "small muted", text: "A slot left blank keeps what's on file." }));
       }));
@@ -6687,17 +6701,18 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         box.append(sum, body); body.hidden = true; if (open) { body.append(el("b", { class: "small", text: title })); show(); }
         return box;
       };
+      keepGearTiers(d, m?.mainBuild?.gear || null);
       const gs = vidGearSummary(draftGear(d)), gearIssues = D.gearSlots.some(({ id }) => d.unsure.has("g-" + id));
       card.append(fold("Gear", d.sawGear || Object.values(d.gear).some(g => g.set) ? [gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "shown but not read: fill in the slots" : "not in the video", gearIssues, (body) => {
         for (const { id, label } of D.gearSlots) {
           const now = m?.mainBuild?.gear?.[id];
-          const setS = sel("g-" + id + "-set", [["", "—"], ...SETS.map(x => [x, x])], d.gear[id].set, (v) => { d.gear[id].set = v; });
-          const qS = sel("g-" + id + "-q", [["", "—"], ...D.gearQualities.map(x => [x, x])], d.gear[id].q, (v) => { d.gear[id].q = v; });
+          const setS = sel("g-" + id + "-set", [["", "—"], ...SETS.map(x => [x, x])], d.gear[id].set, (v) => { d.gear[id].set = v; d.gear[id].byHand = true; d.gear[id].kept = null; });
+          const qS = sel("g-" + id + "-q", [["", "—"], ...D.gearQualities.map(x => [x, x])], d.gear[id].q, (v) => { d.gear[id].q = v; d.gear[id].byHand = true; d.gear[id].kept = null; });
           if (d.unsure.has("g-" + id)) { setS.classList.add("unsure"); qS.classList.add("unsure"); }
           const fix = () => { d.unsure.delete("g-" + id); setS.classList.remove("unsure"); qS.classList.remove("unsure"); card.classList.toggle("look", !!draftIssues(d)); refresh(); };
           setS.addEventListener("change", fix); qS.addEventListener("change", fix);
           body.append(el("div", { class: "vgrid" }, el("span", { class: "small", text: label }), setS, qS,
-            m ? el("span", { class: "vnow vspan", text: "now: " + (now ? [now.set, now.q].filter(Boolean).join(" ") : "—") }) : null));
+            m ? el("span", { class: "vnow vspan", "data-kept": d.gear[id].kept ? "1" : null, text: "now: " + (now ? [now.set, now.q].filter(Boolean).join(" ") : "—") + keptNote(d.gear[id]) }) : null));
         }
       }));
       const rn = RTYPES.reduce((n, t) => n + d.runes[t].filter(r => r.name && r.name !== "__empty").length, 0), re = RTYPES.reduce((n, t) => n + d.runes[t].filter(r => r.name === "__empty").length, 0);
@@ -6839,7 +6854,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       nm.preset.chars = nm.preset.chars || [null, null, null];
       [0, 1, 2].forEach(i => { if (r.chars[i]) nm.preset.chars[i] = r.chars[i]; });
       nm.preset.gear = nm.preset.gear || {};
-      for (const { id } of D.gearSlots) if (r.gear[id]) { const o = nm.preset.gear[id] || {}; nm.preset.gear[id] = { set: r.gear[id].set || o.set || "", q: r.gear[id].q || o.q || "" }; }
+      for (const { id } of D.gearSlots) if (r.gear[id]) { const o = nm.preset.gear[id] || {}, ng = { set: r.gear[id].set || o.set || "", q: r.gear[id].q || o.q || "" }; if (keepTier(ng, o)) ng.q = o.q; nm.preset.gear[id] = ng; }   // never lower a tier on file
       nm.preset.gearAssumed = (nm.preset.gearAssumed || []).filter(s => !r.gear[s]);
       nm.preset.runes = nm.preset.runes || {};
       for (const t of RTYPES) if (r.runes[t].length) nm.preset.runes[t] = r.runes[t];
