@@ -176,8 +176,8 @@ svg.linechart { width: 100%; max-width: 640px; height: auto; display: block; ove
 .gband.gb-Dragoon { fill: color-mix(in srgb, var(--dragoon) 16%, transparent); } .gband.gb-Oracle { fill: color-mix(in srgb, var(--oracle) 16%, transparent); }
 .gband.gb-Griffin { fill: color-mix(in srgb, var(--griffin) 16%, transparent); } .gband.gb-unk { fill: rgba(255,255,255,.05); }
 .gbl.gb-Dragoon { fill: var(--dragoon); } .gbl.gb-Oracle { fill: var(--oracle); } .gbl.gb-Griffin { fill: var(--griffin); } .gbl.gb-unk { fill: var(--muted); }
-.gearhist { display: grid; gap: 0; margin-top: 6px; } .gearhist .gh { display: grid; grid-template-columns: 52px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: .9rem; }
-.gearhist .gh:first-child { border-top: 0; } .gearhist .ghd { color: var(--accent); font-weight: 700; } .gearhist .ghl { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }
+.gearhist { display: grid; gap: 0; margin-top: 6px; } .gearhist .gh { display: grid; grid-template-columns: 78px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: .9rem; }
+.gearhist .gh:first-child { border-top: 0; } .gearhist .ghd { color: var(--accent); font-weight: 700; white-space: nowrap; } .gearhist .ghn { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 11px; margin-right: 6px; vertical-align: 1px; } .gearhist .ghl { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }
 .gearhist .gchip { font-size: .78rem; } .gearhist .gchip b { margin-right: 1px; }
 .standings { display: flex; flex-direction: column; gap: 6px; }
 .stand { display: flex; align-items: stretch; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
@@ -3295,8 +3295,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (has) cRows.forEach((x, i) => { const k = gsC[i] ? gsC[i].set : ""; const b = bands[bands.length - 1]; if (b && b.set === k) b.i1 = i; else bands.push({ i0: i, i1: i, set: k }); });
     const first = rows.find(x => x.rdate)?.rdate, last = [...rows].reverse().find(x => x.rdate)?.rdate;
     const all = has ? gearChanges(rows, tl) : [], shown = all.filter(c => (!first || c.date >= first) && (!last || c.date <= last));
-    const marks = shown.map(c => ({ i: cRows.findIndex(x => x.rdate && (c.atRound ? x.rdate >= c.date : x.rdate > c.date)), date: c.date })).filter(k => k.i > 0);
-    const items = shown.map(c => ({ ...c, groups: gearGroups(c.changes), cmp: gearCmpText(gearCompare(rows, gsAll, all, all.indexOf(c))) }));
+    const marks = shown.map(c => ({ i: cRows.findIndex(x => x.rdate && (c.atRound ? x.rdate >= c.date : x.rdate > c.date)), date: c.date, c })).filter(k => k.i > 0).map((k, j) => ({ i: k.i, date: k.date, n: j + 1, c: k.c }));
+    const numOf = (c) => (marks.find(k => k.c === c) || {}).n || null;
+    const items = shown.map(c => ({ ...c, n: numOf(c), groups: gearGroups(c.changes), cmp: gearCmpText(gearCompare(rows, gsAll, all, all.indexOf(c))) }));
     const st = tl[0] || null, full = tl.find(r => r.anyFirst);
     return { has, tl, bands: has ? bands : null, marks, items, start: st && { date: st.date, groups: gearGroups(GSLOTS.filter(k => st.gear[k]).map(k => ({ slot: k, from: null, to: st.gear[k] }))), full: full && full.date },
       unknown: gsC.some(g => g && !g.setKnown) };
@@ -3416,6 +3417,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const t = document.createElementNS(NS, "title"); t.textContent = p.tip || `${p.label}: ${fmt(p.v)}`; c.append(t); }
       if (showLbl(i)) mk("text", { x: i === last && pts.length > 1 ? W - pr : x(i), y: H - 8, "text-anchor": i === last && pts.length > 1 ? "end" : "middle", "font-size": 10, fill: "var(--muted)", class: "xlbl" }).textContent = p.label;
     });
+    if (marks) for (const k of marks) { if (!k.n) continue; const xm = k.i <= 0 ? pl : (x(k.i - 1) + x(k.i)) / 2, cy = H - pb - 9;
+      mk("circle", { cx: xm, cy, r: 7, fill: "var(--accent)", class: "gnum" });
+      mk("text", { x: xm, y: cy + 3.5, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "var(--accent-ink)", class: "gnumt" }).textContent = k.n; }
     return svg;
   }
   const stat2 = (k, v, sub, id) => el("div", { class: "kpi", ...(id ? { id } : {}) }, el("span", { class: "small muted", text: k }), el("b", { text: v }), el("span", { class: "small muted", text: sub || "" }));
@@ -3858,8 +3862,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           { kpis: tiles.slice(0, 4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
           { kpis: tiles.slice(4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
           chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: GV.has ? "DPS and gear" : "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)], bands: GV.bands, marks: GV.marks },
-            notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.unknown ? ", gray = not recorded" : ""}${GV.marks.length ? " · dashed lines = gear changes" : ""}` : ""].filter(Boolean) }; })() : null,
-          GV.has ? { heading: "Gear changes", bullets: [...[...GV.items].reverse().map(c => `${ghDay(c.date)}: ${c.groups.map(g => `${g.label} ${g.from ? gearQ(g.from) + " → " : ""}${gearQ(g.to)}`).join("; ")} · ${c.cmp.t}${c.cmp.lbl ? c.cmp.lbl + " · " + c.cmp.n : ""}`),
+            notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.unknown ? ", gray = not recorded" : ""}` : "", GV.has && GV.marks.length ? "Dashed lines = gear swaps, numbered to match Gear changes below" : ""].filter(Boolean) }; })() : null,
+          GV.has ? { heading: "Gear changes", bullets: [...[...GV.items].reverse().map(c => `${c.n ? "(" + c.n + ") " : ""}${ghDay(c.date)}: ${c.groups.map(g => `${g.label} ${g.from ? gearQ(g.from) + " → " : ""}${gearQ(g.to)}`).join("; ")} · ${c.cmp.t}${c.cmp.lbl ? c.cmp.lbl + " · " + c.cmp.n : ""}`),
               GV.start ? `${ghDay(GV.start.date)}: started on ${GV.start.groups.map(g => g.label + " " + gearQ(g.to)).join("; ")}${GV.start.full ? ` · full set first recorded ${ghDay(GV.start.full)}` : ""}` : ""].filter(Boolean),
             notes: ["Before Dec 29, dates are when the roster was updated, which can be after the gear changed."] } : null,
           { heading: "Damage by round", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Lane", w: 0.6 }, { label: "Damage", align: "right" }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.7 }],
@@ -3894,7 +3898,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (!rows.length) { box.append(el("p", { class: "small", id: "rep-card-empty" }, el("b", { text: `No rounds for ${m.ign} ${sn != null ? "in Season " + sn : "yet"}.` }), sn != null ? " Try another season or All seasons." : " Rounds show up once results with their stats are saved.")); return; }
     const GV = gearView(m, rows);
     const ghEl = el("div", { class: "gearhist", id: "rep-card-gear" },
-      ...[...GV.items].reverse().map(c => el("div", { class: "gh" }, el("span", { class: "ghd", text: ghDay(c.date) }),
+      ...[...GV.items].reverse().map(c => el("div", { class: "gh" }, el("span", { class: "ghd" }, c.n ? el("span", { class: "ghn", text: String(c.n) }) : null, ghDay(c.date)),
         el("div", {}, ...c.groups.map(g => el("div", { class: "ghl" }, el("span", { class: "muted", text: g.label }), g.from ? gearChip(g.from) : null, g.from ? el("span", { class: "muted", text: "→" }) : null, gearChip(g.to))),
           el("div", { class: "small muted" }, c.cmp.t, c.cmp.lbl ? el("b", { class: c.cmp.cls, text: c.cmp.lbl }) : null, c.cmp.lbl ? " · " + c.cmp.n : ""),
           el("div", { class: "small muted", text: GEAR_SRC[c.src] || c.src })))),
@@ -3905,7 +3909,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       el("h3", { text: GV.has ? "DPS and gear" : "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart", bands: GV.bands, marks: GV.marks }),
       el("p", { class: "small muted", style: "margin:0", text: "Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out)." }),
       ...(GV.has ? [
-        el("p", { class: "small muted", style: "margin:0", id: "rep-card-gear-key", text: `Shading = gear set on record${GV.unknown ? ", gray = not recorded" : ""}${GV.marks.length ? " · dashed lines = gear changes" : ""}.` }),
+        el("div", { id: "rep-card-gear-key" }, el("p", { class: "small muted", style: "margin:0", text: `Shading = gear set on record${GV.unknown ? ", gray = not recorded" : ""}` }),
+          GV.marks.length ? el("p", { class: "small muted", style: "margin:0", text: "Dashed lines = gear swaps, numbered to match the list below" }) : null),
         GV.items.length ? null : el("p", { class: "small muted", style: "margin:4px 0 0", id: "rep-card-gear-none", text: `No gear changes on record since ${ghDay(GV.start.date)}.` }),
         ghEl,
         el("p", { class: "small muted", style: "margin:0", text: "Before Dec 29, dates are when the roster was updated, which can be after the gear changed. Avg DPS compares counted rounds with gear on record." })].filter(Boolean)
@@ -9287,7 +9292,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           for (let k = 1; k < n; k++) if (pts[k].v != null && pts[k - 1].v != null) { c.beginPath(); c.moveTo(X(k - 1), Y(pts[k - 1].v, yy)); c.lineTo(X(k), Y(pts[k].v, yy)); c.stroke(); }
           pts.forEach((q, k) => { if (q.v == null) return; c.beginPath(); c.arc(X(k), Y(q.v, yy), 5, 0, Math.PI * 2); c.fillStyle = q.hollow ? (G ? "#232043" : C.bg) : C.accent; c.fill(); c.lineWidth = 2; c.stroke(); });
           c.fillStyle = C.muted; c.textAlign = "center"; const lastL = X(n - 1) - c.measureText(pts[n - 1].label).width / 2 - 8;
-          pts.forEach((q, k) => { if (k === n - 1 || (k % every === 0 && X(k) + c.measureText(q.label).width / 2 + 24 < lastL)) c.fillText(q.label, X(k), yy + H + 28); }); c.textAlign = "left"; c.lineWidth = 1;   // no label crowding the last one
+          pts.forEach((q, k) => { if (k === n - 1 || (k % every === 0 && X(k) + c.measureText(q.label).width / 2 + 24 < lastL)) c.fillText(q.label, X(k), yy + H + 28); });
+          if (ch.marks) for (const k of ch.marks) { if (!k.n) continue; const xm = (X(k.i - 1) + X(k.i)) / 2, cy = yy + H - 3; c.beginPath(); c.arc(xm, cy, 10, 0, Math.PI * 2); c.fillStyle = C.accent; c.fill(); c.font = font(12, 700); c.fillStyle = "#2a1a06"; c.textAlign = "center"; c.fillText(String(k.n), xm, cy + 4.5); c.font = font(12); c.fillStyle = C.muted; }
+          c.textAlign = "left"; c.lineWidth = 1;   // no label crowding the last one
         }, H + 38);
         if (G) y += 6;
       }
