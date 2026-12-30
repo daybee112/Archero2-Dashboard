@@ -13,7 +13,7 @@
 :root {   /* one dark theme, the copy images' navy-purple and gold (Daby 12/29); a light mode option is on What's next */
   --bg: #161430; --surface: #221f42; --ink: #eceaf7; --muted: #a7a2c9; --line: #36315f;
   --accent: #f2c24a; --accent-ink: #2a1a06;
-  --dragoon: #ff6b5e; --oracle: #6f9dff; --griffin: #e6b84a;
+  --dragoon: #ff6b5e; --oracle: #6f9dff; --griffin: #e6b84a; --mixed: #3fc6b4;
   --good: #5fd08a; --warn: #e9a83a; --bad: #ff7b7b; --hyp: #b28cff;
   --display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
   --body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -174,8 +174,8 @@ table.signgrid .locol { background: color-mix(in srgb, var(--muted, #888) 10%, t
 table.signgrid td.muted { color: var(--muted); }
 svg.linechart { width: 100%; max-width: 640px; height: auto; display: block; overflow: visible; }
 .gband.gb-Dragoon { fill: color-mix(in srgb, var(--dragoon) 16%, transparent); } .gband.gb-Oracle { fill: color-mix(in srgb, var(--oracle) 16%, transparent); }
-.gband.gb-Griffin { fill: color-mix(in srgb, var(--griffin) 16%, transparent); } .gband.gb-unk { fill: rgba(255,255,255,.05); }
-.gbl.gb-Dragoon { fill: var(--dragoon); } .gbl.gb-Oracle { fill: var(--oracle); } .gbl.gb-Griffin { fill: var(--griffin); } .gbl.gb-unk { fill: var(--muted); }
+.gband.gb-Griffin { fill: color-mix(in srgb, var(--griffin) 16%, transparent); } .gband.gb-Mixed { fill: color-mix(in srgb, var(--mixed) 16%, transparent); } .gband.gb-unk { fill: rgba(255,255,255,.05); }
+.gbl.gb-Dragoon { fill: var(--dragoon); } .gbl.gb-Oracle { fill: var(--oracle); } .gbl.gb-Griffin { fill: var(--griffin); } .gbl.gb-Mixed { fill: var(--mixed); } .gbl.gb-unk { fill: var(--muted); }
 .gearhist { display: grid; gap: 0; margin-top: 6px; } .gearhist .gh { display: grid; grid-template-columns: 78px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: .9rem; }
 .gearhist .gh:first-child { border-top: 0; } .gearhist .ghd { color: var(--accent); font-weight: 700; white-space: nowrap; } .gearhist .ghn { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 11px; margin-right: 6px; vertical-align: 1px; } .gearhist .ghl { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }
 .gearhist .gchip { font-size: .78rem; } .gearhist .gchip b { margin-right: 1px; }
@@ -3209,9 +3209,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   let gearHistDb = {}, gearSnapDb = {}, gearHistLoaded = false;
   const isoT = (d) => Date.parse(d + "T12:00:00Z"), DAY = 864e5, GEAR_STALE = 7;
   const sameGear = (a, b) => (a?.set || "") === (b?.set || "") && (a?.q || "") === (b?.q || "");
-  function mainSet(g) {   // the set most slots are in; the weapon breaks ties
-    const c = {}; for (const k of GSLOTS) { const st = g?.[k]?.set; if (st) c[st] = (c[st] || 0) + 1; }
+  function mainSet(g) {   // the set most slots are in; the weapon breaks ties. "Mixed" = no set has 4+ pieces (Daby 12/30)
+    const c = {}; let known = 0; for (const k of GSLOTS) { const st = g?.[k]?.set; if (st) { c[st] = (c[st] || 0) + 1; known++; } }
     const top = Math.max(0, ...Object.values(c)); if (!top) return "";
+    if (top < 4 && top + (GSLOTS.length - known) < 4) return "Mixed";
     return g?.weapon?.set && c[g.weapon.set] === top ? g.weapon.set : Object.keys(c).find(k => c[k] === top);
   }
   // a player's own gear swaps (presets/<user id>.gearSwaps), keyed so an officer's copy in gear history isn't counted twice
@@ -3242,6 +3243,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (!tl.length || !x.rdate) return null;
     const t = isoT(x.rdate); let i = -1;
     tl.forEach((r, k) => { if (isoT(r.date) <= t) i = k; });
+    if (i < 0 && !(tl[0] && tl[0].date && ghDay(tl[0].date) === ghDay(x.rdate))) return { gear: null, set: "", known: false, setKnown: false, src: "none" };   // played before any gear was on record
     const cur = tl[Math.max(i, 0)], next = tl.slice(i + 1).find(r => r.kind === "change");
     const stale = i >= 0 && !!next && (t - isoT(tl[i].date)) > GEAR_STALE * DAY;
     const setMoves = !!next && mainSet(next.gear) !== mainSet(cur.gear);
@@ -3295,12 +3297,23 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (has) cRows.forEach((x, i) => { const k = gsC[i] ? gsC[i].set : ""; const b = bands[bands.length - 1]; if (b && b.set === k) b.i1 = i; else bands.push({ i0: i, i1: i, set: k }); });
     const first = rows.find(x => x.rdate)?.rdate, last = [...rows].reverse().find(x => x.rdate)?.rdate;
     const all = has ? gearChanges(rows, tl) : [], shown = all.filter(c => (!first || c.date >= first) && (!last || c.date <= last));
-    const marks = shown.map(c => ({ i: cRows.findIndex(x => x.rdate && (c.atRound ? x.rdate >= c.date : x.rdate > c.date)), date: c.date, c })).filter(k => k.i > 0).map((k, j) => ({ i: k.i, date: k.date, n: j + 1, c: k.c }));
+    const marks = shown.map(c => ({ t: isoT(c.date), i: cRows.findIndex(x => x.rdate && (c.atRound ? x.rdate >= c.date : x.rdate > c.date)), date: c.date, c })).filter(k => k.i > 0).map((k, j) => ({ i: k.i, t: k.t, date: k.date, n: j + 1, c: k.c }));
     const numOf = (c) => (marks.find(k => k.c === c) || {}).n || null;
     const items = shown.map(c => ({ ...c, n: numOf(c), groups: gearGroups(c.changes), cmp: gearCmpText(gearCompare(rows, gsAll, all, all.indexOf(c))) }));
     const st = tl[0] || null, full = tl.find(r => r.anyFirst);
     return { has, tl, bands: has ? bands : null, marks, items, start: st && { date: st.date, groups: gearGroups(GSLOTS.filter(k => st.gear[k]).map(k => ({ slot: k, from: null, to: st.gear[k] }))), full: full && full.date },
-      unknown: gsC.some(g => g && !g.setKnown) };
+      unknown: !has || bands.some(b => !b.set) || timeBands(tl, cRows)?.some(b => !b.set), mixed: bands.some(b => b.set === "Mixed") || !!timeBands(tl, cRows)?.some(b => b.set === "Mixed"), times: cRows.map(x => x.rdate ? isoT(x.rdate) : NaN), tBands: has ? timeBands(tl, cRows) : null };
+  }
+  // gear set shading by date for calendar-spaced charts (Daby 12/30): gray before the first record and where a set change
+  // was only found later than GEAR_STALE days, the set's color (teal = Mixed) everywhere else, rounds or not
+  function timeBands(tl, cRows) {
+    const ts = cRows.map(x => x.rdate ? isoT(x.rdate) : NaN).filter(Number.isFinite); if (!tl.length || ts.length < 2) return null;
+    const T0 = Math.min(...ts), T1 = Math.max(...ts), out = [];
+    const put = (a, b, set) => { a = Math.max(a, T0); b = Math.min(b, T1); if (b <= a) return; const l = out[out.length - 1]; if (l && l.set === set && Math.abs(l.t1 - a) < DAY) l.t1 = b; else out.push({ t0: a, t1: b, set }); };
+    put(T0, isoT(tl[0].date), "");
+    tl.forEach((r, k) => { const a = isoT(r.date), b = k + 1 < tl.length ? isoT(tl[k + 1].date) : T1 + DAY, set = mainSet(r.gear), nx = tl.slice(k + 1).find(q => q.kind === "change");
+      if (nx && mainSet(nx.gear) !== set && b - a > GEAR_STALE * DAY) { put(a, a + GEAR_STALE * DAY, set); put(a + GEAR_STALE * DAY, b, ""); } else put(a, b, set); });
+    return out;
   }
   const GEAR_SRC = { "player's own edit": "the player's own edit", "preset screenshot": "preset screenshot", "preset video": "preset video", "roster edit": "roster edit", "Builds tab": "Builds tab", "added to roster": "added to roster", "not logged": "found later, not logged", "lane lock": "saved at lane lock", "first full record": "first full record" };
   // survivability (per Daby): time alive, lasted to the end, damage taken and healing per second, sustain = healing ÷ taken, trade = damage ÷ taken
@@ -3379,23 +3392,27 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   };
 
   // a simple line chart (SVG, scales to the box): points [{label, v, hollow, tip}]
-  function lineChart(pts, { fmt = fmtK, h = 150, id, bands, marks } = {}) {
+  function lineChart(pts, { fmt = fmtK, h = 150, id, bands, marks, times, tBands } = {}) {
     const NS = "http://www.w3.org/2000/svg", W = 380, H = h, pl = 40, pr = 10, pt = 10, pb = 22;
     const vals = pts.map(p => p.v).filter(v => v != null);
     const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "linechart"); if (id) svg.id = id;
     svg.setAttribute("role", "img"); svg.setAttribute("aria-label", pts.map(p => `${p.label}: ${p.v == null ? "no data" : fmt(p.v)}`).join(", "));
     if (!vals.length) return svg;
     const mx = Math.max(...vals) * 1.08, mn = Math.min(0, Math.min(...vals));
-    const x = (i) => pts.length === 1 ? (pl + W - pr) / 2 : pl + i * (W - pl - pr) / (pts.length - 1), y = (v) => H - pb - (v - mn) / (mx - mn || 1) * (H - pt - pb);
+    const cal = times && times.length === pts.length && pts.length > 1 && times.every(Number.isFinite) && times[times.length - 1] > times[0];
+    const xT = (t) => pl + (t - times[0]) / (times[times.length - 1] - times[0]) * (W - pl - pr);
+    const x = (i) => pts.length === 1 ? (pl + W - pr) / 2 : cal ? xT(times[i]) : pl + i * (W - pl - pr) / (pts.length - 1), y = (v) => H - pb - (v - mn) / (mx - mn || 1) * (H - pt - pb);
     const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); svg.append(e); return e; };
     const top = Math.max(...vals);
+    const markX = (k) => { if (k.i <= 0) return pl; const a = x(k.i - 1), b = x(k.i), mid = (a + b) / 2; return cal && b - a > 12 && Number.isFinite(k.t) ? Math.min(b - 6, Math.max(a + 6, xT(k.t))) : mid; };
     if (bands && bands.length) {   // gear set shading behind the line (Daby 12/29): set color, gray = not recorded
-      const edge = (i) => i <= 0 ? pl : i >= pts.length ? W - pr : (x(i - 1) + x(i)) / 2;
-      for (const b of bands) { const x0 = edge(b.i0), x1 = edge(b.i1 + 1);
+      const edge = (i) => { if (i <= 0) return pl; if (i >= pts.length) return W - pr; const mk0 = (marks || []).filter(k => k.i === i); return mk0.length ? markX(mk0[mk0.length - 1]) : (x(i - 1) + x(i)) / 2; };
+      const cl = (t) => Math.min(W - pr, Math.max(pl, xT(t)));
+      for (const b of (cal && tBands ? tBands.map(q => ({ set: q.set, x0: cl(q.t0), x1: cl(q.t1) })) : bands.map(q => ({ set: q.set, x0: edge(q.i0), x1: edge(q.i1 + 1) })))) { const x0 = b.x0, x1 = b.x1;
         mk("rect", { x: x0, y: pt - 6, width: Math.max(0, x1 - x0), height: H - pb - pt + 6, rx: 3, class: "gband " + (b.set ? "gb-" + b.set : "gb-unk") });
         const name = b.set || "not recorded";
         if (x1 - x0 > name.length * 5.4 + 8) mk("text", { x: x0 + 4, y: pt + 4, "font-size": 9, "font-weight": 700, class: "gbl " + (b.set ? "gb-" + b.set : "gb-unk") }).textContent = name; } }
-    if (marks) for (const k of marks) { const xm = k.i <= 0 ? pl : (x(k.i - 1) + x(k.i)) / 2;
+    if (marks) for (const k of marks) { const xm = markX(k);
       mk("line", { x1: xm, x2: xm, y1: pt - 6, y2: H - pb, class: "gmark", stroke: "var(--accent)", "stroke-width": 1.5, "stroke-dasharray": "4 3" }); }
     for (const v of [mn, (mn + top) / 2, top]) { mk("line", { x1: pl, x2: W - pr, y1: y(v), y2: y(v), stroke: "var(--line)", "stroke-width": 1 });
       mk("text", { x: pl - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 10, fill: "var(--muted)" }).textContent = fmt(v); }
@@ -3417,7 +3434,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const t = document.createElementNS(NS, "title"); t.textContent = p.tip || `${p.label}: ${fmt(p.v)}`; c.append(t); }
       if (showLbl(i)) mk("text", { x: i === last && pts.length > 1 ? W - pr : x(i), y: H - 8, "text-anchor": i === last && pts.length > 1 ? "end" : "middle", "font-size": 10, fill: "var(--muted)", class: "xlbl" }).textContent = p.label;
     });
-    if (marks) for (const k of marks) { if (!k.n) continue; const xm = k.i <= 0 ? pl : (x(k.i - 1) + x(k.i)) / 2, cy = H - pb - 9 - 16 * marks.filter(o => o.i === k.i && o.n < k.n).length;
+    if (marks) for (const k of marks) { if (!k.n) continue; const xm = markX(k), cy = H - pb - 9 - 16 * marks.filter(o => o.n && o.n < k.n && Math.abs(markX(o) - xm) < 14).length;
       mk("circle", { cx: xm, cy, r: 7, fill: "var(--accent)", class: "gnum" });
       mk("text", { x: xm, y: cy + 3.5, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "var(--accent-ink)", class: "gnumt" }).textContent = k.n; }
     return svg;
@@ -3861,8 +3878,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         ...(rows.length ? [
           { kpis: tiles.slice(0, 4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
           { kpis: tiles.slice(4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
-          chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: GV.has ? "DPS and gear" : "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)], bands: GV.bands, marks: GV.marks },
-            notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.unknown ? ", gray = not recorded" : ""}` : "", GV.has && GV.marks.length ? "Dashed lines = gear swaps, numbered to match Gear changes below" : ""].filter(Boolean) }; })() : null,
+          chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: GV.has ? "DPS and gear" : "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)], bands: GV.bands, marks: GV.marks, times: GV.times, tBands: GV.tBands },
+            notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.mixed ? ", teal = mixed (no set with 4+ pieces)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` : "", GV.has && GV.marks.length ? "Dashed lines = gear swaps, numbered to match Gear changes below" : ""].filter(Boolean) }; })() : null,
           GV.has ? { heading: "Gear changes", bullets: [...[...GV.items].reverse().map(c => `${c.n ? "(" + c.n + ") " : ""}${ghDay(c.date)}: ${c.groups.map(g => `${g.label} ${g.from ? gearQ(g.from) + " → " : ""}${gearQ(g.to)}`).join("; ")} · ${c.cmp.t}${c.cmp.lbl ? c.cmp.lbl + " · " + c.cmp.n : ""}`),
               GV.start ? `${ghDay(GV.start.date)}: started on ${GV.start.groups.map(g => g.label + " " + gearQ(g.to)).join("; ")}${GV.start.full ? ` · full set first recorded ${ghDay(GV.start.full)}` : ""}` : ""].filter(Boolean),
             notes: ["Before Dec 29, dates are when the roster was updated, which can be after the gear changed."] } : null,
@@ -3906,10 +3923,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         el("div", {}, el("div", { class: "ghl" }, el("span", { class: "muted", text: "Started on" }), ...GV.start.groups.flatMap(g => [el("span", { class: "muted", text: g.label }), gearChip(g.to)])),
           GV.start.full ? el("div", { class: "small muted", text: `full set first recorded ${ghDay(GV.start.full)}` }) : null)) : null);
     box.append(kpis,
-      el("h3", { text: GV.has ? "DPS and gear" : "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart", bands: GV.bands, marks: GV.marks }),
+      el("h3", { text: GV.has ? "DPS and gear" : "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart", bands: GV.bands, marks: GV.marks, times: GV.times, tBands: GV.tBands }),
       el("p", { class: "small muted", style: "margin:0", text: "Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out)." }),
       ...(GV.has ? [
-        el("div", { id: "rep-card-gear-key" }, el("p", { class: "small muted", style: "margin:0", text: `Shading = gear set on record${GV.unknown ? ", gray = not recorded" : ""}` }),
+        el("div", { id: "rep-card-gear-key" }, el("p", { class: "small muted", style: "margin:0", text: `Shading = gear set on record${GV.mixed ? ", teal = mixed (no set with 4+ pieces)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` }),
           GV.marks.length ? el("p", { class: "small muted", style: "margin:0", text: "Dashed lines = gear swaps, numbered to match the list below" }) : null),
         GV.items.length ? null : el("p", { class: "small muted", style: "margin:4px 0 0", id: "rep-card-gear-none", text: `No gear changes on record since ${ghDay(GV.start.date)}.` }),
         ghEl,
@@ -7448,7 +7465,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   if (window.__expose) window.__charCanon = (v) => charCanon(v);   // tests only
   if (window.__expose) window.__weaponSetOn = (ign, r) => weaponSetOn(ign, r);   // tests only
-  if (window.__expose) { window.__gearView = (ign) => { const m = memberByName(ign); const v = gearView(m, playerRounds(ign)); return JSON.parse(JSON.stringify({ has: v.has, bands: v.bands, marks: v.marks, items: v.items.map(i => ({ date: i.date, src: i.src, groups: i.groups.map(g => ({ label: g.label, from: g.from, to: g.to })), cmp: i.cmp })), start: v.start })); }; }   // tests only
+  if (window.__expose) { window.__mainSet = mainSet; window.__gearView = (ign) => { const m = memberByName(ign); const v = gearView(m, playerRounds(ign)); return JSON.parse(JSON.stringify({ has: v.has, bands: v.bands, tBands: v.tBands, mixed: v.mixed, marks: v.marks, items: v.items.map(i => ({ date: i.date, src: i.src, groups: i.groups.map(g => ({ label: g.label, from: g.from, to: g.to })), cmp: i.cmp })), start: v.start })); }; }   // tests only
   if (window.__expose) { window.__lockAt = (d) => { const x = laneLockAt(d); return x && x.toISOString(); }; window.__presetLockAt = (d) => { const x = presetLockAt(d); return x && x.toISOString(); }; window.__laneLock = (r) => { const x = laneLockState(r); return { label: x.label, locked: x.locked, at: x.at && x.at.toISOString() }; }; }   // tests only
   // Locks off for now (Daby 12/30: we don't understand how lane and preset locks work yet). No "Locked" status, countdowns
   // or lock times anywhere; laneLockAt / presetLockAt stay for when we do. Turn this back on to show them again.
@@ -9118,7 +9135,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   function imgColors() {
     const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue(n).trim();
     return { bg: v("--surface") || "#fff", ink: v("--ink") || "#111", muted: v("--muted") || "#666", line: v("--line") || "#ddd", accent: v("--accent") || "#b7791f",
-      good: v("--good"), bad: v("--bad"), Dragoon: v("--dragoon"), Oracle: v("--oracle"), Griffin: v("--griffin"), alt: v("--bg") || "#f3f4f7" };
+      good: v("--good"), bad: v("--bad"), Dragoon: v("--dragoon"), Oracle: v("--oracle"), Griffin: v("--griffin"), Mixed: v("--mixed") || "#3fc6b4", alt: v("--bg") || "#f3f4f7" };
   }
   // a note's " · " pieces each go on their own line (Daby 12/29); a trailing period stays on the last piece
   function noteSplit(t) { return String(t).split(" · ").map(x => x.trim()).filter(Boolean); }
@@ -9140,7 +9157,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // spec.w widens the picture for tables with many columns
   function renderImage(spec) {
     // the game style is always dark, whatever the viewer's theme (Daby 12/29), so it always uses the dark theme's colors
-    const C = spec.theme !== "plain" ? { ...imgColors(), bg: "#1b1e27", ink: "#e9ebf1", muted: "#9aa1b2", line: "#2c303c", alt: "#12141a", accent: "#e0a63e", good: "#4fc488", bad: "#ff7468", Dragoon: "#ff6b5e", Oracle: "#6f9dff", Griffin: "#e6b84a" } : imgColors(), W = spec.w || IMG.w, P = IMG.pad, inner = W - P * 2;
+    const C = spec.theme !== "plain" ? { ...imgColors(), bg: "#1b1e27", ink: "#e9ebf1", muted: "#9aa1b2", line: "#2c303c", alt: "#12141a", accent: "#e0a63e", good: "#4fc488", bad: "#ff7468", Dragoon: "#ff6b5e", Oracle: "#6f9dff", Griffin: "#e6b84a", Mixed: "#3fc6b4" } : imgColors(), W = spec.w || IMG.w, P = IMG.pad, inner = W - P * 2;
     const scale = 2;
     const G = spec.theme !== "plain";   // game-styled images (Daby 12/29): panels, plaque headings, row strips, medals; "plain" keeps the old look
     const grr = (c, x, y0, w, h, r) => { c.beginPath(); c.moveTo(x + r, y0); c.arcTo(x + w, y0, x + w, y0 + h, r); c.arcTo(x + w, y0 + h, x, y0 + h, r); c.arcTo(x, y0 + h, x, y0, r); c.arcTo(x, y0, x + w, y0, r); c.closePath(); };
@@ -9309,23 +9326,27 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       if (s.chart) {   // the screen's line charts (Daby 12/27): gridlines at 0 / half / top, a dot per week, gaps where a week has no value,
         // hollow dots for weeks in progress, week labels thinned out when crowded
         const ch = s.chart, pts = ch.points, H = ch.h || 120, lw = 46, n = pts.length, vals = pts.map(q => q.v).filter(v => v != null);
-        const top = ch.max != null ? ch.max : Math.max(1, ...vals) * 1.05, X = (k) => P + lw + (n > 1 ? k * (inner - lw - 16) / (n - 1) : (inner - lw) / 2), Y = (v, yy) => yy + 8 + H - v / top * H;
+        const tm = ch.times, cal = tm && tm.length === n && n > 1 && tm.every(Number.isFinite) && tm[n - 1] > tm[0], XT = (t) => P + lw + (t - tm[0]) / (tm[n - 1] - tm[0]) * (inner - lw - 16);
+        const top = ch.max != null ? ch.max : Math.max(1, ...vals) * 1.05, X = (k) => cal ? XT(tm[k]) : P + lw + (n > 1 ? k * (inner - lw - 16) / (n - 1) : (inner - lw) / 2), Y = (v, yy) => yy + 8 + H - v / top * H;
+        const MX = (k) => { const a = X(k.i - 1), b = X(k.i); return cal && b - a > 16 && Number.isFinite(k.t) ? Math.min(b - 8, Math.max(a + 8, XT(k.t))) : (a + b) / 2; };
         measure.font = font(12); const lab = Math.max(...pts.map(q => measure.measureText(q.label).width), 1), every = Math.max(1, Math.ceil((lab + 14) / ((inner - lw) / Math.max(1, n))));
         push((c, yy) => {
           if (G) { const g = c.createLinearGradient(0, yy, 0, yy + H + 40); g.addColorStop(0, "#272449"); g.addColorStop(1, "#1e1b3a"); grr(c, P - 6, yy - 4, inner + 12, H + 44, 12); c.fillStyle = g; c.fill(); c.lineWidth = 1; c.strokeStyle = "rgba(255,255,255,.09)"; c.stroke(); }   // charts sit in the table-style panel (Daby 12/29)
-          if (ch.bands) { const edge = (i) => i <= 0 ? P + lw : i >= n ? P + inner : (X(i - 1) + X(i)) / 2;   // gear set shading (Daby 12/29)
-            for (const b of ch.bands) { const x0 = edge(b.i0), x1 = edge(b.i1 + 1); c.globalAlpha = b.set ? .16 : 1; c.fillStyle = b.set ? (C[b.set] || C.muted) : "rgba(255,255,255,.05)"; grr(c, x0, yy + 2, x1 - x0, H + 8, 4); c.fill(); c.globalAlpha = 1;
-              const name = b.set || "not recorded"; c.font = font(11, 700); if (x1 - x0 > c.measureText(name).width + 10) { c.fillStyle = b.set ? (C[b.set] || C.muted) : C.muted; c.textBaseline = "alphabetic"; const fv = pts[b.i0] && pts[b.i0].v, hi = fv != null && fv > top * 0.55; c.fillText(name, x0 + 6, hi ? yy + H + 5 : yy + 25); } } }
-          if (ch.marks) { c.save(); c.setLineDash([5, 4]); c.strokeStyle = C.accent; c.lineWidth = 1.5; for (const k of ch.marks) { const xm = (X(k.i - 1) + X(k.i)) / 2; c.beginPath(); c.moveTo(xm, yy + 2); c.lineTo(xm, yy + H + 10); c.stroke(); } c.restore(); }
+          if (ch.bands) { const edge = (i) => { if (i <= 0) return P + lw; if (i >= n) return P + inner; const m0 = (ch.marks || []).filter(k => k.i === i); return m0.length ? MX(m0[m0.length - 1]) : (X(i - 1) + X(i)) / 2; };   // gear set shading (Daby 12/29)
+            const clI = (t) => Math.min(P + inner, Math.max(P + lw, XT(t)));
+            for (const b of (cal && ch.tBands ? ch.tBands.map(q => ({ set: q.set, x0: clI(q.t0), x1: clI(q.t1), a: q.t0, z: q.t1 })) : ch.bands.map(q => ({ set: q.set, x0: edge(q.i0), x1: edge(q.i1 + 1), i0: q.i0 })))) { const x0 = b.x0, x1 = b.x1; c.globalAlpha = b.set ? .16 : 1; c.fillStyle = b.set ? (C[b.set] || C.muted) : "rgba(255,255,255,.05)"; grr(c, x0, yy + 2, x1 - x0, H + 8, 4); c.fill(); c.globalAlpha = 1;
+              const name = b.set || "not recorded"; c.font = font(11, 700); if (x1 - x0 > c.measureText(name).width + 10) { c.fillStyle = b.set ? (C[b.set] || C.muted) : C.muted; c.textBaseline = "alphabetic"; const fi = b.i0 != null ? b.i0 : pts.findIndex((q, k) => tm[k] >= b.a && tm[k] <= b.z && X(k) < x0 + c.measureText(name).width + 14), fv = fi >= 0 && pts[fi] ? pts[fi].v : null, hi = fv != null && fv > top * 0.55; c.fillText(name, x0 + 6, hi ? yy + H + 5 : yy + 25); } } }
+          if (ch.marks) { c.save(); c.setLineDash([5, 4]); c.strokeStyle = C.accent; c.lineWidth = 1.5; for (const k of ch.marks) { const xm = MX(k); c.beginPath(); c.moveTo(xm, yy + 2); c.lineTo(xm, yy + H + 10); c.stroke(); } c.restore(); }
           c.font = font(12); c.lineWidth = 1;
           for (const f of [0, 0.5, 1]) { const v = top * f, yv = Y(v, yy); c.strokeStyle = C.line; c.beginPath(); c.moveTo(P + lw, yv + 0.5); c.lineTo(P + inner, yv + 0.5); c.stroke();
             c.fillStyle = C.muted; c.textAlign = "right"; c.fillText(ch.fmt ? ch.fmt[[0, 0.5, 1].indexOf(f)] : String(Math.round(v)), P + lw - 8, yv + 4); }
           c.strokeStyle = C.accent; c.lineWidth = 3;
           for (let k = 1; k < n; k++) if (pts[k].v != null && pts[k - 1].v != null) { c.beginPath(); c.moveTo(X(k - 1), Y(pts[k - 1].v, yy)); c.lineTo(X(k), Y(pts[k].v, yy)); c.stroke(); }
           pts.forEach((q, k) => { if (q.v == null) return; c.beginPath(); c.arc(X(k), Y(q.v, yy), 5, 0, Math.PI * 2); c.fillStyle = q.hollow ? (G ? "#232043" : C.bg) : C.accent; c.fill(); c.lineWidth = 2; c.stroke(); });
-          c.fillStyle = C.muted; c.textAlign = "center"; const lastL = X(n - 1) - c.measureText(pts[n - 1].label).width / 2 - 8;
-          pts.forEach((q, k) => { if (k === n - 1 || (k % every === 0 && X(k) + c.measureText(q.label).width / 2 + 24 < lastL)) c.fillText(q.label, X(k), yy + H + 28); });
-          if (ch.marks) for (const k of ch.marks) { if (!k.n) continue; const xm = (X(k.i - 1) + X(k.i)) / 2, cy = yy + H - 3 - 23 * ch.marks.filter(o => o.i === k.i && o.n < k.n).length; c.beginPath(); c.arc(xm, cy, 10, 0, Math.PI * 2); c.fillStyle = C.accent; c.fill(); c.font = font(12, 700); c.fillStyle = "#2a1a06"; c.textAlign = "center"; c.fillText(String(k.n), xm, cy + 4.5); c.font = font(12); c.fillStyle = C.muted; }
+          c.fillStyle = C.muted; c.textAlign = "center"; const spanL = (k) => { const w = c.measureText(pts[k].label).width; return [X(k) - w / 2, X(k) + w / 2]; }, putL = [];
+          for (const k of [n - 1, 0, ...pts.map((_, k) => k).filter(k => k % every === 0 && k && k !== n - 1)]) { const [a0, a1] = spanL(k); if (k >= 0 && !putL.includes(k) && putL.every(j => { const [b0, b1] = spanL(j); return a1 + 16 <= b0 || b1 + 16 <= a0; })) putL.push(k); }
+          for (const k of putL) c.fillText(pts[k].label, X(k), yy + H + 28);
+          if (ch.marks) for (const k of ch.marks) { if (!k.n) continue; const xm = MX(k), cy = yy + H - 3 - 23 * ch.marks.filter(o => o.n && o.n < k.n && Math.abs(MX(o) - xm) < 20).length; c.beginPath(); c.arc(xm, cy, 10, 0, Math.PI * 2); c.fillStyle = C.accent; c.fill(); c.font = font(12, 700); c.fillStyle = "#2a1a06"; c.textAlign = "center"; c.fillText(String(k.n), xm, cy + 4.5); c.font = font(12); c.fillStyle = C.muted; }
           c.textAlign = "left"; c.lineWidth = 1;   // no label crowding the last one
         }, H + 38);
         if (G) y += 6;
