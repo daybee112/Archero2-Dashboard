@@ -1315,6 +1315,17 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const f = fileGear && fileGear[id];
       if (keepTier({ set: g.set, q: g.readQ }, f)) { g.q = f.q; g.kept = g.readQ; } }
   }
+  // the same for star counts (Daby 12/30): artifact star totals and a mystling's stars only go up in the game, so a lower
+  // read keeps the number on file. Mystling stars compare against the same mystling only (a different one is taken as read).
+  function fileMystStars(m, name) { let best = null; for (const x of [m?.preset?.mystling, m?.mainBuild?.mystling]) if (x && x.name === name && Number.isInteger(x.stars) && (best == null || x.stars > best)) best = x.stars; return best; }
+  function keepStarCounts(d, m, withArt) {
+    const lower = (f, rv) => { const r = draftNum(rv); return Number.isInteger(f) && r != null && !Number.isNaN(r) && f > r ? r : null; };
+    if (!d.mystByHand) { if (d.readMS === undefined) d.readMS = d.myst.stars; d.myst.stars = d.readMS; d.mystKept = null;
+      const r = m && d.myst.name ? lower(fileMystStars(m, d.myst.name), d.readMS) : null; if (r != null) { d.myst.stars = String(fileMystStars(m, d.myst.name)); d.mystKept = r; } }
+    if (withArt) for (const k of ["mythic", "leg"]) { if (d[k + "ByHand"]) continue; if (d["read_" + k] === undefined) d["read_" + k] = d[k];
+      d[k] = d["read_" + k]; d[k + "Kept"] = null; const f = m?.artifacts?.[k], r = m ? lower(f, d["read_" + k]) : null; if (r != null) { d[k] = String(f); d[k + "Kept"] = r; } }
+  }
+  const starKept = (r) => r != null ? ` · kept (read as ${r})` : "";
   const keptNote = (g) => g && g.kept ? ` · kept (read as ${g.kept}; the reader can't tell Godforge levels apart)` : "";
   const rq = (q) => (q ? D.runeQualities.indexOf(q) + 1 : 0);
   const ownsRune = (n) => !!inv.runes[n];
@@ -6426,10 +6437,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       if (d.warn) card.append(el("div", { class: "small warn-t", text: d.warn }));
       if (d.mode === "skip") return card;
       const now = m && m.preset ? m.preset : null, chOpts = [["", "—"], ...D.characters.map(c => [c.name, c.name])];
+      keepStarCounts(d, m, false);
       card.append(el("div", { class: "vrow" }, ...["Deployed", "Resonance 1", "Resonance 2"].map((lab, k) => fld(lab, sel("c" + k, chOpts, d.chars[k], (v) => { d.chars[k] = v; }), m ? ((now && now.chars || [])[k] && now.chars[k].name) || "—" : null))));
       card.append(el("div", { class: "vrow" },
         fld("Mystling", sel("myst", [["", d.mystEmpty ? "none (empty slot)" : "—"], ...D.mystlings.map(x => [x.name, x.name])], d.myst.name, (v) => { d.myst.name = v; d.mystEmpty = false; }), m ? (now && now.mystling ? now.mystling.name + (now.mystling.stars != null ? " ★" + now.mystling.stars : "") : "—") : null),
-        fld("Stars", text("mstars", d.myst.stars, (v) => { d.myst.stars = v; }, { inputmode: "numeric", style: "width:4.5em" })),
+        fld("Stars", text("mstars", d.myst.stars, (v) => { d.myst.stars = v; d.mystByHand = true; }, { inputmode: "numeric", style: "width:4.5em" }), d.mystKept != null ? "★" + d.myst.stars + starKept(d.mystKept) : null),
         fld("Range", sel("range", [["", "—"], ...D.behaviorOptions.range.map(x => [x, x])], d.behavior.range, (v) => { d.behavior.range = v; }), m ? ((now && now.behavior || {}).range || "not set") : null),
         fld("Movement", sel("movement", [["", "—"], ...D.behaviorOptions.movement.map(x => [x, x])], d.behavior.movement, (v) => { d.behavior.movement = v; }), m ? ((now && now.behavior || {}).movement || "not set") : null)));
       if (d.mystUncommon) card.append(el("div", { class: "small muted", text: "Not one of the common mystlings (or a look we haven't seen yet): pick it if you know it." }));
@@ -6678,15 +6690,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           radio("skip", "Skip")));
       }
       if (d.mode === "skip") return card;
+      keepStarCounts(d, m, true);
       card.append(el("div", { class: "vrow" },
         fld("Power (M)", text("power", d.power, (v) => { d.power = v; }, { inputmode: "decimal", style: "width:6.5em" }), m ? (m.power?.m != null ? m.power.m.toFixed(2) + "M" : "—") : null),
-        fld("Mythic stars", text("mythic", d.mythic, (v) => { d.mythic = v; }, { inputmode: "numeric", style: "width:4.5em" }), m ? (m.artifacts?.mythic ?? "—") : null),
-        fld("Legendary stars", text("leg", d.leg, (v) => { d.leg = v; }, { inputmode: "numeric", style: "width:4.5em" }), m ? (m.artifacts?.leg ?? "—") : null)));
+        fld("Mythic stars", text("mythic", d.mythic, (v) => { d.mythic = v; d.mythicByHand = true; }, { inputmode: "numeric", style: "width:4.5em" }), m ? (m.artifacts?.mythic ?? "—") + starKept(d.mythicKept) : null),
+        fld("Legendary stars", text("leg", d.leg, (v) => { d.leg = v; d.legByHand = true; }, { inputmode: "numeric", style: "width:4.5em" }), m ? (m.artifacts?.leg ?? "—") + starKept(d.legKept) : null)));
       if (d.artNote) card.append(el("div", { class: "small muted", text: d.artNote }));
       const mystNow = m ? (m.mainBuild?.mystling?.name ? m.mainBuild.mystling.name + (Number.isInteger(m.mainBuild.mystling.stars) ? " ★" + m.mainBuild.mystling.stars : "") : (m.mystlingSeen || "—")) : null;
       card.append(el("div", { class: "vrow" },
         fld("Mystling in use", sel("myst", [["", d.unsure.has("myst") ? "— not sure —" : "—"], ...D.mystlings.map(x => [x.name, x.name])], d.myst.name, (v) => { d.myst.name = v; }), mystNow),
-        fld("Stars", text("mstars", d.myst.stars, (v) => { d.myst.stars = v; }, { inputmode: "numeric", style: "width:4.5em" }))));
+        fld("Stars", text("mstars", d.myst.stars, (v) => { d.myst.stars = v; d.mystByHand = true; }, { inputmode: "numeric", style: "width:4.5em" }), d.mystKept != null ? "★" + d.myst.stars + starKept(d.mystKept) : null)));
       if (d.mystNote) card.append(el("div", { class: "small muted", text: d.mystNote }));
       // gear and runes: a one-line summary with "edit", opened straight away when anything is unsure
       const fold = (title, summary, open, build) => {
