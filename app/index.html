@@ -3260,8 +3260,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const g = roundGear({ rdate: r.date, off: (r.offSet || []).includes(ign), snap: null }, gearTimeline(m));
     return g && g.setKnown && g.gear && g.gear.weapon && g.gear.weapon.set ? g.gear.weapon.set : null;
   }
-  const gearQ = (g) => g ? [g.set, g.q].filter(Boolean).join(" ") || "?" : "not recorded";
-  function gearChip(g) { return g && g.set ? el("span", { class: "gchip g-" + g.set }, el("b", { text: g.set[0] }), " " + (g.q || g.set)) : el("span", { class: "gchip", text: g && g.q ? "? " + g.q : "not recorded" }); }
+  const gearQ = (g) => g ? (g.set ? `${g.set} ${g.q || "(tier ?)"}` : g.q || "?") : "not recorded";
+  function gearChip(g) { return g && g.set ? el("span", { class: "gchip g-" + g.set }, el("b", { text: g.set[0] }), " " + (g.q || "?")) : el("span", { class: "gchip", text: g && g.q ? "? " + g.q : "not recorded" }); }
   // the changes to list and mark on the chart: logged ones (kind change) plus ones seen between rounds saved at lane lock
   function gearChanges(rows, tl) {
     const swap = (c) => !c.from || !c.to || (c.from.set || "") !== (c.to.set || "");   // gear swaps only, not tier upgrades (Daby 12/30)
