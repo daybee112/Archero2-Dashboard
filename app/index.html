@@ -2863,9 +2863,6 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     await db.doc("reports/recap-" + w.id).set({ kind: "recap", week: w.id, data: JSON.parse(JSON.stringify(data)), takeaways: tk, edited: takeaways != null, builtAt: Date.now(), builtBy: myName || "an officer", v: 1 });
     logEvent("expedition", `${w.label} recap ${why}`);
   }
-  // the first officer's dashboard open after a round's lanes lock saves each deployed player's gear for that round
-  // (Daby 12/29), from their roster preset at that moment. Only within 36 hours of the lock, so a late save can't record
-  // gear changed since; a round missed that way just has no saved gear.
   // officers' dashboards copy players' own gear swaps into gear history once (keyed), so all build history lives in one place
   const swapCopying = new Set();
   function mirrorPlayerSwaps() {
@@ -2874,30 +2871,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const h = gearHistDb[m.id], have = new Set(((h && h.events) || []).map(e => e.key).filter(Boolean));
       const todo = playerSwaps(m).filter(e => !have.has(e.key) && !swapCopying.has(e.key)); if (!todo.length) continue;
       todo.forEach(e => swapCopying.add(e.key));
-      const nh = h ? clone(h) : { ign: m.ign, start: { date: todo[0].date, gear: Object.fromEntries(todo[0].changes.map(c => [c.slot, c.from])), note: "first record" }, events: [], v: 1 };
-      nh.events = [...(nh.events || []), ...todo.map(e => ({ date: e.date, at: e.at, src: e.src || "player's own edit", changes: e.changes, key: e.key }))]; nh.updatedAt = Date.now(); nh.updatedBy = myId;
+      const nh = h ? clone(h) : { ign: m.ign, start: { date: todo[0].date, gear: Object.fromEntries((todo[0].changes || []).map(c => [c.slot, c.from])), note: "first record" }, events: [], v: 1 };
+      nh.events = [...(nh.events || []), ...todo.map(e => ({ date: e.date, at: e.at, src: e.src || "player's own edit", changes: e.changes, ...(e.chars ? { chars: e.chars } : {}), key: e.key }))]; nh.updatedAt = Date.now(); nh.updatedBy = myId;
       db.doc("gearhist/" + m.id).set(nh).catch(() => todo.forEach(e => swapCopying.delete(e.key)));
       return;   // one player at a time; the gear history update brings the next
     }
   }
-  let gearSnapsLoaded = false, rosterSeen = false; const gearSnapping = new Set(); const rosterLoadedOnce = () => rosterSeen;
-  function maybeGearSnap() {
-    if (!db || !isEditor || !gearSnapsLoaded || !rosterLoadedOnce()) return;
-    const now = Date.now();
-    for (const w of allWeeks()) for (const r of (w.rounds || [])) {
-      const key = `${w.id}-r${r.n}`; if (gearSnapDb[key] || gearSnapping.has(key)) continue;
-      const st = laneLockState(r); if (!st.locked || !st.at || now < st.at.getTime() || now - st.at.getTime() > 36 * 36e5) continue;
-      const igns = LANES.flatMap(l => r.our?.[l]?.players || []).filter(Boolean); if (!igns.length) continue;
-      const gear = {};
-      for (const ign of igns) { const g = memberByName(ign)?.preset?.gear; if (!g) continue; const o = {};
-        for (const k of GSLOTS) if (g[k] && (g[k].set || g[k].q)) o[k] = { set: g[k].set || "", q: g[k].q || "" };
-        if (Object.keys(o).length) gear[ign] = o; }
-      gearSnapping.add(key);
-      db.doc("gearsnap/" + key).set({ week: w.id, round: r.n, at: now, by: myId, lockAt: st.at.getTime(), gear, v: 1 })
-        .then(() => logEvent("expedition", `${w.label} R${r.n}: saved deployed players' gear at lane lock (${Object.keys(gear).length} players)`)).catch(() => gearSnapping.delete(key));
-      return;   // one at a time; the snapshot update brings the next
-    }
-  }
+  // No lane-lock saves (Daby 12/30: we don't understand the locks well enough yet). A round's gear comes from the gear
+  // history, which every save path now feeds the day a swap is saved.
+  let gearSnapsLoaded = false, rosterSeen = false;
+
   // the first officer to open the dashboard after a week is complete saves its recap, so everyone sees the same snapshot
   function maybeAutoRecap() {
     if (!db || !isEditor) return;
@@ -3245,7 +3228,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const h = gearHistDb[m.id], have = new Set(((h && h.events) || []).map(e => e.key).filter(Boolean));
     const mine = playerSwaps(m).filter(e => !have.has(e.key));
     const events = [...((h && h.events) || []), ...mine].sort((a, z) => a.date < z.date ? -1 : a.date > z.date ? 1 : (a.at || 0) - (z.at || 0));
-    const start = h && h.start ? h.start : mine.length ? { date: mine[0].date, gear: Object.fromEntries(mine[0].changes.map(c => [c.slot, c.from])), note: "first record" } : null;
+    const start = h && h.start ? h.start : mine.some(e => e.changes.length) ? { date: mine[0].date, gear: Object.fromEntries(mine.find(e => e.changes.length).changes.map(c => [c.slot, c.from])), note: "first record" } : null;
     if (!start) return [];
     let g = clone(start.gear || {}); const out = [{ date: start.date, gear: clone(g), kind: "start", src: start.note || "", changes: [] }];
     for (const e of events) { const real = (e.changes || []).filter(c => !c.corr); if (!real.length) continue;
@@ -3264,6 +3247,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const setMoves = !!next && mainSet(next.gear) !== mainSet(cur.gear);
     const setKnown = !x.off && !(stale && setMoves), known = !x.off && !stale;
     return { gear: cur.gear, set: setKnown ? mainSet(cur.gear) : "", known, setKnown, src: "record" };
+  }
+  // the weapon set a player had on a round's date, from the gear history (null when it isn't on record)
+  function weaponSetOn(ign, r) {
+    const m = memberByName(ign); if (!m || !r || !r.date) return null;
+    const g = roundGear({ rdate: r.date, off: (r.offSet || []).includes(ign), snap: null }, gearTimeline(m));
+    return g && g.setKnown && g.gear && g.gear.weapon && g.gear.weapon.set ? g.gear.weapon.set : null;
   }
   const gearQ = (g) => g ? [g.set, g.q].filter(Boolean).join(" ") || "?" : "not recorded";
   function gearChip(g) { return g && g.set ? el("span", { class: "gchip g-" + g.set }, el("b", { text: g.set[0] }), " " + (g.q || "quality ?")) : el("span", { class: "gchip", text: g && g.q ? "? " + g.q : "not recorded" }); }
@@ -4302,8 +4291,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const ref = db.doc("presets/" + myId), cur = await ref.get(), d = cur.exists ? (cur.data() || {}) : {};
       const changes = diffObj({ preset: clone(mm.preset || {}) }, { preset: presetOf(ex) });
       // gear swaps go on the player's own record (they can't write gear history); officers' dashboards copy them over (Daby 12/30)
-      const sw = gearSwapsBetween(mm.preset, presetOf(ex)), gearSwaps = Array.isArray(d.gearSwaps) ? d.gearSwaps.slice(-59) : [];
-      if (sw.length) gearSwaps.push({ date: localDate(at), at, src: "player's own edit", changes: sw });
+      const sw = gearSwapsBetween(mm.preset, presetOf(ex)), cc = charChangesBetween(mm.preset, presetOf(ex)), gearSwaps = Array.isArray(d.gearSwaps) ? d.gearSwaps.slice(-59) : [];
+      if (sw.length || cc) gearSwaps.push({ date: localDate(at), at, src: "player's own edit", changes: sw, ...(cc ? { chars: cc } : {}) });
       await ref.set({ ...d, memberId: mm.id, ign: mm.ign, preset: presetOf(ex), at, v: d.log || d.shared ? 1 : 2, ...(gearSwaps.length ? { gearSwaps } : {}) });
       await logEvent("updated own preset", `${mm.ign} (from ${presetFrom || "the Builds tab"})`, { src: !presetFrom ? "builds" : /screenshot/.test(presetFrom) ? "screenshot" : "typed", changes });
     }
@@ -5021,11 +5010,21 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return GSLOTS.filter(k => og[k] && og[k].set && ng[k] && ng[k].set && og[k].set !== ng[k].set)
       .map(k => ({ slot: k, from: { set: og[k].set, q: og[k].q || "" }, to: { set: ng[k].set, q: ng[k].q || "" } }));
   }
+  // character changes, tracked the same way (Daby 12/30; not shown anywhere yet): the deployed character, and the
+  // resonance pair as a set (swapping resonance 1 and 2 isn't a change). Only once something was on file; stars aren't tracked.
+  function charChangesBetween(oldP, newP) {
+    const nm = (p, k) => ((p && p.chars) || [])[k]?.name || "", out = {};
+    const had = [0, 1, 2].some(k => nm(oldP, k)); if (!had) return null;
+    if (nm(newP, 0) && nm(oldP, 0) !== nm(newP, 0)) out.deployed = { from: nm(oldP, 0) || null, to: nm(newP, 0) };
+    const res = (p) => [nm(p, 1), nm(p, 2)].filter(Boolean).sort(), ro = res(oldP), rn = res(newP);
+    if (rn.length && ro.join("|") !== rn.join("|")) out.resonance = { from: ro, to: rn };
+    return Object.keys(out).length ? out : null;
+  }
   async function recordGearSwaps(id, ign, oldP, newP, src) {
-    const og = (oldP && oldP.gear) || {}, changes = gearSwapsBetween(oldP, newP);
-    if (!changes.length) return;
+    const og = (oldP && oldP.gear) || {}, changes = gearSwapsBetween(oldP, newP), chars = charChangesBetween(oldP, newP);
+    if (!changes.length && !chars) return;
     const h = gearHistDb[id] ? clone(gearHistDb[id]) : { ign, start: { date: localDate(Date.now()), gear: Object.fromEntries(GSLOTS.filter(k => og[k] && og[k].set).map(k => [k, { set: og[k].set, q: og[k].q || "" }])), note: "first record" }, events: [], v: 1 };
-    h.events = [...(h.events || []), { date: localDate(Date.now()), src, changes }]; h.ign = ign; h.updatedAt = Date.now(); h.updatedBy = myId;
+    h.events = [...(h.events || []), { date: localDate(Date.now()), src, changes, ...(chars ? { chars } : {}) }]; h.ign = ign; h.updatedAt = Date.now(); h.updatedBy = myId;
     await db.doc("gearhist/" + id).set(h);
   }
   // Fill the signed-in player's Inventory and Expedition preset from a roster profile.
@@ -6968,7 +6967,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     db.collection("roster").onSnapshot((snap) => {
       const next = {};
       for (const d of snap.docs) next[d.id] = d.data();
-      rosterDb = next; rosterSeen = true; renderRoster(); if (!$("view-reports").hidden && !repEdit) renderReports(); maybeGearSnap();
+      rosterDb = next; rosterSeen = true; renderRoster(); if (!$("view-reports").hidden && !repEdit) renderReports(); mirrorPlayerSwaps();
     }, () => { $("roster-summary").textContent = "Couldn't load officers' roster edits; showing the starting roster."; });
   }
 
@@ -7068,7 +7067,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
 
   // ----- lane math -----
   const sacredGear = (m) => { const g = m?.preset?.gear || {}; let c = 0, my = 0; for (const s of D.gearSlots) { const q = (g[s.id] || {}).q || ""; if (q === "Chaotic" || /^Godforge/.test(q)) c++; else if (/^Mythic/.test(q)) my++; } return Math.min(10.8, c * 1.8 + my * 1.2); };
-  function ourLaneStats(igns, snap) {   // snap: gear saved at lane lock { ign: gear }, so a played round keeps its own sets
+  function ourLaneStats(igns, snap) {   // snap: { ign: gear } on record for a played round's date, so it keeps its own sets
     const ms = igns.filter(Boolean).map(i => memberByName(i) || { ign: i, artifacts: {}, preset: {} });
     let anchor = null;
     for (const m of ms) if (m.artifacts?.mythic != null && (!anchor || m.artifacts.mythic > anchor.artifacts.mythic || (m.artifacts.mythic === anchor.artifacts.mythic && (m.artifacts.leg || 0) > (anchor.artifacts.leg || 0)))) anchor = m;
@@ -7420,7 +7419,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   for (const b of $("exp-sub").querySelectorAll("button")) b.addEventListener("click", () => { expSub = b.dataset.sub; expPlayer = null; renderExpedition(); });
 
   // ----- rounds -----
-  function playerChip(ign, extra, wsAt) {   // wsAt: the weapon set saved for this round at lane lock, when there is one
+  function playerChip(ign, extra, wsAt) {   // wsAt: the weapon set on record for that round's date, when known
     const m = memberByName(ign);
     const ws = wsAt || (m ? weaponSet(m) : "");
     const a = dpsAvg5(ign);
@@ -7440,7 +7439,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return d;
   }
   if (window.__expose) window.__charCanon = (v) => charCanon(v);   // tests only
-  if (window.__expose) { window.__gearSnap = () => maybeGearSnap(); window.__gearView = (ign) => { const m = memberByName(ign); const v = gearView(m, playerRounds(ign)); return JSON.parse(JSON.stringify({ has: v.has, bands: v.bands, marks: v.marks, items: v.items.map(i => ({ date: i.date, src: i.src, groups: i.groups.map(g => ({ label: g.label, from: g.from, to: g.to })), cmp: i.cmp })), start: v.start })); }; }   // tests only
+  if (window.__expose) window.__weaponSetOn = (ign, r) => weaponSetOn(ign, r);   // tests only
+  if (window.__expose) { window.__gearView = (ign) => { const m = memberByName(ign); const v = gearView(m, playerRounds(ign)); return JSON.parse(JSON.stringify({ has: v.has, bands: v.bands, marks: v.marks, items: v.items.map(i => ({ date: i.date, src: i.src, groups: i.groups.map(g => ({ label: g.label, from: g.from, to: g.to })), cmp: i.cmp })), start: v.start })); }; }   // tests only
   if (window.__expose) { window.__lockAt = (d) => { const x = laneLockAt(d); return x && x.toISOString(); }; window.__presetLockAt = (d) => { const x = presetLockAt(d); return x && x.toISOString(); }; window.__laneLock = (r) => { const x = laneLockState(r); return { label: x.label, locked: x.locked, at: x.at && x.at.toISOString() }; }; }   // tests only
   function laneLockState(r) {
     const at = r.date ? laneLockAt(r.date) : null;
@@ -7660,7 +7660,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const draft = editing ? (expDraft || (expDraft = { left: [...(r.our?.left?.players || [])], middle: [...(r.our?.middle?.players || [])], right: [...(r.our?.right?.players || [])] })) : null;
     for (const ln of LANES) {
       const igns = editing ? draft[ln] : (r.our?.[ln]?.players || []);
-      const os = ourLaneStats(igns, editing ? null : gearSnapDb[`${w.id}-r${r.n}`]?.gear), tl = theirLanes ? (theirLanes[ln]?.players || []) : [], ts = tl.length ? theirLaneStats(r.opponent, tl) : null;
+      const os = ourLaneStats(igns, editing || !r.result ? null : Object.fromEntries(igns.map(ign => [ign, { weapon: { set: weaponSetOn(ign, r) } }]).filter(([, g]) => g.weapon.set))), tl = theirLanes ? (theirLanes[ln]?.players || []) : [], ts = tl.length ? theirLaneStats(r.opponent, tl) : null;
       const lr = r.laneResults?.[ln];
       const col = el("div", { class: "lanecol" });
       col.append(el("div", { class: "row", style: "justify-content:space-between" }, el("h3", { text: LANE_LABEL[ln] }),
@@ -7687,7 +7687,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const list = el("div", { class: "plist" });
         for (const ign of byPower(igns, (n) => { const m = memberByName(n); return m?.power?.m ?? m?.power ?? null; })) {   // highest power first (Daby 12/19)
           const st = (r.stats || []).find(x => x.ign === ign);
-          list.append(el("div", { class: "prow" }, playerChip(ign, ign === ((r.result && recAnchor) || os.anchor) ? " ⚓" : "", gearSnapDb[`${w.id}-r${r.n}`]?.gear?.[ign]?.weapon?.set),
+          list.append(el("div", { class: "prow" }, playerChip(ign, ign === ((r.result && recAnchor) || os.anchor) ? " ⚓" : "", r.result ? weaponSetOn(ign, r) : null),
             st && st.dmg != null ? el("span", { class: "small muted", text: `${fmtK(st.dmg)}${st.surv ? ` · ${st.surv}s · ${fmtRate(st.dmg / st.surv)}` : ""}` })
               : (() => { const a = dpsAvg5(ign); if (a) return el("span", { class: "small muted", title: `Average of the last ${a.n} counted round${a.n > 1 ? "s" : ""}`, text: `avg ${fmtRate(a.avg)}` });
                   const m = memberByName(ign), e = m ? estDps(m) : null; return el("span", { class: "small muted", title: "No counted rounds on this gear yet; estimate from gear set", text: e ? `est. ${fmtRate(e.v)}` : "no data yet" }); })()));
@@ -9019,9 +9019,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     db.collection("gearsnap").onSnapshot((snap) => {   // gear saved for each round at lane lock
       const n = {}; for (const d of snap.docs) n[d.id] = d.data(); gearSnapDb = n; gearSnapsLoaded = true;
       if (!$("view-reports").hidden && !repEdit && !seasonEdit) renderReports();
-      if (!expEditing) renderExpedition(); maybeGearSnap();
+      if (!expEditing) renderExpedition();
     }, () => {});
-    setInterval(maybeGearSnap, 60000);   // a lock can pass while the page sits open
     db.collection("reports").onSnapshot((snap) => {
       const n = {}; for (const d of snap.docs) n[d.id] = d.data(); reportsDb = n; reportsLoaded = true;
       if (!$("view-reports").hidden && !repEdit && !seasonEdit) renderReports();
