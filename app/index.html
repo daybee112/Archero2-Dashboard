@@ -3231,10 +3231,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const events = [...((h && h.events) || []), ...mine].sort((a, z) => a.date < z.date ? -1 : a.date > z.date ? 1 : (a.at || 0) - (z.at || 0));
     const start = h && h.start ? h.start : mine.some(e => e.changes.length) ? { date: mine[0].date, gear: Object.fromEntries(mine.find(e => e.changes.length).changes.map(c => [c.slot, c.from])), note: "first record" } : null;
     if (!start) return [];
-    let g = clone(start.gear || {}); const out = [{ date: start.date, gear: clone(g), kind: "start", src: start.note || "", changes: [] }];
+    const shown = (e) => e.at ? localDate(e.at) : e.date;
+    let g = clone(start.gear || {}); const out = [{ date: shown(start), gear: clone(g), kind: "start", src: start.note || "", changes: [] }];
     for (const e of events) { const real = (e.changes || []).filter(c => !c.corr); if (!real.length) continue;
       for (const c of real) { if (c.to) g[c.slot] = c.to; else delete g[c.slot]; }
-      out.push({ date: e.date, gear: clone(g), kind: real.every(c => c.first) ? "first" : "change", anyFirst: real.some(c => c.first), src: e.src || "", atRound: !!e.atRound, changes: real.filter(c => !c.first) }); }
+      out.push({ date: shown(e), gear: clone(g), kind: real.every(c => c.first) ? "first" : "change", anyFirst: real.some(c => c.first), src: e.src || "", atRound: !!e.atRound, changes: real.filter(c => !c.first) }); }
     out.fills = ((h && h.fills) || []).filter(f => f && f.from && f.to && f.set);
     return out;
   }
@@ -4327,7 +4328,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const changes = diffObj({ preset: clone(mm.preset || {}) }, { preset: presetOf(ex) });
       // gear swaps go on the player's own record (they can't write gear history); officers' dashboards copy them over (Daby 12/30)
       const sw = gearSwapsBetween(mm.preset, presetOf(ex)), cc = charChangesBetween(mm.preset, presetOf(ex)), gearSwaps = Array.isArray(d.gearSwaps) ? d.gearSwaps.slice(-59) : [];
-      if (sw.length || cc) gearSwaps.push({ date: localDate(at), at, src: "player's own edit", changes: sw, ...(cc ? { chars: cc } : {}) });
+      if (sw.length || cc) gearSwaps.push({ date: dbDate(at), at, src: "player's own edit", changes: sw, ...(cc ? { chars: cc } : {}) });
       await ref.set({ ...d, memberId: mm.id, ign: mm.ign, preset: presetOf(ex), at, v: d.log || d.shared ? 1 : 2, ...(gearSwaps.length ? { gearSwaps } : {}) });
       await logEvent("updated own preset", `${mm.ign} (from ${presetFrom || "the Builds tab"})`, { src: !presetFrom ? "builds" : /screenshot/.test(presetFrom) ? "screenshot" : "typed", changes });
     }
@@ -4562,6 +4563,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   addEventListener("scroll", queueHeads, { passive: true, capture: true });   // capture: also side-scrolling table wrappers
   addEventListener("resize", queueHeads);
   new MutationObserver(queueHeads).observe(document.body, { childList: true, subtree: true });
+  const dbDate = (t) => new Date(t).toISOString().slice(0, 10);   // dates saved to the database are UTC days (Daby 12/30); show them with localDate(at)
   const localDate = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };   // viewer's own calendar day, not UTC
   // newest date anywhere on the profile: power, artifacts, preset, or an officer's edit
   function lastUpdated(m) {
@@ -4976,7 +4978,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     try {
       if (isEditor) {
         const nm = clone(cur);
-        if (exp) { nm.preset = nb; nm.presetDate = localDate(Date.now()); if (fromShot) nm.presetSrc = "preset screenshot"; } else nm.mainBuild = { ...nb, updatedAt: Date.now(), ...(fromShot ? { src: "profile screenshots", date: localDate(Date.now()) } : {}) };
+        if (exp) { nm.preset = nb; nm.presetDate = dbDate(Date.now()); if (fromShot) nm.presetSrc = "preset screenshot"; } else nm.mainBuild = { ...nb, updatedAt: Date.now(), ...(fromShot ? { src: "profile screenshots", date: localDate(Date.now()) } : {}) };
         await saveMember(nm, "edited roster", `${m.ign}: ${exp ? "Expedition preset" : "main build"} ${what}`);
       } else if (exp) await savePresetAsPlayer({ chars: nb.chars || [], gear: nb.gear || {}, runes: nb.runes || {}, mystling: nb.mystling || null, behavior: nb.behavior || {} }, fromShot ? "a preset screenshot" : "the player details card");
       else await saveMainAsPlayer(editBuildOf(nb, "Main build"), fromShot ? "profile screenshots" : "the player details card");
@@ -5034,11 +5036,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (!old || presetKey(old.preset) !== presetKey(m.preset)) { if (!(doc.presetUpdatedAt > presetTime(old || {}))) doc.presetUpdatedAt = Date.now(); }
     doc.updatedAt = Date.now(); doc.updatedBy = myId; doc.v = 1;
     // joins and departures, going forward (Daby 12/30): the week and day someone is added, leaves, or comes back
-    const day = localDate(Date.now()), tue = new Date(day + "T12:00:00"); tue.setDate(tue.getDate() - ((tue.getDay() + 5) % 7)); const wk = localDate(tue.getTime());
+    const now = Date.now(), day = dbDate(now), tue = new Date(day + "T12:00:00"); tue.setDate(tue.getDate() - ((tue.getDay() + 5) % 7)); const wk = localDate(tue.getTime());
     const gh = Array.isArray(doc.guildHistory) ? doc.guildHistory : [];
-    if (!old) { if (!doc.joinedWeek) doc.joinedWeek = wk; doc.guildHistory = [...gh, { event: "joined", date: day }]; }
-    else if (doc.status === "left" && old.status !== "left") { if (!doc.leftAfter || doc.leftAfter < wk) doc.leftAfter = wk; doc.guildHistory = [...gh, { event: "left", date: day }]; }
-    else if (old.status === "left" && doc.status !== "left") { delete doc.leftAfter; doc.guildHistory = [...gh, { event: "rejoined", date: day }]; }
+    if (!old) { if (!doc.joinedWeek) doc.joinedWeek = wk; doc.guildHistory = [...gh, { event: "joined", date: day, at: now }]; }
+    else if (doc.status === "left" && old.status !== "left") { if (!doc.leftAfter || doc.leftAfter < wk) doc.leftAfter = wk; doc.guildHistory = [...gh, { event: "left", date: day, at: now }]; }
+    else if (old.status === "left" && doc.status !== "left") { delete doc.leftAfter; doc.guildHistory = [...gh, { event: "rejoined", date: day, at: now }]; }
     const before = old ? clone(old) : {}; delete before.id;
     await db.doc("roster/" + m.id).set(doc);
     logEvent(action, detail, { changes: diffObj(before, doc).filter(c => !/^(linkedUser\.at|presetDate):/.test(c)) });
@@ -5064,8 +5066,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   async function recordGearSwaps(id, ign, oldP, newP, src) {
     const og = (oldP && oldP.gear) || {}, changes = gearSwapsBetween(oldP, newP), chars = charChangesBetween(oldP, newP);
     if (!changes.length && !chars) return;
-    const h = gearHistDb[id] ? clone(gearHistDb[id]) : { ign, start: { date: localDate(Date.now()), gear: Object.fromEntries(GSLOTS.filter(k => og[k] && og[k].set).map(k => [k, { set: og[k].set, q: og[k].q || "" }])), note: "first record" }, events: [], v: 1 };
-    h.events = [...(h.events || []), { date: localDate(Date.now()), src, changes, ...(chars ? { chars } : {}) }]; h.ign = ign; h.updatedAt = Date.now(); h.updatedBy = myId;
+    const h = gearHistDb[id] ? clone(gearHistDb[id]) : { ign, start: { date: dbDate(Date.now()), at: Date.now(), gear: Object.fromEntries(GSLOTS.filter(k => og[k] && og[k].set).map(k => [k, { set: og[k].set, q: og[k].q || "" }])), note: "first record" }, events: [], v: 1 };
+    h.events = [...(h.events || []), { date: dbDate(Date.now()), at: Date.now(), src, changes, ...(chars ? { chars } : {}) }]; h.ign = ign; h.updatedAt = Date.now(); h.updatedBy = myId;
     await db.doc("gearhist/" + id).set(h);
   }
   // Fill the signed-in player's Inventory and Expedition preset from a roster profile.
@@ -6596,7 +6598,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const clash = picked.find(d => d.mode === "new" && memberByName(d.name.trim())); if (clash) return bad(`${clash.name} is already on the roster: choose "It's an existing member".`);
       saveBtn.disabled = true; msg.className = "small"; msg.textContent = "Saving…";
       if (one) {   // one member: officers write the roster, a member saves their own preset through their profile
-        const d = picked[0], today = localDate(Date.now());
+        const d = picked[0], today = dbDate(Date.now());
         try {
           if (isEditor) { const nm = clone(memberById(one.m.id)); nm.preset = draftPresetObj(d, nm.preset); nm.presetDate = today; nm.presetSrc = "preset screenshot";
             await saveMember(nm, "edited roster", `${nm.ign}: Expedition preset from a preset screenshot`);
@@ -6606,7 +6608,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         } catch { msg.className = "small err"; msg.textContent = "Couldn't save. Check your connection and try again."; saveBtn.disabled = false; }
         return;
       }
-      const today = localDate(Date.now()), powers = new Map(regNames.map(p => [p.name.toLowerCase(), p.power]));
+      const today = dbDate(Date.now()), powers = new Map(regNames.map(p => [p.name.toLowerCase(), p.power]));
       try {
         let n = 0, added = 0; const done = new Set();
         for (const d of picked) {
@@ -6703,7 +6705,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   function renderVidResult(players, loose, screens, stills, oppName) {
     const res = $("vid-result"); res.replaceChildren();
-    const us = !oppName, today = localDate(Date.now());
+    const us = !oppName, today = dbDate(Date.now());
     const unreadNums = screens.filter(x => x.type === "unread").map(x => x.i), unread = unreadNums.length;
     const reasons = [...new Set(screens.filter(x => x.type === "unread" && x.why).map(x => x.why))];
     if (unread) {
@@ -6958,7 +6960,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (r.unclear.length) block.append(el("div", { class: "small muted" }, el("b", { text: "Couldn't read: " }), r.unclear.join("; ")));
     const doApply = async () => {
       const m = memberById(owner.id); if (!m || apply.dataset.done) return;
-      const nm = clone(m); const today = localDate(Date.now());
+      const nm = clone(m); const today = dbDate(Date.now());
       nm.preset = nm.preset ? clone(nm.preset) : blankMember(m.ign).preset;
       nm.preset.chars = nm.preset.chars || [null, null, null];
       [0, 1, 2].forEach(i => { if (r.chars[i]) nm.preset.chars[i] = r.chars[i]; });
@@ -8194,7 +8196,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   function opponentEditor(o) {
     const wrap = el("details", {}, el("summary", { class: "small", text: "Edit this opponent" }));
-    const scan = (o.scans || []).slice(-1)[0] || { date: localDate(Date.now()), source: "manual", players: [] };
+    const scan = (o.scans || []).slice(-1)[0] || { date: dbDate(Date.now()), source: "manual", players: [] };
     const ta = el("textarea", { style: "min-height:160px;font-family:monospace;font-size:.8rem" }, scan.players.map(p => [p.name, p.power ?? "", p.mythic ?? "", p.leg ?? "", p.gear || "", p.note || ""].join(" | ")).join("\n"));
     const beh = el("textarea", {}, (o.behavior || []).join("\n"));
     const date = el("input", { type: "text", value: scan.date, style: "width:130px" });
@@ -8666,7 +8668,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   async function markUpload(ctx, key, info) {   // called after a video for a round is saved
     const w = ctx && weekById(ctx.week); if (!w) return;   // the full week (id and rounds), not the stored head
     const nw = clone(w), nr = (nw.rounds || []).find(x => x.n === ctx.round); if (!nr) return;
-    nr.uploads = { ...(nr.uploads || {}), [key]: { at: Date.now(), date: localDate(Date.now()), ...info } };
+    nr.uploads = { ...(nr.uploads || {}), [key]: { at: Date.now(), date: dbDate(Date.now()), ...info } };
     await saveWeek(nw, `Round ${ctx.round}: ${key === "presets" ? "our lanes and presets" : "our roster and profiles"} uploaded (${w.label})`);
   }
   async function setNoDps(w, r, on, field = "noDps") {   // leave our side (noDps) or theirs (theirNoDps) out of DPS averages, or count it again
@@ -8956,7 +8958,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (sc) { nr.score = `${sc[0]}-${sc[1]}`; nr.result = sc[0] > sc[1] ? "W" : "L"; }
     if (B.missing.length) nr.partialStats = true; else delete nr.partialStats;
     const allMissing = res.battles.flatMap(O => O.missing || []);   // both battles' gaps, so the Results row shows them
-    nr.uploads = { ...(nr.uploads || {}), results: { at: Date.now(), date: localDate(Date.now()), screens: res.count, ...(allMissing.length ? { missing: allMissing } : {}) } };
+    nr.uploads = { ...(nr.uploads || {}), results: { at: Date.now(), date: dbDate(Date.now()), screens: res.count, ...(allMissing.length ? { missing: allMissing } : {}) } };
     await saveWeek(nw, `Round ${nr.n} results read from screenshots: ${sc ? (sc[0] > sc[1] ? "won " : "lost ") + sc.join("-") : "score unknown"} vs ${opp} (${w.label})`);
     // the group's other battle: one observation per guild, with its lanes and players
     let other = 0;

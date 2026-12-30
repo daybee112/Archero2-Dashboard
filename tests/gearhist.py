@@ -81,15 +81,15 @@ async def main():
         check("nothing saved at lane lock", not await pg.evaluate("[...window.__store.keys()].some(k => k.startsWith('gearsnap/'))"))
         # a player's own gear swap (on their record) is copied into gear history once by an officer's dashboard (Daby 12/30)
         await pg.evaluate("""(()=>{ window.__store.set('presets/u-ilp', { memberId: 'm-ilportoghese', ign: 'Ilportoghese', at: 1796000000000, v: 2,
-          gearSwaps: [{ date: '2026-11-20', at: 1795600000000, src: "player's own edit", changes: [{ slot: 'boots', from: { set: 'Dragoon', q: 'Chaotic' }, to: { set: 'Griffin', q: 'Chaotic' } }] }] });
+          gearSwaps: [{ date: '2026-11-20', at: 1795204800000, src: "player's own edit", changes: [{ slot: 'boots', from: { set: 'Dragoon', q: 'Chaotic' }, to: { set: 'Griffin', q: 'Chaotic' } }] }] });
           window.__store.set('presets/u-ilp/meta/link', { memberId: 'm-ilportoghese', linked: true, at: 1 }); window.__fire(); })()""")
         await pg.wait_for_timeout(1200)
         h = await pg.evaluate("window.__store.get('gearhist/m-ilportoghese')")
-        keyed = [e for e in (h or {}).get("events", []) if e.get("key") == "p:u-ilp:1795600000000"]
+        keyed = [e for e in (h or {}).get("events", []) if e.get("key") == "p:u-ilp:1795204800000"]
         check("player's swap copied into gear history, once, with its key", len(keyed) == 1 and keyed[0]["changes"][0]["to"]["set"] == "Griffin", json.dumps((h or {}).get("events", []))[-300:])
         await pg.evaluate("window.__fire()"); await pg.wait_for_timeout(800)
         h2 = await pg.evaluate("window.__store.get('gearhist/m-ilportoghese')")
-        check("…and not copied again", len([e for e in h2.get("events", []) if e.get("key") == "p:u-ilp:1795600000000"]) == 1)
+        check("…and not copied again", len([e for e in h2.get("events", []) if e.get("key") == "p:u-ilp:1795204800000"]) == 1)
         v3 = await pg.evaluate("window.__gearView('Ilportoghese')")
         check("the card lists it once", len([i for i in v3["items"] if i["date"] == "2026-11-20"]) == 1, str([i["date"] for i in v3["items"]]))
         check("no page errors", not errs, str(errs[:3]))
