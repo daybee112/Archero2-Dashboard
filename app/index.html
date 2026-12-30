@@ -13,7 +13,7 @@
 :root {   /* one dark theme, the copy images' navy-purple and gold (Daby 12/29); a light mode option is on What's next */
   --bg: #161430; --surface: #221f42; --ink: #eceaf7; --muted: #a7a2c9; --line: #36315f;
   --accent: #f2c24a; --accent-ink: #2a1a06;
-  --dragoon: #ff6b5e; --oracle: #6f9dff; --griffin: #e6b84a; --mixed: #3fc6b4;
+  --dragoon: #ff6b5e; --oracle: #6f9dff; --griffin: #e6b84a; --mixed: #38cfa6;
   --good: #5fd08a; --warn: #e9a83a; --bad: #ff7b7b; --hyp: #b28cff;
   --display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
   --body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -3235,6 +3235,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     for (const e of events) { const real = (e.changes || []).filter(c => !c.corr); if (!real.length) continue;
       for (const c of real) { if (c.to) g[c.slot] = c.to; else delete g[c.slot]; }
       out.push({ date: e.date, gear: clone(g), kind: real.every(c => c.first) ? "first" : "change", anyFirst: real.some(c => c.first), src: e.src || "", changes: real.filter(c => !c.first) }); }
+    out.fills = ((h && h.fills) || []).filter(f => f && f.from && f.to && f.set);
     return out;
   }
   // gear for one round row: { gear, set, known (all slots on record), setKnown, src }; null with no history at all
@@ -3248,6 +3249,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const stale = i >= 0 && !!next && (t - isoT(tl[i].date)) > GEAR_STALE * DAY;
     const setMoves = !!next && mainSet(next.gear) !== mainSet(cur.gear);
     const setKnown = !x.off && !(stale && setMoves), known = !x.off && !stale;
+    const fill = !setKnown && !x.off && (tl.fills || []).find(f => x.rdate >= f.from && x.rdate < f.to);
+    if (fill) return { gear: cur.gear, set: fill.set, known: false, setKnown: true, src: "fill" };
     return { gear: cur.gear, set: setKnown ? mainSet(cur.gear) : "", known, setKnown, src: "record" };
   }
   // the weapon set a player had on a round's date, from the gear history (null when it isn't on record)
@@ -3313,7 +3316,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     put(T0, isoT(tl[0].date), "");
     tl.forEach((r, k) => { const a = isoT(r.date), b = k + 1 < tl.length ? isoT(tl[k + 1].date) : T1 + DAY, set = mainSet(r.gear), nx = tl.slice(k + 1).find(q => q.kind === "change");
       if (nx && mainSet(nx.gear) !== set && b - a > GEAR_STALE * DAY) { put(a, a + GEAR_STALE * DAY, set); put(a + GEAR_STALE * DAY, b, ""); } else put(a, b, set); });
-    return out;
+    let res = out;
+    for (const f of tl.fills || []) { const f0 = isoT(f.from), f1 = isoT(f.to), nx = [];
+      for (const q of res) { if (q.set || q.t1 <= f0 || q.t0 >= f1) { nx.push(q); continue; }
+        if (q.t0 < f0) nx.push({ t0: q.t0, t1: f0, set: "" }); nx.push({ t0: Math.max(q.t0, f0), t1: Math.min(q.t1, f1), set: f.set }); if (q.t1 > f1) nx.push({ t0: f1, t1: q.t1, set: "" }); }
+      res = nx.reduce((acc, q) => { const l = acc[acc.length - 1]; if (l && l.set === q.set && Math.abs(l.t1 - q.t0) < DAY) l.t1 = q.t1; else acc.push({ ...q }); return acc; }, []); }
+    return res;
   }
   const GEAR_SRC = { "player's own edit": "the player's own edit", "preset screenshot": "preset screenshot", "preset video": "preset video", "roster edit": "roster edit", "Builds tab": "Builds tab", "added to roster": "added to roster", "not logged": "found later, not logged", "lane lock": "saved at lane lock", "first full record": "first full record" };
   // survivability (per Daby): time alive, lasted to the end, damage taken and healing per second, sustain = healing ÷ taken, trade = damage ÷ taken
@@ -9103,7 +9111,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   function imgColors() {
     const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue(n).trim();
     return { bg: v("--surface") || "#fff", ink: v("--ink") || "#111", muted: v("--muted") || "#666", line: v("--line") || "#ddd", accent: v("--accent") || "#b7791f",
-      good: v("--good"), bad: v("--bad"), Dragoon: v("--dragoon"), Oracle: v("--oracle"), Griffin: v("--griffin"), Mixed: v("--mixed") || "#3fc6b4", alt: v("--bg") || "#f3f4f7" };
+      good: v("--good"), bad: v("--bad"), Dragoon: v("--dragoon"), Oracle: v("--oracle"), Griffin: v("--griffin"), Mixed: v("--mixed") || "#38cfa6", alt: v("--bg") || "#f3f4f7" };
   }
   // a note's " · " pieces each go on their own line (Daby 12/29); a trailing period stays on the last piece
   function noteSplit(t) { return String(t).split(" · ").map(x => x.trim()).filter(Boolean); }
@@ -9125,7 +9133,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // spec.w widens the picture for tables with many columns
   function renderImage(spec) {
     // the game style is always dark, whatever the viewer's theme (Daby 12/29), so it always uses the dark theme's colors
-    const C = spec.theme !== "plain" ? { ...imgColors(), bg: "#1b1e27", ink: "#e9ebf1", muted: "#9aa1b2", line: "#2c303c", alt: "#12141a", accent: "#e0a63e", good: "#4fc488", bad: "#ff7468", Dragoon: "#ff6b5e", Oracle: "#6f9dff", Griffin: "#e6b84a", Mixed: "#3fc6b4" } : imgColors(), W = spec.w || IMG.w, P = IMG.pad, inner = W - P * 2;
+    const C = spec.theme !== "plain" ? { ...imgColors(), bg: "#1b1e27", ink: "#e9ebf1", muted: "#9aa1b2", line: "#2c303c", alt: "#12141a", accent: "#e0a63e", good: "#4fc488", bad: "#ff7468", Dragoon: "#ff6b5e", Oracle: "#6f9dff", Griffin: "#e6b84a", Mixed: "#38cfa6" } : imgColors(), W = spec.w || IMG.w, P = IMG.pad, inner = W - P * 2;
     const scale = 2;
     const G = spec.theme !== "plain";   // game-styled images (Daby 12/29): panels, plaque headings, row strips, medals; "plain" keeps the old look
     const grr = (c, x, y0, w, h, r) => { c.beginPath(); c.moveTo(x + r, y0); c.arcTo(x + w, y0, x + w, y0 + h, r); c.arcTo(x + w, y0 + h, x, y0 + h, r); c.arcTo(x, y0 + h, x, y0, r); c.arcTo(x, y0, x + w, y0, r); c.closePath(); };
