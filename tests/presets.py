@@ -57,6 +57,13 @@ async def main():
         names = [cd["vals"].get("member") for cd in cards]
         check("presets matched to players by order", names == ["m-daybee", "m-zeuzo", "m-shoex", "m-heynow", "m-venom17", "m-drshabz", "m-archerojj", "m-gaga94"], str(names))
         check("characters from Claude in the boxes", [cards[0]["vals"].get(k) for k in ("c0", "c1", "c2")] == ["Helix", "Demeter", "Thor"])
+        # Gilgamesh (new Dec 2026): Claude's answer is accepted in any case, and he's in the card's character picker
+        canon = await pg.evaluate("['Gilgamesh','gilgamesh',' GILGAMESH '].map(window.__charCanon)")
+        check("Gilgamesh accepted from Claude's answer (any case)", canon == ["Gilgamesh"] * 3, str(canon))
+        opts = await pg.eval_on_selector("#vid-result .vcard [data-f=c2]", "s => [...s.options].map(o => o.value)")
+        check("Gilgamesh in the preset card's character picker", "Gilgamesh" in opts, str(opts))
+        pp = await pg.evaluate("window.__lastPrompt || ''")
+        check("the prompt names Gilgamesh and describes his portrait", "Gilgamesh" in pp and "red diamond mark" in pp)
         check("an unsure character is outlined (Zeuzo's resonance 2)", "c2" in cards[1]["unsure"], str(cards[1]["unsure"]))
         check("range and movement read", cards[0]["vals"].get("range") == "Mid" and cards[0]["vals"].get("movement") == "Balanced")
         for n, (who, myst, gear) in WANT.items():

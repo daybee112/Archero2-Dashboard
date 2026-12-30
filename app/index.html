@@ -6008,7 +6008,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     "Nezha (purple): black hair buns with red ribbons, red forehead mark. Otta (gold): pirate, black skull hat, white bear-like face, red coat. Demon King Atreus (gold): a big dark maroon hat on top of a cream/tan hood, white hair, red eyes, smirk, black glove, no helmet; badge: red-and-black demon crest.\n" +
     "Thor (gold): gold winged helmet, red hair, yellow eyes, frown. Cleo (gold): black bob with bangs, red-and-gold Egyptian headdress, bored half-lidded eyes. Wukong (gold): monkey, orange fur, red face paint, gold headband.\n" +
     "Artemis (gold): white hair, silver half-moon tiara with green jewel, purple eyes. Demeter (gold): golden wavy hair, gold laurel wreath and tiara with red gem.\n" +
-    "Look-alikes: Hela (blue, dark hair) vs Loki (purple, orange hair). Cleo vs Thor vs Atreus: Cleo has bangs under an Egyptian headdress, Thor a winged helmet and red hair, Atreus no helmet, a cream hood under a maroon hat. Seraph (purple, brown hair, gold tiara) vs Demeter (gold, golden hair, laurel wreath). Always write the full name Demon King Atreus. Never match on one feature.";
+    "Gilgamesh (gold): spiky golden-blond hair swept up, red eyes, a small red diamond mark on the forehead, gold earrings, hands clasped in front, dark fingerless gloves; badge: his own blond head.\n" +
+    "Look-alikes: Hela (blue, dark hair) vs Loki (purple, orange hair). Cleo vs Thor vs Atreus: Cleo has bangs under an Egyptian headdress, Thor a winged helmet and red hair, Atreus no helmet, a cream hood under a maroon hat. Seraph (purple, brown hair, gold tiara) vs Demeter (gold, golden hair, laurel wreath). Demeter vs Gilgamesh (both gold, both blond): Demeter has long wavy hair and a laurel wreath, Gilgamesh spiky hair, no headwear, a red forehead mark. Always write the full name Demon King Atreus. Never match on one feature.";
   function presetPrompt(nums) {
     return `These ${nums.length} screenshots (screens ${nums.join(", ")}, in this order) are from the Guild Expedition of the mobile game Archero 2, our guild ArchAcademy.\n` +
       "Each is one of:\n" +
@@ -6017,7 +6018,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         "Below the 8 numbered rows come the subs: every sub row shows the word Sub in the Order column, so give those order \"Sub\", never a number, and list them top to bottom as shown (a page may repeat names from the page before).\n" +
       "- preset: one player's preset popup (no name on it): a large Deployed character portrait and two smaller Resonance portraits, a mystling, a Gear Preset row, a Rune Preset grid, and Behavior Preset with two values: range (Melee, Mid or Long) and movement (Balanced, Offense, Movement or Pickup).\n" +
       "- other: anything else (loading screens, maps, blank lists).\n" +
-      "For preset screens name the three characters [deployed, resonance1, resonance2] from the list Alex, Nyanja, Helix, Hela, Mymu, Hou Yi, Seraph, Dracoola, Rolla, Loki, Phynx, Nezha, Otta, Demon King Atreus, Thor, Cleo, Wukong, Artemis, Demeter; \"\" for an empty slot, null if unsure.\n" +
+      "For preset screens name the three characters [deployed, resonance1, resonance2] from the list " + D.characters.map(c => c.name).join(", ") + "; \"\" for an empty slot, null if unsure.\n" +
       PORTRAIT_GUIDE + "\n" +
       "Keep player names exactly as written (any script). Use null when unsure.\n" +
       'Reply with ONLY JSON: {"screens":[{"i":1,"type":"teaminfo","lane":"left","rows":[{"order":1,"name":"","power":"9.72M"},{"order":"Sub","name":"","power":"7.10M"}]},' +
@@ -7354,6 +7355,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - 5 + 7) % 7));
     return d;
   }
+  if (window.__expose) window.__charCanon = (v) => charCanon(v);   // tests only
   if (window.__expose) { window.__gearSnap = () => maybeGearSnap(); window.__gearView = (ign) => { const m = memberByName(ign); const v = gearView(m, playerRounds(ign)); return JSON.parse(JSON.stringify({ has: v.has, bands: v.bands, marks: v.marks, items: v.items.map(i => ({ date: i.date, src: i.src, groups: i.groups.map(g => ({ label: g.label, from: g.from, to: g.to })), cmp: i.cmp })), start: v.start })); }; }   // tests only
   if (window.__expose) { window.__lockAt = (d) => { const x = laneLockAt(d); return x && x.toISOString(); }; window.__presetLockAt = (d) => { const x = presetLockAt(d); return x && x.toISOString(); }; window.__laneLock = (r) => { const x = laneLockState(r); return { label: x.label, locked: x.locked, at: x.at && x.at.toISOString() }; }; }   // tests only
   function laneLockState(r) {
