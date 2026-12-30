@@ -83,6 +83,7 @@ remove them from this list.
 - **v12.4.2:** same for `dashboard/releases/v12.4.2/` (`index.html`, `changelog.json`).
 - **v12.4.3:** same for `dashboard/releases/v12.4.3/` (`index.html`, `changelog.json`).
 - **v12.5.0:** same for `dashboard/releases/v12.5.0/` (`index.html`, `changelog.json`).
+- **v12.6.0:** same for `dashboard/releases/v12.6.0/` (`index.html`, `changelog.json`, `build-data.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -177,7 +178,45 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.5.0 — 2026-12-29 — live
+### v12.6.0 — 2026-12-30 — live
+- **Type:** minor (expands the player card and the readers; per Daby). Branches `fix/chart-panel-images`,
+  `fix/no-diamonds-images`, `feature/gear-history`, `feature/gilgamesh`, `fix/no-gear-downgrade`, `fix/no-star-downgrade`,
+  `feature/swap-flags`, `feature/member-gear-swaps`, `feature/track-char-changes`, `fix/hide-locks` → `staging`; their 10
+  commits cherry-picked onto `release/v12.6.0`, cut from `main` (held `fix/result-name-snap` stays out) → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.5.0 (platform version `1798573002-c9b6`; index.html and changelog.json
+  matched v12.5.0's fingerprints).
+- **Headless test before publish:** full suite (`tests/run_all.sh`) on `release/v12.6.0`, 41 files (new `gearhist.py`):
+  1,059 of 1,059 counted checks passed; the one miss is run.py's "no JS errors" check, which fails offline as expected.
+- **Changes:**
+  - Player performance: "DPS and gear" (chart shaded by gear set, gray where not on record, dashed lines at gear swaps,
+    swap list with avg DPS before/after and round counts; Copy image matches). Gear history in `gearhist/<member id>`:
+    backfill from the Nov 19 roster plus the activity log's dated preset gear changes, rebuilt back from today's roster
+    (`tools/gearhist/build.py`); changes undone within 14 days marked as corrections; tier upgrades aren't swaps.
+  - Gear swaps and character changes (deployed; resonance pair as a set) recorded the day they're saved on every path:
+    officers' saves, video and screenshot readers, players' own edits (kept on `presets/<user id>.gearSwaps`, copied
+    into gear history once by an officer's dashboard). Character changes aren't shown yet.
+  - Readers never lower a gear tier (same set), artifact star totals or a mystling's stars (same mystling) on file;
+    noted on the review card; a different set or mystling is taken as read; hand edits win.
+  - Review cards flag set swaps, character and mystling changes in gold on the "now:" line; gear opens on a set swap.
+  - Played rounds' D/O chips and Dragoon counts use the gear on record for the round's date.
+  - New character Gilgamesh (Legendary, Eternal Dominion) in build-data.json and the preset reader's portrait guide;
+    the reader's character list comes from build-data.json.
+  - Lane and preset locks hidden (`LOCKS_SHOWN = false`; the lock-time math stays): no Locked status, countdowns or
+    lock times. No lane-lock gear saves.
+  - Report images: charts on the table panel; no diamond pattern behind images.
+- **Platform version:** `1798623431-b5fe`
+- **Files** (23; 3 changed):
+  - `index.html` · 941687 bytes · `6f7b4ab969c4a76dca800ec3aaa645a3cb7acc95736774d79f4eb1bb2f9c7b15`
+  - `changelog.json` · 60372 bytes · `cf7448d90646fd0df54924b98bfa2f7b21155ce8932fc90d79aff9ce5066ebbb`
+  - `build-data.json` · 26816 bytes · `21866c51c4e1566c0ea2b7d91c28e841fea5d01a6428becb278b7310354923a9`
+  - the other 20 unchanged from v12.5.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Data:** right after publishing, `gearhist/<member id>` for 50 players (same records as staging), logged in the
+  activity log.
+- **Archive:** GitHub `main`, release branch `release/v12.6.0`.
+
+### v12.5.0 — 2026-12-29
 - **Type:** minor (a new look for existing screens and images, plus fixes). Branches `fix/card-image-tiles-chart`,
   `feature/game-style-images`, `feature/dashboard-game-theme`, `fix/round-results-dupe`, `fix/no-diamonds-dashboard`,
   `fix/img-test-lanecards`, `docs/style-guide-images`, `docs/style-guide-dashboard-theme` → `staging`; their 17 commits
