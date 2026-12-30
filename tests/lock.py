@@ -20,10 +20,15 @@ async def main():
             check(f"a round on {d} locks that day 12:00 UTC", got == d + "T12:00:00.000Z", got)
             got = await pg.evaluate(f"window.__presetLockAt('{d}')")
             check(f"presets for a {d} round lock Friday 12:00 UTC", got == "2026-12-25T12:00:00.000Z", got)
-        st = await pg.evaluate("window.__laneLock({date: '2099-01-03'})")   # a Saturday round, far ahead
-        check("an unplayed Saturday round locks on Saturday", st["at"] == "2099-01-03T12:00:00.000Z" and "Preparing" in st["label"] and "Sat" in st["label"], str(st))
+        # locks are off for now (Daby 12/30): no Locked status, countdown or lock time; a played round is Played
+        st = await pg.evaluate("window.__laneLock({date: '2099-01-03'})")
+        check("locks off: an unplayed round is just Preparing, no lock time", st["label"] == "Preparing" and not st["locked"] and st["at"] is None, str(st))
         st = await pg.evaluate("window.__laneLock({date: '2020-01-05'})")
-        check("past the Friday lock: Locked", st["locked"] and st["label"] == "Locked", str(st))
+        check("locks off: a past round with no result isn't Locked", not st["locked"] and st["label"] == "Preparing", str(st))
+        st = await pg.evaluate("window.__laneLock({date: '2020-01-05', result: 'W'})")
+        check("a played round is Played", st["locked"] and st["label"] == "Played", str(st))
+        t = await pg.inner_text("#view-expedition")
+        check("no lock countdown or Locked chip on the round cards", "Locks " not in t and "Locked" not in t, "")
         check("no page errors", not errs, str(errs[:2]))
         await b.close()
     print(f"{sum(res)} / {len(res)}")
