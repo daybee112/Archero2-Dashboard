@@ -3,7 +3,7 @@
     "name": "build-data",
     "purpose": "Compact data the Builds tab (Engine B) reads. DERIVED, not a source of truth.",
     "derivedFrom": ["characters.json", "gear.json", "runes.json", "mystlings.json", "synergy-rules.json", "archero2-compiled-builds.md"],
-    "generated": "2026-11-21",
+    "generated": "2026-12-30",
     "syncRule": "When any source file changes in the project, regenerate this file and republish it beside the page. Never hand-edit knowledge here that isn't also in a source file.",
     "engineAssumptions": [
       "Scoring weights and the mystling ranking are Claude's design, not documented game facts. Tunable.",
@@ -77,7 +77,8 @@
     {"name": "Cleo", "rarity": "Legendary", "ability": "Ember Throne", "tier": {"pvp": "S", "pve": "S"}, "elementalNative": "Fire"},
     {"name": "Wukong", "rarity": "Legendary", "ability": "Monkey Brethren", "tier": {"pvp": "S", "pve": "B"}, "minStar": {"pvp": 5}},
     {"name": "Artemis", "rarity": "Legendary", "ability": "Silvermoon Hunt", "tier": {"pvp": "S", "pve": "TBD"}, "minStar": {"pvp": 5}},
-    {"name": "Demeter", "rarity": "Legendary", "ability": "Harvest Battlefield", "tier": {"pvp": "S", "pve": "TBD"}, "minStar": {"pvp": 5}}
+    {"name": "Demeter", "rarity": "Legendary", "ability": "Harvest Battlefield", "tier": {"pvp": "S", "pve": "TBD"}, "minStar": {"pvp": 5}},
+    {"name": "Gilgamesh", "rarity": "Legendary", "ability": "Eternal Dominion", "tier": {"pvp": "TBD", "pve": "TBD"}, "note": "Released Dec 2026. Circle DMG kit built on Dominion Blades (Command Form / Conquest Form). Not rated yet."}
   ],
   "underStarPenalty": 1.5,
   "resonanceUnlockStars": [3, 6],

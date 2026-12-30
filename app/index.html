@@ -173,6 +173,12 @@ th.th2 span { display: block; white-space: nowrap; }
 table.signgrid .locol { background: color-mix(in srgb, var(--muted, #888) 10%, transparent); }
 table.signgrid td.muted { color: var(--muted); }
 svg.linechart { width: 100%; max-width: 640px; height: auto; display: block; overflow: visible; }
+.gband.gb-Dragoon { fill: color-mix(in srgb, var(--dragoon) 16%, transparent); } .gband.gb-Oracle { fill: color-mix(in srgb, var(--oracle) 16%, transparent); }
+.gband.gb-Griffin { fill: color-mix(in srgb, var(--griffin) 16%, transparent); } .gband.gb-unk { fill: rgba(255,255,255,.05); }
+.gbl.gb-Dragoon { fill: var(--dragoon); } .gbl.gb-Oracle { fill: var(--oracle); } .gbl.gb-Griffin { fill: var(--griffin); } .gbl.gb-unk { fill: var(--muted); }
+.gearhist { display: grid; gap: 0; margin-top: 6px; } .gearhist .gh { display: grid; grid-template-columns: 52px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: .9rem; }
+.gearhist .gh:first-child { border-top: 0; } .gearhist .ghd { color: var(--accent); font-weight: 700; } .gearhist .ghl { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }
+.gearhist .gchip { font-size: .78rem; } .gearhist .gchip b { margin-right: 1px; }
 .standings { display: flex; flex-direction: column; gap: 6px; }
 .stand { display: flex; align-items: stretch; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
 .stand .splace { flex: none; width: 56px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.15rem; color: #fff; background: #7b8496; }
@@ -342,6 +348,7 @@ table.lb tr.oppplayer[aria-selected="true"] td { background: color-mix(in srgb, 
 .vrow { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-start; }
 .vf { gap: 2px; }
 .vnow { font-size: .78rem; color: var(--muted); }
+.vnow.swap { color: var(--accent); font-weight: 700; }
 .vslot { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 6px; }
 .vgrid { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 6px; align-items: center; }
 .vgrid .vspan { grid-column: 2 / -1; }
@@ -1297,6 +1304,30 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   const star = (n) => (owned(n) ? (Number.isInteger(inv.chars[n]) ? inv.chars[n] : 0) : -1);   // unknown counts as ★0 for scoring
   const starTxt = (n) => Number.isInteger(inv.chars[n]) ? `★${inv.chars[n]}` : "★?";
   const gq = (q) => (q ? D.gearQualities.indexOf(q) + 1 : 0);
+  // Readers never lower a gear tier on file (Daby 12/30): they can't tell Godforge levels apart and read them all as
+  // Chaotic. Same set + lower tier read → keep the tier on file. A different set is taken as read (a real set change).
+  const keepTier = (readG, fileG) => !!(readG && fileG && readG.set && readG.q && readG.set === fileG.set && gq(fileG.q) > gq(readG.q));
+  // review cards: apply the rule to the draft for whoever the card is matched to now (redone when the match changes);
+  // a slot the officer changed by hand is left alone
+  function keepGearTiers(d, fileGear) {
+    for (const { id } of D.gearSlots) { const g = d.gear[id]; if (!g || g.byHand) continue;
+      if (g.readQ === undefined) g.readQ = g.q || "";
+      g.q = g.readQ; g.kept = null;
+      const f = fileGear && fileGear[id];
+      if (keepTier({ set: g.set, q: g.readQ }, f)) { g.q = f.q; g.kept = g.readQ; } }
+  }
+  // the same for star counts (Daby 12/30): artifact star totals and a mystling's stars only go up in the game, so a lower
+  // read keeps the number on file. Mystling stars compare against the same mystling only (a different one is taken as read).
+  function fileMystStars(m, name) { let best = null; for (const x of [m?.preset?.mystling, m?.mainBuild?.mystling]) if (x && x.name === name && Number.isInteger(x.stars) && (best == null || x.stars > best)) best = x.stars; return best; }
+  function keepStarCounts(d, m, withArt) {
+    const lower = (f, rv) => { const r = draftNum(rv); return Number.isInteger(f) && r != null && !Number.isNaN(r) && f > r ? r : null; };
+    if (!d.mystByHand) { if (d.readMS === undefined) d.readMS = d.myst.stars; d.myst.stars = d.readMS; d.mystKept = null;
+      const r = m && d.myst.name ? lower(fileMystStars(m, d.myst.name), d.readMS) : null; if (r != null) { d.myst.stars = String(fileMystStars(m, d.myst.name)); d.mystKept = r; } }
+    if (withArt) for (const k of ["mythic", "leg"]) { if (d[k + "ByHand"]) continue; if (d["read_" + k] === undefined) d["read_" + k] = d[k];
+      d[k] = d["read_" + k]; d[k + "Kept"] = null; const f = m?.artifacts?.[k], r = m ? lower(f, d["read_" + k]) : null; if (r != null) { d[k] = String(f); d[k + "Kept"] = r; } }
+  }
+  const starKept = (r) => r != null ? ` · kept (read as ${r})` : "";
+  const keptNote = (g) => g && g.kept ? ` · kept (read as ${g.kept}; the reader can't tell Godforge levels apart)` : "";
   const rq = (q) => (q ? D.runeQualities.indexOf(q) + 1 : 0);
   const ownsRune = (n) => !!inv.runes[n];
   const ownsMyst = (n) => hasOwn(inv.mystlings, n) && (inv.mystlings[n] === null || Number.isInteger(inv.mystlings[n]));
@@ -2832,6 +2863,24 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     await db.doc("reports/recap-" + w.id).set({ kind: "recap", week: w.id, data: JSON.parse(JSON.stringify(data)), takeaways: tk, edited: takeaways != null, builtAt: Date.now(), builtBy: myName || "an officer", v: 1 });
     logEvent("expedition", `${w.label} recap ${why}`);
   }
+  // officers' dashboards copy players' own gear swaps into gear history once (keyed), so all build history lives in one place
+  const swapCopying = new Set();
+  function mirrorPlayerSwaps() {
+    if (!db || !isEditor || !gearHistLoaded || !rosterSeen) return;
+    for (const m of allMembers()) {
+      const h = gearHistDb[m.id], have = new Set(((h && h.events) || []).map(e => e.key).filter(Boolean));
+      const todo = playerSwaps(m).filter(e => !have.has(e.key) && !swapCopying.has(e.key)); if (!todo.length) continue;
+      todo.forEach(e => swapCopying.add(e.key));
+      const nh = h ? clone(h) : { ign: m.ign, start: { date: todo[0].date, gear: Object.fromEntries((todo[0].changes || []).map(c => [c.slot, c.from])), note: "first record" }, events: [], v: 1 };
+      nh.events = [...(nh.events || []), ...todo.map(e => ({ date: e.date, at: e.at, src: e.src || "player's own edit", changes: e.changes, ...(e.chars ? { chars: e.chars } : {}), key: e.key }))]; nh.updatedAt = Date.now(); nh.updatedBy = myId;
+      db.doc("gearhist/" + m.id).set(nh).catch(() => todo.forEach(e => swapCopying.delete(e.key)));
+      return;   // one player at a time; the gear history update brings the next
+    }
+  }
+  // No lane-lock saves (Daby 12/30: we don't understand the locks well enough yet). A round's gear comes from the gear
+  // history, which every save path now feeds the day a swap is saved.
+  let gearSnapsLoaded = false, rosterSeen = false;
+
   // the first officer to open the dashboard after a week is complete saves its recap, so everyone sees the same snapshot
   function maybeAutoRecap() {
     if (!db || !isEditor) return;
@@ -3147,10 +3196,112 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       out.push({ week: w.id, laneAlive, date: wkDate(w.id), season: seasonOf(w.id).season, round: r.n, opponent: r.opponent, lane: s.lane, laneRes: r.laneResults?.[s.lane]?.result || null,
         dmg: s.dmg ?? null, heal: s.heal ?? null, taken: s.taken ?? null, t: t || null, pct, end: pct != null ? pct >= 99.5 : null, dps,
         counts: dps != null && !r.partialStats && !r.noDps && !(r.offSet || []).includes(ign), idx: dps != null && med ? dps / med : null,
-        anchor: r.our?.[s.lane]?.anchor === ign });
+        anchor: r.our?.[s.lane]?.anchor === ign, rdate: r.date || null, off: (r.offSet || []).includes(ign), snap: gearSnapDb[`${w.id}-r${r.n}`]?.gear?.[ign] || null });
     }
     return out;
   }
+  // ----- gear history (Daby 12/29, option C) -----
+  // Sources: gear swaps recorded on every save path the day they're saved (and any older gearsnap/<week>-r<n> records), and
+  // the backfill in gearhist/<member id>: the Nov 19 roster (weapon only, the seed filled the rest from it) plus the dated
+  // roster changes in the activity log. A log date is when the roster was updated, which can be after the gear changed, so a
+  // round more than a week after the last record, with a change still to come, counts as "not recorded".
+  const GSLOTS = ["weapon", "amulet", "ring", "helmet", "armor", "boots"], GSLOT_NAME = { weapon: "Weapon", amulet: "Amulet", ring: "Ring", helmet: "Helmet", armor: "Armor", boots: "Boots" };
+  let gearHistDb = {}, gearSnapDb = {}, gearHistLoaded = false;
+  const isoT = (d) => Date.parse(d + "T12:00:00Z"), DAY = 864e5, GEAR_STALE = 7;
+  const sameGear = (a, b) => (a?.set || "") === (b?.set || "") && (a?.q || "") === (b?.q || "");
+  function mainSet(g) {   // the set most slots are in; the weapon breaks ties
+    const c = {}; for (const k of GSLOTS) { const st = g?.[k]?.set; if (st) c[st] = (c[st] || 0) + 1; }
+    const top = Math.max(0, ...Object.values(c)); if (!top) return "";
+    return g?.weapon?.set && c[g.weapon.set] === top ? g.weapon.set : Object.keys(c).find(k => c[k] === top);
+  }
+  // a player's own gear swaps (presets/<user id>.gearSwaps), keyed so an officer's copy in gear history isn't counted twice
+  function playerSwaps(m) {
+    const out = [];
+    for (const [uidV, sb] of Object.entries(presetSubs)) {
+      if (!sb || sb.memberId !== m.id || sb.linked === false || (linkedTo(m) && linkedTo(m) !== uidV)) continue;
+      for (const e of Array.isArray(sb.gearSwaps) ? sb.gearSwaps : []) if (e && e.at && Array.isArray(e.changes)) out.push({ ...e, key: `p:${uidV}:${e.at}` });
+    }
+    return out;
+  }
+  function gearTimeline(m) {   // records in date order: { date, gear, kind: start | first | change, src, changes }
+    if (!m) return [];
+    const h = gearHistDb[m.id], have = new Set(((h && h.events) || []).map(e => e.key).filter(Boolean));
+    const mine = playerSwaps(m).filter(e => !have.has(e.key));
+    const events = [...((h && h.events) || []), ...mine].sort((a, z) => a.date < z.date ? -1 : a.date > z.date ? 1 : (a.at || 0) - (z.at || 0));
+    const start = h && h.start ? h.start : mine.some(e => e.changes.length) ? { date: mine[0].date, gear: Object.fromEntries(mine.find(e => e.changes.length).changes.map(c => [c.slot, c.from])), note: "first record" } : null;
+    if (!start) return [];
+    let g = clone(start.gear || {}); const out = [{ date: start.date, gear: clone(g), kind: "start", src: start.note || "", changes: [] }];
+    for (const e of events) { const real = (e.changes || []).filter(c => !c.corr); if (!real.length) continue;
+      for (const c of real) { if (c.to) g[c.slot] = c.to; else delete g[c.slot]; }
+      out.push({ date: e.date, gear: clone(g), kind: real.every(c => c.first) ? "first" : "change", src: e.src || "", changes: real.filter(c => !c.first) }); }
+    return out;
+  }
+  // gear for one round row: { gear, set, known (all slots on record), setKnown, src }; null with no history at all
+  function roundGear(x, tl) {
+    if (x.snap) return { gear: x.snap, set: mainSet(x.snap), known: true, setKnown: true, src: "round" };
+    if (!tl.length || !x.rdate) return null;
+    const t = isoT(x.rdate); let i = -1;
+    tl.forEach((r, k) => { if (isoT(r.date) <= t) i = k; });
+    const cur = tl[Math.max(i, 0)], next = tl.slice(i + 1).find(r => r.kind === "change");
+    const stale = i >= 0 && !!next && (t - isoT(tl[i].date)) > GEAR_STALE * DAY;
+    const setMoves = !!next && mainSet(next.gear) !== mainSet(cur.gear);
+    const setKnown = !x.off && !(stale && setMoves), known = !x.off && !stale;
+    return { gear: cur.gear, set: setKnown ? mainSet(cur.gear) : "", known, setKnown, src: "record" };
+  }
+  // the weapon set a player had on a round's date, from the gear history (null when it isn't on record)
+  function weaponSetOn(ign, r) {
+    const m = memberByName(ign); if (!m || !r || !r.date) return null;
+    const g = roundGear({ rdate: r.date, off: (r.offSet || []).includes(ign), snap: null }, gearTimeline(m));
+    return g && g.setKnown && g.gear && g.gear.weapon && g.gear.weapon.set ? g.gear.weapon.set : null;
+  }
+  const gearQ = (g) => g ? [g.set, g.q].filter(Boolean).join(" ") || "?" : "not recorded";
+  function gearChip(g) { return g && g.set ? el("span", { class: "gchip g-" + g.set }, el("b", { text: g.set[0] }), " " + (g.q || "quality ?")) : el("span", { class: "gchip", text: g && g.q ? "? " + g.q : "not recorded" }); }
+  // the changes to list and mark on the chart: logged ones (kind change) plus ones seen between rounds saved at lane lock
+  function gearChanges(rows, tl) {
+    const swap = (c) => !c.from || !c.to || (c.from.set || "") !== (c.to.set || "");   // gear swaps only, not tier upgrades (Daby 12/30)
+    const out = tl.filter(r => r.kind === "change" && r.changes.some(swap)).map(r => ({ date: r.date, src: r.src, changes: r.changes.filter(swap), logged: true }));
+    let prev = null;
+    for (const x of rows) { if (!x.snap) continue;
+      if (prev && prev.rdate && x.rdate) { const ch = GSLOTS.filter(k => (prev.snap[k]?.set || "") !== (x.snap[k]?.set || "")).map(k => ({ slot: k, from: prev.snap[k] || null, to: x.snap[k] || null }));
+        if (ch.length && !out.some(o => o.logged && o.date > prev.rdate && o.date <= x.rdate)) out.push({ date: x.rdate, src: "lane lock", changes: ch, atRound: true }); }
+      prev = x; }
+    return out.sort((a, z) => a.date < z.date ? -1 : a.date > z.date ? 1 : 0);
+  }
+  // before/after: counted rounds with gear on record, between this change and the ones on either side
+  function gearCompare(rows, gs, chg, k) {
+    const lo = k > 0 ? chg[k - 1].date : null, hi = k + 1 < chg.length ? chg[k + 1].date : null, d = chg[k].date, at = chg[k].atRound;
+    const ok = (x, i) => x.counts && x.dps != null && x.rdate && gs[i] && gs[i].known;
+    const bef = rows.filter((x, i) => ok(x, i) && (at ? x.rdate < d : x.rdate <= d) && (!lo || x.rdate > lo)).map(x => x.dps);
+    const aft = rows.filter((x, i) => ok(x, i) && (at ? x.rdate >= d : x.rdate > d) && (!hi || (chg[k + 1].atRound ? x.rdate < hi : x.rdate <= hi))).map(x => x.dps);
+    return { b: meanOf(bef), a: meanOf(aft), nb: bef.length, na: aft.length };
+  }
+  function gearCmpText(c) {
+    if (c.b == null || c.a == null) return { t: c.b == null && c.a == null ? "no counted rounds on either side yet" : c.b == null ? `${fmtK(c.a)} avg DPS after · no counted rounds before` : `${fmtK(c.b)} avg DPS before · no counted rounds after yet`, cls: "" };
+    const r = c.a / c.b, n = `${c.nb} and ${c.na} rounds`;
+    if (c.nb < 3 || c.na < 3) return { t: `${fmtK(c.b)} → ${fmtK(c.a)} avg DPS · ${n}, too few to compare`, cls: "" };
+    const pct = Math.round((r - 1) * 100), lbl = r >= 1.5 ? `▲ ${r.toFixed(1)}×` : r <= 1 / 1.5 ? `▼ ${(1 / r).toFixed(1)}× lower` : pct > 0 ? `▲ ${pct}%` : pct < 0 ? `▼ ${-pct}%` : "±0%";
+    return { t: `${fmtK(c.b)} → ${fmtK(c.a)} avg DPS · `, lbl, cls: Math.abs(pct) < 5 ? "" : pct > 0 ? "good" : "err", n };
+  }
+  function gearGroups(changes) {   // "Weapon, helmet: D Chaotic → D Godforge ★5"; all six → "All 6"
+    const g = [];
+    for (const c of changes) { const k = gearQ(c.from) + "|" + gearQ(c.to), f = g.find(x => x.k === k); if (f) f.slots.push(c.slot); else g.push({ k, slots: [c.slot], from: c.from, to: c.to }); }
+    return g.map(x => ({ ...x, label: x.slots.length === 6 ? "All 6" : x.slots.map((sl, i) => i ? GSLOT_NAME[sl].toLowerCase() : GSLOT_NAME[sl]).join(", ") }));
+  }
+  const ghDay = (iso) => dayLabel(iso).replace(/^\w+, /, "");   // "Dec 24"
+  // everything the card's DPS-and-gear section needs, shared by the screen and the Copy image
+  function gearView(m, rows) {
+    const tl = gearTimeline(m), cRows = rows.filter(x => x.dps != null), gsAll = rows.map(x => roundGear(x, tl)), gsC = cRows.map(x => gsAll[rows.indexOf(x)]);
+    const has = gsC.some(Boolean), bands = [];
+    if (has) cRows.forEach((x, i) => { const k = gsC[i] ? gsC[i].set : ""; const b = bands[bands.length - 1]; if (b && b.set === k) b.i1 = i; else bands.push({ i0: i, i1: i, set: k }); });
+    const first = rows.find(x => x.rdate)?.rdate, last = [...rows].reverse().find(x => x.rdate)?.rdate;
+    const all = has ? gearChanges(rows, tl) : [], shown = all.filter(c => (!first || c.date >= first) && (!last || c.date <= last));
+    const marks = shown.map(c => ({ i: cRows.findIndex(x => x.rdate && (c.atRound ? x.rdate >= c.date : x.rdate > c.date)), date: c.date })).filter(k => k.i > 0);
+    const items = shown.map(c => ({ ...c, groups: gearGroups(c.changes), cmp: gearCmpText(gearCompare(rows, gsAll, all, all.indexOf(c))) }));
+    const st = tl[0] || null, full = tl.find(r => r.kind === "first");
+    return { has, tl, bands: has ? bands : null, marks, items, start: st && { date: st.date, groups: gearGroups(GSLOTS.filter(k => st.gear[k]).map(k => ({ slot: k, from: null, to: st.gear[k] }))), full: full && full.date },
+      unknown: gsC.some(g => g && !g.setKnown) };
+  }
+  const GEAR_SRC = { "player's own edit": "the player's own edit", "preset screenshot": "preset screenshot", "preset video": "preset video", "roster edit": "roster edit", "Builds tab": "Builds tab", "added to roster": "added to roster", "not logged": "found later, not logged", "lane lock": "saved at lane lock", "first full record": "first full record" };
   // survivability (per Daby): time alive, lasted to the end, damage taken and healing per second, sustain = healing ÷ taken, trade = damage ÷ taken
   function cardStats(rows) {
     const c = rows.filter(x => x.counts), sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
@@ -3227,7 +3378,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   };
 
   // a simple line chart (SVG, scales to the box): points [{label, v, hollow, tip}]
-  function lineChart(pts, { fmt = fmtK, h = 150, id } = {}) {
+  function lineChart(pts, { fmt = fmtK, h = 150, id, bands, marks } = {}) {
     const NS = "http://www.w3.org/2000/svg", W = 380, H = h, pl = 40, pr = 10, pt = 10, pb = 22;
     const vals = pts.map(p => p.v).filter(v => v != null);
     const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "linechart"); if (id) svg.id = id;
@@ -3237,6 +3388,14 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const x = (i) => pts.length === 1 ? (pl + W - pr) / 2 : pl + i * (W - pl - pr) / (pts.length - 1), y = (v) => H - pb - (v - mn) / (mx - mn || 1) * (H - pt - pb);
     const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); svg.append(e); return e; };
     const top = Math.max(...vals);
+    if (bands && bands.length) {   // gear set shading behind the line (Daby 12/29): set color, gray = not recorded
+      const edge = (i) => i <= 0 ? pl : i >= pts.length ? W - pr : (x(i - 1) + x(i)) / 2;
+      for (const b of bands) { const x0 = edge(b.i0), x1 = edge(b.i1 + 1);
+        mk("rect", { x: x0, y: pt - 6, width: Math.max(0, x1 - x0), height: H - pb - pt + 6, rx: 3, class: "gband " + (b.set ? "gb-" + b.set : "gb-unk") });
+        const name = b.set || "not recorded";
+        if (x1 - x0 > name.length * 5.4 + 8) mk("text", { x: x0 + 4, y: pt + 4, "font-size": 9, "font-weight": 700, class: "gbl " + (b.set ? "gb-" + b.set : "gb-unk") }).textContent = name; } }
+    if (marks) for (const k of marks) { const xm = k.i <= 0 ? pl : (x(k.i - 1) + x(k.i)) / 2;
+      mk("line", { x1: xm, x2: xm, y1: pt - 6, y2: H - pb, class: "gmark", stroke: "var(--accent)", "stroke-width": 1.5, "stroke-dasharray": "4 3" }); }
     for (const v of [mn, (mn + top) / 2, top]) { mk("line", { x1: pl, x2: W - pr, y1: y(v), y2: y(v), stroke: "var(--line)", "stroke-width": 1 });
       mk("text", { x: pl - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 10, fill: "var(--muted)" }).textContent = fmt(v); }
     const segs = []; let cur = [];
@@ -3695,8 +3854,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         ...(rows.length ? [
           { kpis: tiles.slice(0, 4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
           { kpis: tiles.slice(4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
-          chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)] },
-            notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out)."] }; })() : null,
+          chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: GV.has ? "DPS and gear" : "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)], bands: GV.bands, marks: GV.marks },
+            notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.unknown ? ", gray = not recorded" : ""}${GV.marks.length ? " · dashed lines = gear changes" : ""}` : ""].filter(Boolean) }; })() : null,
+          GV.has ? { heading: "Gear changes", bullets: [...[...GV.items].reverse().map(c => `${ghDay(c.date)}: ${c.groups.map(g => `${g.label} ${g.from ? gearQ(g.from) + " → " : ""}${gearQ(g.to)}`).join("; ")} · ${c.cmp.t}${c.cmp.lbl ? c.cmp.lbl + " · " + c.cmp.n : ""}`),
+              GV.start ? `${ghDay(GV.start.date)}: started on ${GV.start.groups.map(g => (GV.start.groups.length > 1 ? g.label + " " : "") + gearQ(g.to)).join("; ")}` : ""].filter(Boolean),
+            notes: ["Before Dec 29, dates are when the roster was updated, which can be after the gear changed."] } : null,
           { heading: "Damage by round", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Lane", w: 0.6 }, { label: "Damage", align: "right" }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.7 }],
             rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, { text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane], color: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "bad" : null }, x.dmg != null ? fmtK(x.dmg) : "—", x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—"]) } },
           { heading: "Survivability by round", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Alive", align: "right", w: 0.7 }, { label: "% fight", align: "right", w: 0.8 }, { label: "Taken", align: "right" }, { label: "Heal", align: "right" }, { label: "Sust.", align: "right", w: 0.7 }],
@@ -3727,9 +3889,24 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           el("span", { class: "small muted", text: [cnt[0] ? `${cnt[0]} gold` : "", cnt[1] ? `${cnt[1]} silver` : "", cnt[2] ? `${cnt[2]} bronze` : ""].filter(Boolean).join(" · ") + ` · ${scopeTxt}` })), strip, detail));
       } }
     if (!rows.length) { box.append(el("p", { class: "small", id: "rep-card-empty" }, el("b", { text: `No rounds for ${m.ign} ${repScope === "season" ? "this season" : "yet"}.` }), repScope === "season" ? " Try All seasons." : " Rounds show up once results with their stats are saved.")); return; }
+    const GV = gearView(m, rows);
+    const ghEl = el("div", { class: "gearhist", id: "rep-card-gear" },
+      ...[...GV.items].reverse().map(c => el("div", { class: "gh" }, el("span", { class: "ghd", text: ghDay(c.date) }),
+        el("div", {}, ...c.groups.map(g => el("div", { class: "ghl" }, el("span", { class: "muted", text: g.label }), g.from ? gearChip(g.from) : null, g.from ? el("span", { class: "muted", text: "→" }) : null, gearChip(g.to))),
+          el("div", { class: "small muted" }, c.cmp.t, c.cmp.lbl ? el("b", { class: c.cmp.cls, text: c.cmp.lbl }) : null, c.cmp.lbl ? " · " + c.cmp.n : ""),
+          el("div", { class: "small muted", text: GEAR_SRC[c.src] || c.src })))),
+      GV.start ? el("div", { class: "gh" }, el("span", { class: "ghd", text: ghDay(GV.start.date) }),
+        el("div", {}, el("div", { class: "ghl" }, el("span", { class: "muted", text: "Started on" }), ...GV.start.groups.flatMap(g => [GV.start.groups.length > 1 ? el("span", { class: "muted", text: g.label }) : null, gearChip(g.to)])),
+          GV.start.full ? el("div", { class: "small muted", text: `full set first recorded ${ghDay(GV.start.full)}` }) : null)) : null);
     box.append(kpis,
-      el("h3", { text: "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart" }),
+      el("h3", { text: GV.has ? "DPS and gear" : "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart", bands: GV.bands, marks: GV.marks }),
       el("p", { class: "small muted", style: "margin:0", text: "Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out)." }),
+      ...(GV.has ? [
+        el("p", { class: "small muted", style: "margin:0", id: "rep-card-gear-key", text: `Shading = gear set on record${GV.unknown ? ", gray = not recorded" : ""}${GV.marks.length ? " · dashed lines = gear changes" : ""}.` }),
+        GV.items.length ? null : el("p", { class: "small muted", style: "margin:4px 0 0", id: "rep-card-gear-none", text: `No gear changes on record since ${ghDay(GV.start.date)}.` }),
+        ghEl,
+        el("p", { class: "small muted", style: "margin:0", text: "Before Dec 29, dates are when the roster was updated, which can be after the gear changed. Avg DPS compares counted rounds with gear on record." })].filter(Boolean)
+      : [el("p", { class: "small muted", style: "margin:0", id: "rep-card-gear-none", text: `Gear history starts with the next round ${m.ign} is deployed in.` })]),
       el("h3", { text: "Damage by round" }),
       el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-card-table" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col")),
         el("thead", {}, el("tr", {}, ...[["Round"], ["Lane", "L / M / R lane: green = lane won, red = lost, ⚓ = anchor"], ["Damage"], ["DPS"], ["×lane", "DPS ÷ their lane's median"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)),
@@ -4113,7 +4290,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       try { await moveMyRecords(true); } catch { /* the old single record still works */ }
       const ref = db.doc("presets/" + myId), cur = await ref.get(), d = cur.exists ? (cur.data() || {}) : {};
       const changes = diffObj({ preset: clone(mm.preset || {}) }, { preset: presetOf(ex) });
-      await ref.set({ ...d, memberId: mm.id, ign: mm.ign, preset: presetOf(ex), at, v: d.log || d.shared ? 1 : 2 });
+      // gear swaps go on the player's own record (they can't write gear history); officers' dashboards copy them over (Daby 12/30)
+      const sw = gearSwapsBetween(mm.preset, presetOf(ex)), cc = charChangesBetween(mm.preset, presetOf(ex)), gearSwaps = Array.isArray(d.gearSwaps) ? d.gearSwaps.slice(-59) : [];
+      if (sw.length || cc) gearSwaps.push({ date: localDate(at), at, src: "player's own edit", changes: sw, ...(cc ? { chars: cc } : {}) });
+      await ref.set({ ...d, memberId: mm.id, ign: mm.ign, preset: presetOf(ex), at, v: d.log || d.shared ? 1 : 2, ...(gearSwaps.length ? { gearSwaps } : {}) });
       await logEvent("updated own preset", `${mm.ign} (from ${presetFrom || "the Builds tab"})`, { src: !presetFrom ? "builds" : /screenshot/.test(presetFrom) ? "screenshot" : "typed", changes });
     }
     return "pushed";
@@ -4821,6 +5001,31 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const before = old ? clone(old) : {}; delete before.id;
     await db.doc("roster/" + m.id).set(doc);
     logEvent(action, detail, { changes: diffObj(before, doc).filter(c => !/^(linkedUser\.at|presetDate):/.test(c)) });
+    recordGearSwaps(m.id, doc.ign, old && old.preset, doc.preset, /video/i.test(detail || "") ? "preset video" : /screenshot/i.test(detail || "") ? "preset screenshot" : "roster edit").catch(() => {});
+  }
+  // Gear history going forward (Daby 12/30): a preset slot that changes gear SET is added to gearhist/<member id> the day
+  // it's saved. Tier upgrades aren't history (the readers keep the higher tier anyway).
+  function gearSwapsBetween(oldP, newP) {   // one swap check for every save path (officers, readers, players' own edits)
+    const og = (oldP && oldP.gear) || {}, ng = (newP && newP.gear) || {};
+    return GSLOTS.filter(k => og[k] && og[k].set && ng[k] && ng[k].set && og[k].set !== ng[k].set)
+      .map(k => ({ slot: k, from: { set: og[k].set, q: og[k].q || "" }, to: { set: ng[k].set, q: ng[k].q || "" } }));
+  }
+  // character changes, tracked the same way (Daby 12/30; not shown anywhere yet): the deployed character, and the
+  // resonance pair as a set (swapping resonance 1 and 2 isn't a change). Only once something was on file; stars aren't tracked.
+  function charChangesBetween(oldP, newP) {
+    const nm = (p, k) => ((p && p.chars) || [])[k]?.name || "", out = {};
+    const had = [0, 1, 2].some(k => nm(oldP, k)); if (!had) return null;
+    if (nm(newP, 0) && nm(oldP, 0) !== nm(newP, 0)) out.deployed = { from: nm(oldP, 0) || null, to: nm(newP, 0) };
+    const res = (p) => [nm(p, 1), nm(p, 2)].filter(Boolean).sort(), ro = res(oldP), rn = res(newP);
+    if (rn.length && ro.join("|") !== rn.join("|")) out.resonance = { from: ro, to: rn };
+    return Object.keys(out).length ? out : null;
+  }
+  async function recordGearSwaps(id, ign, oldP, newP, src) {
+    const og = (oldP && oldP.gear) || {}, changes = gearSwapsBetween(oldP, newP), chars = charChangesBetween(oldP, newP);
+    if (!changes.length && !chars) return;
+    const h = gearHistDb[id] ? clone(gearHistDb[id]) : { ign, start: { date: localDate(Date.now()), gear: Object.fromEntries(GSLOTS.filter(k => og[k] && og[k].set).map(k => [k, { set: og[k].set, q: og[k].q || "" }])), note: "first record" }, events: [], v: 1 };
+    h.events = [...(h.events || []), { date: localDate(Date.now()), src, changes, ...(chars ? { chars } : {}) }]; h.ign = ign; h.updatedAt = Date.now(); h.updatedBy = myId;
+    await db.doc("gearhist/" + id).set(h);
   }
   // Fill the signed-in player's Inventory and Expedition preset from a roster profile.
   // Never overwrites what they already entered; unknown stars come in as ★? so they know to set them.
@@ -5874,7 +6079,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     "Nezha (purple): black hair buns with red ribbons, red forehead mark. Otta (gold): pirate, black skull hat, white bear-like face, red coat. Demon King Atreus (gold): a big dark maroon hat on top of a cream/tan hood, white hair, red eyes, smirk, black glove, no helmet; badge: red-and-black demon crest.\n" +
     "Thor (gold): gold winged helmet, red hair, yellow eyes, frown. Cleo (gold): black bob with bangs, red-and-gold Egyptian headdress, bored half-lidded eyes. Wukong (gold): monkey, orange fur, red face paint, gold headband.\n" +
     "Artemis (gold): white hair, silver half-moon tiara with green jewel, purple eyes. Demeter (gold): golden wavy hair, gold laurel wreath and tiara with red gem.\n" +
-    "Look-alikes: Hela (blue, dark hair) vs Loki (purple, orange hair). Cleo vs Thor vs Atreus: Cleo has bangs under an Egyptian headdress, Thor a winged helmet and red hair, Atreus no helmet, a cream hood under a maroon hat. Seraph (purple, brown hair, gold tiara) vs Demeter (gold, golden hair, laurel wreath). Always write the full name Demon King Atreus. Never match on one feature.";
+    "Gilgamesh (gold): spiky golden-blond hair swept up, red eyes, a small red diamond mark on the forehead, gold earrings, hands clasped in front, dark fingerless gloves; badge: his own blond head.\n" +
+    "Look-alikes: Hela (blue, dark hair) vs Loki (purple, orange hair). Cleo vs Thor vs Atreus: Cleo has bangs under an Egyptian headdress, Thor a winged helmet and red hair, Atreus no helmet, a cream hood under a maroon hat. Seraph (purple, brown hair, gold tiara) vs Demeter (gold, golden hair, laurel wreath). Demeter vs Gilgamesh (both gold, both blond): Demeter has long wavy hair and a laurel wreath, Gilgamesh spiky hair, no headwear, a red forehead mark. Always write the full name Demon King Atreus. Never match on one feature.";
   function presetPrompt(nums) {
     return `These ${nums.length} screenshots (screens ${nums.join(", ")}, in this order) are from the Guild Expedition of the mobile game Archero 2, our guild ArchAcademy.\n` +
       "Each is one of:\n" +
@@ -5883,7 +6089,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         "Below the 8 numbered rows come the subs: every sub row shows the word Sub in the Order column, so give those order \"Sub\", never a number, and list them top to bottom as shown (a page may repeat names from the page before).\n" +
       "- preset: one player's preset popup (no name on it): a large Deployed character portrait and two smaller Resonance portraits, a mystling, a Gear Preset row, a Rune Preset grid, and Behavior Preset with two values: range (Melee, Mid or Long) and movement (Balanced, Offense, Movement or Pickup).\n" +
       "- other: anything else (loading screens, maps, blank lists).\n" +
-      "For preset screens name the three characters [deployed, resonance1, resonance2] from the list Alex, Nyanja, Helix, Hela, Mymu, Hou Yi, Seraph, Dracoola, Rolla, Loki, Phynx, Nezha, Otta, Demon King Atreus, Thor, Cleo, Wukong, Artemis, Demeter; \"\" for an empty slot, null if unsure.\n" +
+      "For preset screens name the three characters [deployed, resonance1, resonance2] from the list " + D.characters.map(c => c.name).join(", ") + "; \"\" for an empty slot, null if unsure.\n" +
       PORTRAIT_GUIDE + "\n" +
       "Keep player names exactly as written (any script). Use null when unsure.\n" +
       'Reply with ONLY JSON: {"screens":[{"i":1,"type":"teaminfo","lane":"left","rows":[{"order":1,"name":"","power":"9.72M"},{"order":"Sub","name":"","power":"7.10M"}]},' +
@@ -6257,7 +6463,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         if (val && !opts.some(([v]) => v === val)) s.append(el("option", { value: val, text: val })); s.value = val; mark(s, k);
         s.addEventListener("change", () => { set(s.value); clear(s, k); touch(d); }); return s; };
       const text = (k, val, set, attrs = {}) => { const i = el("input", { type: "text", "data-f": k, ...attrs }); i.value = val; mark(i, k); i.addEventListener("input", () => { set(i.value); clear(i, k); touch(d); }); return i; };
-      const fld = (label, input, now) => el("label", { class: "field vf" }, el("span", { class: "small muted", text: label }), input, now != null ? el("span", { class: "vnow", text: "now: " + now }) : null);
+      // swap: a big change from what's on file (other gear set, character or mystling), flagged in gold on the "now:" line (Daby 12/30)
+      const fld = (label, input, now, swap) => el("label", { class: "field vf" }, el("span", { class: "small muted", text: label }), input, now != null ? el("span", { class: "vnow" + (swap ? " swap" : ""), "data-swap": swap ? "1" : null, text: "now: " + now + (swap ? " · " + swap : "") }) : null);
       const on = el("input", { type: "checkbox", class: "von", "aria-label": "Include this preset" }); on.checked = d.on;
       on.addEventListener("change", () => { d.on = on.checked; card.classList.toggle("off", !(d.on && d.mode !== "skip")); touch(d); });
       const where = one ? "" : d.slot ? (d.slot.lane === "sub" ? "Sub" : `${d.slot.lane[0].toUpperCase() + d.slot.lane.slice(1)} · row ${d.slot.order}`) : (d.lane || "?");
@@ -6278,10 +6485,13 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       if (d.warn) card.append(el("div", { class: "small warn-t", text: d.warn }));
       if (d.mode === "skip") return card;
       const now = m && m.preset ? m.preset : null, chOpts = [["", "—"], ...D.characters.map(c => [c.name, c.name])];
-      card.append(el("div", { class: "vrow" }, ...["Deployed", "Resonance 1", "Resonance 2"].map((lab, k) => fld(lab, sel("c" + k, chOpts, d.chars[k], (v) => { d.chars[k] = v; }), m ? ((now && now.chars || [])[k] && now.chars[k].name) || "—" : null))));
+      keepStarCounts(d, m, false);
+      card.append(el("div", { class: "vrow" }, ...["Deployed", "Resonance 1", "Resonance 2"].map((lab, k) => fld(lab, sel("c" + k, chOpts, d.chars[k], (v) => { d.chars[k] = v; }), m ? ((now && now.chars || [])[k] && now.chars[k].name) || "—" : null,
+        m && d.chars[k] && (now && now.chars || [])[k]?.name && now.chars[k].name !== d.chars[k] ? "different character" : null))));
       card.append(el("div", { class: "vrow" },
-        fld("Mystling", sel("myst", [["", d.mystEmpty ? "none (empty slot)" : "—"], ...D.mystlings.map(x => [x.name, x.name])], d.myst.name, (v) => { d.myst.name = v; d.mystEmpty = false; }), m ? (now && now.mystling ? now.mystling.name + (now.mystling.stars != null ? " ★" + now.mystling.stars : "") : "—") : null),
-        fld("Stars", text("mstars", d.myst.stars, (v) => { d.myst.stars = v; }, { inputmode: "numeric", style: "width:4.5em" })),
+        fld("Mystling", sel("myst", [["", d.mystEmpty ? "none (empty slot)" : "—"], ...D.mystlings.map(x => [x.name, x.name])], d.myst.name, (v) => { d.myst.name = v; d.mystEmpty = false; }), m ? (now && now.mystling ? now.mystling.name + (now.mystling.stars != null ? " ★" + now.mystling.stars : "") : "—") : null,
+          m && d.myst.name && now?.mystling?.name && now.mystling.name !== d.myst.name ? "different mystling" : null),
+        fld("Stars", text("mstars", d.myst.stars, (v) => { d.myst.stars = v; d.mystByHand = true; }, { inputmode: "numeric", style: "width:4.5em" }), d.mystKept != null ? "★" + d.myst.stars + starKept(d.mystKept) : null),
         fld("Range", sel("range", [["", "—"], ...D.behaviorOptions.range.map(x => [x, x])], d.behavior.range, (v) => { d.behavior.range = v; }), m ? ((now && now.behavior || {}).range || "not set") : null),
         fld("Movement", sel("movement", [["", "—"], ...D.behaviorOptions.movement.map(x => [x, x])], d.behavior.movement, (v) => { d.behavior.movement = v; }), m ? ((now && now.behavior || {}).movement || "not set") : null)));
       if (d.mystUncommon) card.append(el("div", { class: "small muted", text: "Not one of the common mystlings (or a look we haven't seen yet): pick it if you know it." }));
@@ -6290,15 +6500,18 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const sum = el("div", { class: "small row", style: "gap:8px;align-items:center" }, el("span", {}, el("b", { text: title + ": " }), summary + " · ")), lnk = el("a", { href: "#", text: "edit", "data-f": "edit-" + title.toLowerCase() }); sum.append(lnk);
         const show = () => { sum.hidden = true; body.hidden = false; if (!built) { built = true; body.append(el("b", { class: "small", text: title })); build(body); } };
         lnk.addEventListener("click", (e) => { e.preventDefault(); show(); }); box.append(sum, body); body.hidden = true; if (open) show(); return box; };
-      const gs = vidGearSummary(draftGear(d)), gearIssues = D.gearSlots.some(({ id }) => d.unsure.has("g-" + id));
-      card.append(fold("Gear", [gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "not read", gearIssues, (body) => {
+      keepGearTiers(d, m && now ? now.gear : null);
+      const gs = vidGearSummary(draftGear(d)), gearIssues = D.gearSlots.some(({ id }) => d.unsure.has("g-" + id)), nKept = D.gearSlots.filter(({ id }) => d.gear[id] && d.gear[id].kept).length;
+      const gSwap = (id, f) => !!(m && d.gear[id] && d.gear[id].set && f && f[id] && f[id].set && f[id].set !== d.gear[id].set), nSwap = D.gearSlots.filter(({ id }) => gSwap(id, now && now.gear)).length;
+      card.append(fold("Gear", ([gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "not read") + (nKept ? ` · ${nKept} higher tier${nKept > 1 ? "s" : ""} on file kept` : "") + (nSwap ? ` · ${nSwap} set swap${nSwap > 1 ? "s" : ""}` : ""), gearIssues || nSwap > 0, (body) => {
         for (const { id, label } of D.gearSlots) {
-          const setS = sel("g-" + id + "-set", [["", "—"], ...SETS.map(x => [x, x])], d.gear[id].set, (v) => { d.gear[id].set = v; }), qS = sel("g-" + id + "-q", [["", "—"], ...D.gearQualities.map(x => [x, x])], d.gear[id].q, (v) => { d.gear[id].q = v; });
+          const setS = sel("g-" + id + "-set", [["", "—"], ...SETS.map(x => [x, x])], d.gear[id].set, (v) => { d.gear[id].set = v; d.gear[id].byHand = true; d.gear[id].kept = null; }), qS = sel("g-" + id + "-q", [["", "—"], ...D.gearQualities.map(x => [x, x])], d.gear[id].q, (v) => { d.gear[id].q = v; d.gear[id].byHand = true; d.gear[id].kept = null; });
           if (d.unsure.has("g-" + id)) { setS.classList.add("unsure"); qS.classList.add("unsure"); }
           const fix = () => { d.unsure.delete("g-" + id); setS.classList.remove("unsure"); qS.classList.remove("unsure"); card.classList.toggle("look", !!(draftIssues(d) || d.warn)); refresh(); };
           setS.addEventListener("change", fix); qS.addEventListener("change", fix);
           const nw = now && now.gear && now.gear[id];
-          body.append(el("div", { class: "vgrid" }, el("span", { class: "small", text: label }), setS, qS, m ? el("span", { class: "vnow vspan", text: "now: " + (nw ? [nw.set, nw.q].filter(Boolean).join(" ") : "—") }) : null));
+          const sw = gSwap(id, now && now.gear);
+          body.append(el("div", { class: "vgrid" }, el("span", { class: "small", text: label }), setS, qS, m ? el("span", { class: "vnow vspan" + (sw ? " swap" : ""), "data-kept": d.gear[id].kept ? "1" : null, "data-swap": sw ? "1" : null, text: "now: " + (nw ? [nw.set, nw.q].filter(Boolean).join(" ") : "—") + keptNote(d.gear[id]) + (sw ? " · set swap" : "") }) : null));
         }
         body.append(el("span", { class: "small muted", text: "A slot left blank keeps what's on file." }));
       }));
@@ -6500,7 +6713,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const sel = (k, opts, val, set, attrs = {}) => { const s = el("select", { "data-f": k, ...attrs }, ...opts.map(([v, t]) => el("option", { value: v, text: t })));
         if (val && !opts.some(([v]) => v === val)) s.append(el("option", { value: val, text: val })); s.value = val; mark(s, k);
         s.addEventListener("change", () => { set(s.value); clear(s, k); touch(d); }); return s; };
-      const fld = (label, input, now) => el("label", { class: "field vf" }, el("span", { class: "small muted", text: label }), input, now != null ? el("span", { class: "vnow", text: "now: " + now }) : null);
+      // swap: a big change from what's on file (other gear set, character or mystling), flagged in gold on the "now:" line (Daby 12/30)
+      const fld = (label, input, now, swap) => el("label", { class: "field vf" }, el("span", { class: "small muted", text: label }), input, now != null ? el("span", { class: "vnow" + (swap ? " swap" : ""), "data-swap": swap ? "1" : null, text: "now: " + now + (swap ? " · " + swap : "") }) : null);
       // header: tick, who, screens
       const on = el("input", { type: "checkbox", class: "von", "aria-label": "Include this player" }); on.checked = d.on;
       on.addEventListener("change", () => { d.on = on.checked; card.classList.toggle("off", !(d.on && d.mode !== "skip")); touch(d); });
@@ -6529,15 +6743,17 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           radio("skip", "Skip")));
       }
       if (d.mode === "skip") return card;
+      keepStarCounts(d, m, true);
       card.append(el("div", { class: "vrow" },
         fld("Power (M)", text("power", d.power, (v) => { d.power = v; }, { inputmode: "decimal", style: "width:6.5em" }), m ? (m.power?.m != null ? m.power.m.toFixed(2) + "M" : "—") : null),
-        fld("Mythic stars", text("mythic", d.mythic, (v) => { d.mythic = v; }, { inputmode: "numeric", style: "width:4.5em" }), m ? (m.artifacts?.mythic ?? "—") : null),
-        fld("Legendary stars", text("leg", d.leg, (v) => { d.leg = v; }, { inputmode: "numeric", style: "width:4.5em" }), m ? (m.artifacts?.leg ?? "—") : null)));
+        fld("Mythic stars", text("mythic", d.mythic, (v) => { d.mythic = v; d.mythicByHand = true; }, { inputmode: "numeric", style: "width:4.5em" }), m ? (m.artifacts?.mythic ?? "—") + starKept(d.mythicKept) : null),
+        fld("Legendary stars", text("leg", d.leg, (v) => { d.leg = v; d.legByHand = true; }, { inputmode: "numeric", style: "width:4.5em" }), m ? (m.artifacts?.leg ?? "—") + starKept(d.legKept) : null)));
       if (d.artNote) card.append(el("div", { class: "small muted", text: d.artNote }));
       const mystNow = m ? (m.mainBuild?.mystling?.name ? m.mainBuild.mystling.name + (Number.isInteger(m.mainBuild.mystling.stars) ? " ★" + m.mainBuild.mystling.stars : "") : (m.mystlingSeen || "—")) : null;
       card.append(el("div", { class: "vrow" },
-        fld("Mystling in use", sel("myst", [["", d.unsure.has("myst") ? "— not sure —" : "—"], ...D.mystlings.map(x => [x.name, x.name])], d.myst.name, (v) => { d.myst.name = v; }), mystNow),
-        fld("Stars", text("mstars", d.myst.stars, (v) => { d.myst.stars = v; }, { inputmode: "numeric", style: "width:4.5em" }))));
+        fld("Mystling in use", sel("myst", [["", d.unsure.has("myst") ? "— not sure —" : "—"], ...D.mystlings.map(x => [x.name, x.name])], d.myst.name, (v) => { d.myst.name = v; }), mystNow,
+          m && d.myst.name && m.mainBuild?.mystling?.name && m.mainBuild.mystling.name !== d.myst.name ? "different mystling" : null),
+        fld("Stars", text("mstars", d.myst.stars, (v) => { d.myst.stars = v; d.mystByHand = true; }, { inputmode: "numeric", style: "width:4.5em" }), d.mystKept != null ? "★" + d.myst.stars + starKept(d.mystKept) : null)));
       if (d.mystNote) card.append(el("div", { class: "small muted", text: d.mystNote }));
       // gear and runes: a one-line summary with "edit", opened straight away when anything is unsure
       const fold = (title, summary, open, build) => {
@@ -6552,17 +6768,19 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         box.append(sum, body); body.hidden = true; if (open) { body.append(el("b", { class: "small", text: title })); show(); }
         return box;
       };
+      keepGearTiers(d, m?.mainBuild?.gear || null);
       const gs = vidGearSummary(draftGear(d)), gearIssues = D.gearSlots.some(({ id }) => d.unsure.has("g-" + id));
-      card.append(fold("Gear", d.sawGear || Object.values(d.gear).some(g => g.set) ? [gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "shown but not read: fill in the slots" : "not in the video", gearIssues, (body) => {
+      const mg = m?.mainBuild?.gear || null, gSwapP = (id) => !!(m && d.gear[id] && d.gear[id].set && mg && mg[id] && mg[id].set && mg[id].set !== d.gear[id].set), nSwapP = D.gearSlots.filter(({ id }) => gSwapP(id)).length;
+      card.append(fold("Gear", (d.sawGear || Object.values(d.gear).some(g => g.set) ? [gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "shown but not read: fill in the slots" : "not in the video") + (nSwapP ? ` · ${nSwapP} set swap${nSwapP > 1 ? "s" : ""}` : ""), gearIssues || nSwapP > 0, (body) => {
         for (const { id, label } of D.gearSlots) {
           const now = m?.mainBuild?.gear?.[id];
-          const setS = sel("g-" + id + "-set", [["", "—"], ...SETS.map(x => [x, x])], d.gear[id].set, (v) => { d.gear[id].set = v; });
-          const qS = sel("g-" + id + "-q", [["", "—"], ...D.gearQualities.map(x => [x, x])], d.gear[id].q, (v) => { d.gear[id].q = v; });
+          const setS = sel("g-" + id + "-set", [["", "—"], ...SETS.map(x => [x, x])], d.gear[id].set, (v) => { d.gear[id].set = v; d.gear[id].byHand = true; d.gear[id].kept = null; });
+          const qS = sel("g-" + id + "-q", [["", "—"], ...D.gearQualities.map(x => [x, x])], d.gear[id].q, (v) => { d.gear[id].q = v; d.gear[id].byHand = true; d.gear[id].kept = null; });
           if (d.unsure.has("g-" + id)) { setS.classList.add("unsure"); qS.classList.add("unsure"); }
           const fix = () => { d.unsure.delete("g-" + id); setS.classList.remove("unsure"); qS.classList.remove("unsure"); card.classList.toggle("look", !!draftIssues(d)); refresh(); };
           setS.addEventListener("change", fix); qS.addEventListener("change", fix);
           body.append(el("div", { class: "vgrid" }, el("span", { class: "small", text: label }), setS, qS,
-            m ? el("span", { class: "vnow vspan", text: "now: " + (now ? [now.set, now.q].filter(Boolean).join(" ") : "—") }) : null));
+            m ? el("span", { class: "vnow vspan" + (gSwapP(id) ? " swap" : ""), "data-kept": d.gear[id].kept ? "1" : null, "data-swap": gSwapP(id) ? "1" : null, text: "now: " + (now ? [now.set, now.q].filter(Boolean).join(" ") : "—") + keptNote(d.gear[id]) + (gSwapP(id) ? " · set swap" : "") }) : null));
         }
       }));
       const rn = RTYPES.reduce((n, t) => n + d.runes[t].filter(r => r.name && r.name !== "__empty").length, 0), re = RTYPES.reduce((n, t) => n + d.runes[t].filter(r => r.name === "__empty").length, 0);
@@ -6704,7 +6922,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       nm.preset.chars = nm.preset.chars || [null, null, null];
       [0, 1, 2].forEach(i => { if (r.chars[i]) nm.preset.chars[i] = r.chars[i]; });
       nm.preset.gear = nm.preset.gear || {};
-      for (const { id } of D.gearSlots) if (r.gear[id]) { const o = nm.preset.gear[id] || {}; nm.preset.gear[id] = { set: r.gear[id].set || o.set || "", q: r.gear[id].q || o.q || "" }; }
+      for (const { id } of D.gearSlots) if (r.gear[id]) { const o = nm.preset.gear[id] || {}, ng = { set: r.gear[id].set || o.set || "", q: r.gear[id].q || o.q || "" }; if (keepTier(ng, o)) ng.q = o.q; nm.preset.gear[id] = ng; }   // never lower a tier on file
       nm.preset.gearAssumed = (nm.preset.gearAssumed || []).filter(s => !r.gear[s]);
       nm.preset.runes = nm.preset.runes || {};
       for (const t of RTYPES) if (r.runes[t].length) nm.preset.runes[t] = r.runes[t];
@@ -6732,7 +6950,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     let pt = 0;
     const rebuild = () => {
       const next = {}; for (const uidV of Object.keys(presetTop)) next[uidV] = mergePreset(uidV);
-      presetSubs = next; rebuildInvSubs(); renderRoster(); renderAuditMerged();
+      presetSubs = next; rebuildInvSubs(); renderRoster(); renderAuditMerged(); mirrorPlayerSwaps();
       if (invView && !invView.dirty) { const m = memberById(invView.memberId); invView.sh = m ? sharedInv(m) : null; renderInvViewing(); }
     };
     const later = () => { clearTimeout(pt); pt = setTimeout(rebuild, 30); };
@@ -6749,7 +6967,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     db.collection("roster").onSnapshot((snap) => {
       const next = {};
       for (const d of snap.docs) next[d.id] = d.data();
-      rosterDb = next; renderRoster(); if (!$("view-reports").hidden && !repEdit) renderReports();
+      rosterDb = next; rosterSeen = true; renderRoster(); if (!$("view-reports").hidden && !repEdit) renderReports(); mirrorPlayerSwaps();
     }, () => { $("roster-summary").textContent = "Couldn't load officers' roster edits; showing the starting roster."; });
   }
 
@@ -6849,13 +7067,13 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
 
   // ----- lane math -----
   const sacredGear = (m) => { const g = m?.preset?.gear || {}; let c = 0, my = 0; for (const s of D.gearSlots) { const q = (g[s.id] || {}).q || ""; if (q === "Chaotic" || /^Godforge/.test(q)) c++; else if (/^Mythic/.test(q)) my++; } return Math.min(10.8, c * 1.8 + my * 1.2); };
-  function ourLaneStats(igns) {
+  function ourLaneStats(igns, snap) {   // snap: { ign: gear } on record for a played round's date, so it keeps its own sets
     const ms = igns.filter(Boolean).map(i => memberByName(i) || { ign: i, artifacts: {}, preset: {} });
     let anchor = null;
     for (const m of ms) if (m.artifacts?.mythic != null && (!anchor || m.artifacts.mythic > anchor.artifacts.mythic || (m.artifacts.mythic === anchor.artifacts.mythic && (m.artifacts.leg || 0) > (anchor.artifacts.leg || 0)))) anchor = m;
     const dps = ms.map(m => estDps(m));
     return { n: ms.length, anchor: anchor ? anchor.ign : null, hp: anchor ? calcHp(anchor) : 0, sg: Math.max(0, ...ms.map(sacredGear)),
-      power: ms.reduce((a, m) => a + (m.power?.m || 0), 0), dragoon: ms.filter(m => weaponSet(m) === "Dragoon").length,
+      power: ms.reduce((a, m) => a + (m.power?.m || 0), 0), dragoon: ms.filter(m => (snap?.[m.ign]?.weapon?.set || weaponSet(m)) === "Dragoon").length,
       atk: ms.length ? ms.reduce((a, m) => a + (calcAtk(m) || 0), 0) / ms.length : 0,
       dps: dps.reduce((a, x) => a + x.v, 0), estimated: dps.filter(x => x.est).length };
   }
@@ -7201,9 +7419,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   for (const b of $("exp-sub").querySelectorAll("button")) b.addEventListener("click", () => { expSub = b.dataset.sub; expPlayer = null; renderExpedition(); });
 
   // ----- rounds -----
-  function playerChip(ign, extra) {
+  function playerChip(ign, extra, wsAt) {   // wsAt: the weapon set on record for that round's date, when known
     const m = memberByName(ign);
-    const ws = m ? weaponSet(m) : "";
+    const ws = wsAt || (m ? weaponSet(m) : "");
     const a = dpsAvg5(ign);
     return el("span", { class: "pchip" + (ws ? " g-" + ws : ""), title: `${ign}${ws ? " · " + ws : ""}${a ? ` · Avg DPS ${fmtRate(a.avg)} (${a.n})` : " · no DPS yet"}` },
       el("b", { text: ws ? ws[0] : "?" }), " ", playerLink(ign), extra || "");
@@ -7220,8 +7438,15 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - 5 + 7) % 7));
     return d;
   }
+  if (window.__expose) window.__charCanon = (v) => charCanon(v);   // tests only
+  if (window.__expose) window.__weaponSetOn = (ign, r) => weaponSetOn(ign, r);   // tests only
+  if (window.__expose) { window.__gearView = (ign) => { const m = memberByName(ign); const v = gearView(m, playerRounds(ign)); return JSON.parse(JSON.stringify({ has: v.has, bands: v.bands, marks: v.marks, items: v.items.map(i => ({ date: i.date, src: i.src, groups: i.groups.map(g => ({ label: g.label, from: g.from, to: g.to })), cmp: i.cmp })), start: v.start })); }; }   // tests only
   if (window.__expose) { window.__lockAt = (d) => { const x = laneLockAt(d); return x && x.toISOString(); }; window.__presetLockAt = (d) => { const x = presetLockAt(d); return x && x.toISOString(); }; window.__laneLock = (r) => { const x = laneLockState(r); return { label: x.label, locked: x.locked, at: x.at && x.at.toISOString() }; }; }   // tests only
+  // Locks off for now (Daby 12/30: we don't understand how lane and preset locks work yet). No "Locked" status, countdowns
+  // or lock times anywhere; laneLockAt / presetLockAt stay for when we do. Turn this back on to show them again.
+  const LOCKS_SHOWN = false;
   function laneLockState(r) {
+    if (!LOCKS_SHOWN) return { label: r.result ? "Played" : "Preparing", locked: !!r.result, at: null };
     const at = r.date ? laneLockAt(r.date) : null;
     if (r.result) return { label: "Played", locked: true, at };
     if (at && Date.now() >= at.getTime()) return { label: "Locked", locked: true, at };
@@ -7439,7 +7664,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const draft = editing ? (expDraft || (expDraft = { left: [...(r.our?.left?.players || [])], middle: [...(r.our?.middle?.players || [])], right: [...(r.our?.right?.players || [])] })) : null;
     for (const ln of LANES) {
       const igns = editing ? draft[ln] : (r.our?.[ln]?.players || []);
-      const os = ourLaneStats(igns), tl = theirLanes ? (theirLanes[ln]?.players || []) : [], ts = tl.length ? theirLaneStats(r.opponent, tl) : null;
+      const os = ourLaneStats(igns, editing || !r.result ? null : Object.fromEntries(igns.map(ign => [ign, { weapon: { set: weaponSetOn(ign, r) } }]).filter(([, g]) => g.weapon.set))), tl = theirLanes ? (theirLanes[ln]?.players || []) : [], ts = tl.length ? theirLaneStats(r.opponent, tl) : null;
       const lr = r.laneResults?.[ln];
       const col = el("div", { class: "lanecol" });
       col.append(el("div", { class: "row", style: "justify-content:space-between" }, el("h3", { text: LANE_LABEL[ln] }),
@@ -7466,7 +7691,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const list = el("div", { class: "plist" });
         for (const ign of byPower(igns, (n) => { const m = memberByName(n); return m?.power?.m ?? m?.power ?? null; })) {   // highest power first (Daby 12/19)
           const st = (r.stats || []).find(x => x.ign === ign);
-          list.append(el("div", { class: "prow" }, playerChip(ign, ign === ((r.result && recAnchor) || os.anchor) ? " ⚓" : ""),
+          list.append(el("div", { class: "prow" }, playerChip(ign, ign === ((r.result && recAnchor) || os.anchor) ? " ⚓" : "", r.result ? weaponSetOn(ign, r) : null),
             st && st.dmg != null ? el("span", { class: "small muted", text: `${fmtK(st.dmg)}${st.surv ? ` · ${st.surv}s · ${fmtRate(st.dmg / st.surv)}` : ""}` })
               : (() => { const a = dpsAvg5(ign); if (a) return el("span", { class: "small muted", title: `Average of the last ${a.n} counted round${a.n > 1 ? "s" : ""}`, text: `avg ${fmtRate(a.avg)}` });
                   const m = memberByName(ign), e = m ? estDps(m) : null; return el("span", { class: "small muted", title: "No counted rounds on this gear yet; estimate from gear set", text: e ? `est. ${fmtRate(e.v)}` : "no data yet" }); })()));
@@ -7489,7 +7714,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
               : st && st.dmg != null ? `${fmtK(st.dmg)}${st.dps ? ` · ${fmtRate(st.dps)}` : ""}` : st && st.dps ? `${fmtRate(st.dps)}` : info.dps ? `avg ${fmtRate(info.dps)}` : "" })));
         }
         theirCard.append(list);
-      } else theirCard.append(el("div", { class: "small muted", text: "Unknown until lanes lock (their lineup is viewable for about 2 hours after the lock)." }));
+      } else theirCard.append(el("div", { class: "small muted", text: LOCKS_SHOWN ? "Unknown until lanes lock (their lineup is viewable for about 2 hours after the lock)." : "Their lineup isn't in yet." }));
       col.append(theirCard);
       if (lr && (lr.ourDmg || lr.note || lr.ourAlive != null)) col.append(el("div", { class: "small muted", text: [lr.ourDmg != null ? `Damage ${lr.ourDmg.toFixed(2)}M vs ${lr.theirDmg != null ? lr.theirDmg.toFixed(2) + "M" : "?"}` : "", lr.ourAlive != null || lr.theirAlive != null ? `alive at the end ${lr.ourAlive ?? "?"} of ${igns.length || 8} vs ${lr.theirAlive ?? "?"} of ${tl.length || 8}` : "", lr.note || ""].filter(Boolean).join(" · ") }));
       board.append(col);
@@ -8213,7 +8438,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const rows = [1, 2, 3].map(n => ({ n, opp: el("input", { type: "text", placeholder: "Opponent guild", list: "exp-opp-list2", style: "width:150px" }),
       pow: el("input", { type: "text", placeholder: "e.g. 655.42M", style: "width:100px" }), date: el("input", { type: "text", value: addDays(start, n + 2), style: "width:120px" }),
       lock: el("div", { class: "small muted" }) }));
-    const showLock = (r) => { const v = r.date.value.trim(); r.lock.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? "Lanes lock " + lockText(laneLockAt(v)) + (r.n === 1 ? " · presets lock " + lockText(presetLockAt(v)) : "") : ""; };
+    const showLock = (r) => { const v = r.date.value.trim(); r.lock.textContent = LOCKS_SHOWN && /^\d{4}-\d{2}-\d{2}$/.test(v) ? "Lanes lock " + lockText(laneLockAt(v)) + (r.n === 1 ? " · presets lock " + lockText(presetLockAt(v)) : "") : ""; };
     rows.forEach(r => { r.date.addEventListener("input", () => showLock(r)); showLock(r); });
     iDate.addEventListener("change", () => { if (/^\d{4}-\d{2}-\d{2}$/.test(iDate.value.trim())) rows.forEach(r => { r.date.value = addDays(iDate.value.trim(), r.n + 2); showLock(r); }); });
     const files = el("input", { type: "file", accept: "image/*", multiple: "", id: "nw-files" });
@@ -8791,6 +9016,15 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         scanSubs[id] = db.collection(`opponents/${id}/scans`).onSnapshot((ss) => { const m = {}; for (const d of ss.docs) m[d.id] = d.data(); oppScans[id] = m; if (!expEditing) renderExpedition(); }, () => {});
       if (!expEditing) renderExpedition();
     }, () => {});
+    db.collection("gearhist").onSnapshot((snap) => {   // gear history backfill (Daby 12/29)
+      const n = {}; for (const d of snap.docs) n[d.id] = d.data(); gearHistDb = n; gearHistLoaded = true; mirrorPlayerSwaps();
+      if (!$("view-reports").hidden && !repEdit && !seasonEdit) renderReports();
+    }, () => {});
+    db.collection("gearsnap").onSnapshot((snap) => {   // gear saved for each round at lane lock
+      const n = {}; for (const d of snap.docs) n[d.id] = d.data(); gearSnapDb = n; gearSnapsLoaded = true;
+      if (!$("view-reports").hidden && !repEdit && !seasonEdit) renderReports();
+      if (!expEditing) renderExpedition();
+    }, () => {});
     db.collection("reports").onSnapshot((snap) => {
       const n = {}; for (const d of snap.docs) n[d.id] = d.data(); reportsDb = n; reportsLoaded = true;
       if (!$("view-reports").hidden && !repEdit && !seasonEdit) renderReports();
@@ -9038,14 +9272,20 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const top = ch.max != null ? ch.max : Math.max(1, ...vals) * 1.05, X = (k) => P + lw + (n > 1 ? k * (inner - lw - 16) / (n - 1) : (inner - lw) / 2), Y = (v, yy) => yy + 8 + H - v / top * H;
         measure.font = font(12); const lab = Math.max(...pts.map(q => measure.measureText(q.label).width), 1), every = Math.max(1, Math.ceil((lab + 14) / ((inner - lw) / Math.max(1, n))));
         push((c, yy) => {
+          if (G) { const g = c.createLinearGradient(0, yy, 0, yy + H + 40); g.addColorStop(0, "#272449"); g.addColorStop(1, "#1e1b3a"); grr(c, P - 6, yy - 4, inner + 12, H + 44, 12); c.fillStyle = g; c.fill(); c.lineWidth = 1; c.strokeStyle = "rgba(255,255,255,.09)"; c.stroke(); }   // charts sit in the table-style panel (Daby 12/29)
+          if (ch.bands) { const edge = (i) => i <= 0 ? P + lw : i >= n ? P + inner : (X(i - 1) + X(i)) / 2;   // gear set shading (Daby 12/29)
+            for (const b of ch.bands) { const x0 = edge(b.i0), x1 = edge(b.i1 + 1); c.globalAlpha = b.set ? .16 : 1; c.fillStyle = b.set ? (C[b.set] || C.muted) : "rgba(255,255,255,.05)"; grr(c, x0, yy + 2, x1 - x0, H + 8, 4); c.fill(); c.globalAlpha = 1;
+              const name = b.set || "not recorded"; c.font = font(11, 700); if (x1 - x0 > c.measureText(name).width + 10) { c.fillStyle = b.set ? (C[b.set] || C.muted) : C.muted; c.fillText(name, x0 + 5, yy + 15); } } }
+          if (ch.marks) { c.save(); c.setLineDash([5, 4]); c.strokeStyle = C.accent; c.lineWidth = 1.5; for (const k of ch.marks) { const xm = (X(k.i - 1) + X(k.i)) / 2; c.beginPath(); c.moveTo(xm, yy + 2); c.lineTo(xm, yy + H + 10); c.stroke(); } c.restore(); }
           c.font = font(12); c.lineWidth = 1;
           for (const f of [0, 0.5, 1]) { const v = top * f, yv = Y(v, yy); c.strokeStyle = C.line; c.beginPath(); c.moveTo(P + lw, yv + 0.5); c.lineTo(P + inner, yv + 0.5); c.stroke();
             c.fillStyle = C.muted; c.textAlign = "right"; c.fillText(ch.fmt ? ch.fmt[[0, 0.5, 1].indexOf(f)] : String(Math.round(v)), P + lw - 8, yv + 4); }
           c.strokeStyle = C.accent; c.lineWidth = 3;
           for (let k = 1; k < n; k++) if (pts[k].v != null && pts[k - 1].v != null) { c.beginPath(); c.moveTo(X(k - 1), Y(pts[k - 1].v, yy)); c.lineTo(X(k), Y(pts[k].v, yy)); c.stroke(); }
-          pts.forEach((q, k) => { if (q.v == null) return; c.beginPath(); c.arc(X(k), Y(q.v, yy), 5, 0, Math.PI * 2); c.fillStyle = q.hollow ? C.bg : C.accent; c.fill(); c.lineWidth = 2; c.stroke(); });
+          pts.forEach((q, k) => { if (q.v == null) return; c.beginPath(); c.arc(X(k), Y(q.v, yy), 5, 0, Math.PI * 2); c.fillStyle = q.hollow ? (G ? "#232043" : C.bg) : C.accent; c.fill(); c.lineWidth = 2; c.stroke(); });
           c.fillStyle = C.muted; c.textAlign = "center"; pts.forEach((q, k) => { if (k % every === 0 || k === n - 1) c.fillText(q.label, X(k), yy + H + 28); }); c.textAlign = "left"; c.lineWidth = 1;
         }, H + 38);
+        if (G) y += 6;
       }
       if (s.text) { measure.font = font(16); for (const ln of wrapText(measure, s.text, inner)) push((c, yy) => { c.font = font(16); c.fillStyle = C.ink; c.fillText(ln, P, yy + 17); }, ln ? 23 : 12); y += 6; }
       if (s.md) {
@@ -9185,8 +9425,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const ctx = cv.getContext("2d"); ctx.scale(scale, scale);
     if (G) { const g = ctx.createLinearGradient(0, 0, 0, y); g.addColorStop(0, "#1b1836"); g.addColorStop(1, "#141226"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, y);
       const Y = y;
-      ctx.fillStyle = "rgba(255,255,255,.025)"; for (let yy = 0; yy < y; yy += 36) for (let xx = (yy / 36) % 2 ? 18 : 0; xx < W; xx += 36) { ctx.beginPath(); ctx.moveTo(xx, yy - 9); ctx.lineTo(xx + 7, yy); ctx.lineTo(xx, yy + 9); ctx.lineTo(xx - 7, yy); ctx.closePath(); ctx.fill(); }   // faint diamonds
-      {   // spotlight (Daby 12/29): soft glow from the top, dark edges, scattered gold sparkles
+      {   // spotlight (Daby 12/29; no diamond pattern behind images since 12/29): soft glow from the top, dark edges, scattered gold sparkles
         const rg = ctx.createRadialGradient(W / 2, 0, 20, W / 2, 0, W * 0.9); rg.addColorStop(0, "rgba(124,92,230,.38)"); rg.addColorStop(.55, "rgba(70,50,150,.12)"); rg.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, Y);
         const vg = ctx.createLinearGradient(0, 0, W, 0); vg.addColorStop(0, "rgba(0,0,0,.35)"); vg.addColorStop(.18, "rgba(0,0,0,0)"); vg.addColorStop(.82, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.35)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, Y);
         let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;

@@ -31,7 +31,7 @@ CARDS = """() => [...document.querySelectorAll('#vid-result .vcard[data-key]')].
   vals: Object.fromEntries([...c.querySelectorAll('[data-f]')].filter(x => 'value' in x && x.type !== 'radio').map(x => [x.dataset.f, x.value])),
   unsure: [...c.querySelectorAll('.unsure')].map(x => x.dataset.f), on: c.querySelector('.von').checked }))"""
 WANT = {   # by preset number: member, mystling, gear we can see (slot: set, quality)
-  1: ("daybee", "Death Mage", {"weapon": ("Dragoon", "Chaotic"), "amulet": ("Dragoon", "Chaotic")}),
+  1: ("daybee", "Death Mage", {"weapon": ("Dragoon", "Chaotic"), "amulet": ("Dragoon", "Godforge ★5")}),   # amulet: Godforge ★5 on file, read as Chaotic, kept (Daby 12/30)
   3: ("Shoex", "Queen Medusa", {"weapon": ("Oracle", "Chaotic"), "helmet": ("Oracle", "Chaotic")}),
   4: ("Heynow", "Death Mage", {"weapon": ("Dragoon", "Chaotic")}),
   5: ("Venom17", "Snow Owl", {"armor": ("Dragoon", "Chaotic")}),
@@ -46,6 +46,11 @@ async def main():
         c = await b.new_context(viewport={"width": 1200, "height": 900}); await c.add_init_script("window.__expose = true;" + MOCK + SAMPLE)
         pg = await c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto("http://127.0.0.1:8812/index.html#roster"); await pg.wait_for_timeout(2500)
+        # gear on file before the read (Daby 12/30: readers never lower a tier): daybee's amulet is Dragoon Godforge ★5 (the video
+        # reads Dragoon Chaotic → keep ★5); his weapon is Oracle Godforge ★3 (the video reads Dragoon → a set change, taken as read)
+        await pg.evaluate("""(()=>{ const m = window.__memberGet('m-daybee'); m.preset = m.preset || {}; m.preset.gear = { ...(m.preset.gear || {}),
+          amulet: { set: 'Dragoon', q: 'Godforge ★5' }, weapon: { set: 'Oracle', q: 'Godforge ★3' } }; m.preset.mystling = { name: 'Death Mage', stars: 12 }; m.preset.chars = [{ name: 'Cleo', star: null }, { name: 'Demeter', star: null }, { name: 'Thor', star: null }]; window.__store.set('roster/m-daybee', m); window.__fire(); })()""")
+        await pg.wait_for_timeout(500)
         await pg.click("#btn-vid"); await pg.select_option("#vid-target", "__presets"); await pg.set_input_files("#vid-file", FIX); await pg.click("#btn-vid-read")
         await pg.wait_for_function("document.querySelector('#vid-status').textContent.startsWith('Found') || /went wrong/.test(document.querySelector('#vid-status').textContent)", timeout=240000)
         st = await pg.inner_text("#vid-status")
@@ -54,9 +59,29 @@ async def main():
         check("who's registered: Left in order, labelled not a plan", "Left (8): daybee 10.56 · Zeuzo 10.39 · Shoex 9.72 · Heynow 9.45 · Venom17 8.96 · DrShabz 7.90 · Archerojj 7.79 · Gaga94 6.76" in reg and "not a plan" in reg, reg[:300])
         cards = await pg.evaluate(CARDS)
         check("one card per preset", len(cards) == 8, str(len(cards)))
+        dcard = [cd for cd in cards if cd["vals"].get("member") == "m-daybee"]
+        kept = await pg.evaluate("(() => { const c = [...document.querySelectorAll('#vid-result .vcard[data-key]')].find(c => (c.querySelector('[data-f=member]') || {}).value === 'm-daybee'); return c ? c.innerText.replace(/\\s+/g, ' ') : '' })()")
+        if _os.environ.get("SHOT"):
+            await pg.set_viewport_size({"width": 390, "height": 1400})
+            await pg.evaluate("(() => { const c = [...document.querySelectorAll('#vid-result .vcard[data-key]')].find(c => (c.querySelector('[data-f=member]') || {}).value === 'm-daybee'); c.scrollIntoView(); })()")
+            await pg.wait_for_timeout(300)
+            await pg.locator("#vid-result .vcard[data-key]").first.screenshot(path="/tmp/swap-card.png")
+            await pg.set_viewport_size({"width": 1200, "height": 900})
+        check("daybee's card flags the weapon set swap (Oracle on file → Dragoon) in gold", "set swap" in kept, kept[-300:])
+        check("daybee's card flags the deployed character change (Cleo on file → Helix)", "different character" in kept, kept[:300])
+        nsw = await pg.evaluate("(() => { const c = [...document.querySelectorAll('#vid-result .vcard[data-key]')].find(c => (c.querySelector('[data-f=member]') || {}).value === 'm-daybee'); return c ? c.querySelectorAll('[data-swap]').length : -1 })()")
+        check("…as two gold 'now:' lines (weapon, deployed), nothing else", nsw == 2, str(nsw))
+        check("daybee's card says the higher tier on file was kept", "higher tier on file kept" in kept or "kept (read as Chaotic" in kept, kept[-300:])
         names = [cd["vals"].get("member") for cd in cards]
         check("presets matched to players by order", names == ["m-daybee", "m-zeuzo", "m-shoex", "m-heynow", "m-venom17", "m-drshabz", "m-archerojj", "m-gaga94"], str(names))
         check("characters from Claude in the boxes", [cards[0]["vals"].get(k) for k in ("c0", "c1", "c2")] == ["Helix", "Demeter", "Thor"])
+        # Gilgamesh (new Dec 2026): Claude's answer is accepted in any case, and he's in the card's character picker
+        canon = await pg.evaluate("['Gilgamesh','gilgamesh',' GILGAMESH '].map(window.__charCanon)")
+        check("Gilgamesh accepted from Claude's answer (any case)", canon == ["Gilgamesh"] * 3, str(canon))
+        opts = await pg.eval_on_selector("#vid-result .vcard [data-f=c2]", "s => [...s.options].map(o => o.value)")
+        check("Gilgamesh in the preset card's character picker", "Gilgamesh" in opts, str(opts))
+        pp = await pg.evaluate("window.__lastPrompt || ''")
+        check("the prompt names Gilgamesh and describes his portrait", "Gilgamesh" in pp and "red diamond mark" in pp)
         check("an unsure character is outlined (Zeuzo's resonance 2)", "c2" in cards[1]["unsure"], str(cards[1]["unsure"]))
         check("range and movement read", cards[0]["vals"].get("range") == "Mid" and cards[0]["vals"].get("movement") == "Balanced")
         for n, (who, myst, gear) in WANT.items():
@@ -87,6 +112,14 @@ async def main():
         check("saved 8 presets", "Saved 8 presets" in msg, msg[-200:])
         d = await pg.evaluate("window.__store.get('roster/m-daybee')")
         pr = d.get("preset", {})
+        gg = pr.get("gear", {})
+        gh = await pg.evaluate("window.__store.get('gearhist/m-daybee')")
+        ev = (gh or {}).get("events", [])
+        check("the weapon swap is added to daybee's gear history (preset video), the kept tier is not", ev and ev[-1]["src"] == "preset video" and [c["slot"] for c in ev[-1]["changes"]] == ["weapon"] and ev[-1]["changes"][0]["from"]["set"] == "Oracle" and ev[-1]["changes"][0]["to"]["set"] == "Dragoon", json.dumps(gh)[:300])
+        check("the character change is tracked with it (deployed Cleo → Helix; resonances unchanged, not tracked)", ev and ev[-1].get("chars") == {"deployed": {"from": "Cleo", "to": "Helix"}}, json.dumps(ev[-1].get("chars") if ev else None))
+        check("daybee: Death Mage keeps ★12 on file (read as ★9)", (pr.get("mystling") or {}).get("stars") == 12, str(pr.get("mystling")))
+        check("daybee: amulet keeps Godforge ★5 (read as Chaotic, same set)", gg.get("amulet") == {"set": "Dragoon", "q": "Godforge ★5"}, str(gg.get("amulet")))
+        check("daybee: weapon set change Oracle → Dragoon taken as read", (gg.get("weapon") or {}).get("set") == "Dragoon" and (gg.get("weapon") or {}).get("q") == "Chaotic", str(gg.get("weapon")))
         check("daybee: Expedition preset saved (characters, mystling, behavior)", [x and x.get("name") for x in pr.get("chars", [])] == ["Helix", "Demeter", "Thor"] and pr.get("mystling", {}).get("name") == "Death Mage" and pr.get("behavior") == {"range": "Mid", "movement": "Balanced"}, json.dumps(pr)[:300])
         check("daybee: runes saved into the preset (an unsure one is left for the review)", sum(len(v) for v in pr.get("runes", {}).values()) >= 9, json.dumps({k: len(v) for k, v in pr.get("runes", {}).items()}))
         nr = await pg.evaluate("['daybee','zeuzo','shoex','heynow','venom17','drshabz','archerojj','gaga94'].map(k => Object.values((window.__store.get('roster/m-' + k) || {}).preset?.runes || {}).reduce((a, v) => a + v.length, 0))")

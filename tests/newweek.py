@@ -34,7 +34,7 @@ async def main():
         check("round dates from the countdowns, in order", all(len(v) == 10 for v in (vals[2], vals[5], vals[8])) and vals[2] < vals[5] < vals[8], str(vals[2::3]))
         t = await pg.inner_text("#exp-new-week-box")
         check("says 3 of 3 rounds filled", "3 of 3 rounds filled in" in t)
-        check("each round shows when lanes lock, with a time zone", t.count("Lanes lock ") == 3 and "Times are shown in your time zone" in t, t[-400:])
+        check("locks off (Daby 12/30): no lane or preset lock times in the new-week form", t.count("Lanes lock ") == 0 and "presets lock" not in t, t[-400:])
         check("instructions with 4 example screenshots", await pg.locator("#exp-new-week-box details img").count() == 4)
         bw = await pg.evaluate("Math.max(...[...document.querySelectorAll('#exp-new-week-box .nw-round input')].map(i=>i.getBoundingClientRect().right))")
         check("round fields fit the phone screen", bw <= 390, str(bw))
@@ -77,7 +77,7 @@ async def main():
             pt = await ct.new_page(); await pt.goto("http://127.0.0.1:8804/index.html#expedition"); await pt.wait_for_timeout(2000)
             await pt.click("#exp-new-week"); await pt.wait_for_timeout(100)
             lk = await pt.inner_text("#exp-new-week-box .nw-round >> nth=0")
-            check(f"{tzid}: lock shown as {want}", want in lk, lk)
+            check(f"{tzid}: no lock time shown (locks off, Daby 12/30)", "lock" not in lk.lower() and want not in lk, lk)   # want: what it showed with locks on
             await ct.close()
         check("no page errors", not errs, str(errs[:3]))
         await b.close()

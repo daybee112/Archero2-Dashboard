@@ -59,6 +59,9 @@ async def main():
         await c.add_init_script("window.__preseed = " + json.dumps(pre) + ";" + MOCK + SCRIPT)
         pg = await c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto("http://127.0.0.1:8795/index.html#roster"); await pg.wait_for_timeout(3000)
+        # star counts only go up (Daby 12/30): 20 Mythic stars on file, the video reads 15 → keep 20; Legendary 10 on file, read 15 → 15
+        await pg.evaluate("""(()=>{ const m = window.__memberGet('m-daybee'); m.artifacts = { ...(m.artifacts || {}), mythic: 20, leg: 10 }; window.__store.set('roster/m-daybee', m); window.__fire(); })()""")
+        await pg.wait_for_timeout(500)
         check("officer sees Import profile video", await pg.is_visible("#btn-vid"))
         await pg.click("#btn-vid")
         opts = await pg.eval_on_selector_all("#vid-target option", "o=>o.map(x=>x.value)")
@@ -81,7 +84,8 @@ async def main():
         check("two players found (repeat namecards and a second visit merged, no duplicates)", len(cards) == 2, str(len(cards)))
         d0 = cards[0]["vals"]
         check("daybee matched to the roster, power and artifact totals (Mythic 15, Leg 15) with no double count",
-              d0.get("member") == "m-daybee" and d0.get("power") == "11.07" and d0.get("mythic") == "15" and d0.get("leg") == "15", json.dumps(d0)[:300])
+              d0.get("member") == "m-daybee" and d0.get("power") == "11.07" and d0.get("mythic") == "20" and d0.get("leg") == "15", json.dumps(d0)[:300])
+        check("Mythic: 20 on file kept over the 15 read, and the card says so", "kept (read as 15)" in cards[0]["text"], cards[0]["text"][:300])
         check("daybee: now values shown under each box", "now:" in cards[0]["text"])
         check("daybee: mystling matched on the device, stars counted by colour (4 yellow + 1 cyan = 9, beats Claude's 14)", d0.get("myst") == "Death Mage" and d0.get("mstars") == "9", json.dumps(d0)[:200])
         import re as _re
@@ -112,7 +116,7 @@ async def main():
         check("new member added with the corrected name and power", len(ng) == 1 and ng[0]["power"]["m"] == 7.5 and ng[0].get("mainBuild", {}).get("gear", {}).get("boots", {}).get("set") == "Oracle", json.dumps(ng)[:300])
         check("Save button shows Saved afterwards", (await pg.inner_text("#vid-save")) == "Saved" and await pg.is_disabled("#vid-save"))
         doc = await pg.evaluate("window.__store.get('roster/m-daybee')")
-        check("roster updated: power, artifacts, mystling", doc and doc["power"]["m"] == 11.07 and doc["power"]["src"] == "profile video" and doc["artifacts"]["mythic"] == 15 and doc["artifacts"]["leg"] == 15 and "Death Mage" in doc.get("mystlingSeen", ""), json.dumps(doc)[:300] if doc else "none")
+        check("roster updated: power, artifacts, mystling", doc and doc["power"]["m"] == 11.07 and doc["power"]["src"] == "profile video" and doc["artifacts"]["mythic"] == 20 and doc["artifacts"]["leg"] == 15 and "Death Mage" in doc.get("mystlingSeen", ""), json.dumps(doc)[:300] if doc else "none")
         ev = await pg.evaluate("[...window.__store.entries()].filter(([k])=>k.startsWith('audit/u-officer/months')).flatMap(([k,v])=>v.events||[])")
         check("logged in the activity log", any("profile video" in (e.get("detail") or "") for e in ev), str([e.get("detail") for e in ev][-3:]))
         mb = doc.get("mainBuild") or {}
@@ -179,8 +183,9 @@ async def main():
         check("batches respect the platform's image limit (3)", max(bt) <= 3, str(bt))
         msg = await p2.inner_text("#vid-result .hintbox.err")
         check("one unreadable screen reported with the reason", msg.startswith("1 of") and "picture was rejected" in msg, msg)
-        c2v = (await p2.evaluate(CARDS))[0]["vals"]
-        check("failed-once batch recovered by reading singly (artifacts still complete)", c2v.get("mythic") == "15" and c2v.get("leg") == "15", json.dumps(c2v)[:200])
+        c2c = (await p2.evaluate(CARDS))[0]; c2v = c2c["vals"]
+        # the seeded roster has daybee at 28 Legendary stars, so the card keeps 28 and notes the 15 it read (Daby 12/30)
+        check("failed-once batch recovered by reading singly (artifacts still complete)", c2v.get("mythic") == "15" and (c2v.get("leg") == "15" or "kept (read as 15)" in c2c["text"]), json.dumps(c2v)[:200])
         check("mystling missing because screen 5 failed", c2v.get("myst") == "")
         await p2.evaluate("window.__failAlways = 0")
         await p2.click("#vid-result .hintbox.err button"); await p2.wait_for_timeout(1500)
