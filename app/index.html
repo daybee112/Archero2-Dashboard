@@ -3305,7 +3305,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const numOf = (c) => (marks.find(k => k.c === c) || {}).n || null;
     const items = shown.map(c => ({ ...c, n: numOf(c), groups: gearGroups(c.changes), cmp: gearCmpText(gearCompare(rows, gsAll, all, all.indexOf(c))) }));
     const st = tl[0] || null, full = tl.find(r => r.anyFirst);
-    return { has, tl, bands: has ? bands : null, marks, items, start: st && { date: st.date, groups: gearGroups(GSLOTS.filter(k => st.gear[k]).map(k => ({ slot: k, from: null, to: st.gear[k] }))), full: full && full.date },
+    return { has, tl, bands: has ? bands : null, marks, items, start: st && { date: st.date, late: cRows.some(x => x.rdate && x.rdate < st.date), unrec: cRows.filter((x, i) => x.rdate && x.rdate < st.date && !(gsC[i] && gsC[i].set)).length, groups: gearGroups(GSLOTS.filter(k => st.gear[k]).map(k => ({ slot: k, from: null, to: st.gear[k] }))), full: full && full.date },
       unknown: !has || bands.some(b => !b.set) || timeBands(tl, cRows)?.some(b => !b.set), mixed: bands.some(b => b.set === "Mixed") || !!timeBands(tl, cRows)?.some(b => b.set === "Mixed"), times: cRows.map(x => x.rdate ? isoT(x.rdate) : NaN), tBands: has ? timeBands(tl, cRows) : null };
   }
   // gear set shading by date for calendar-spaced charts (Daby 12/30): gray before the first record and where a set change
@@ -3890,7 +3890,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: GV.has ? "DPS and gear" : "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)], bands: GV.bands, marks: GV.marks, times: GV.times, tBands: GV.tBands },
             notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.mixed ? ", teal = mixed (pieces from more than one set)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` : "", GV.has && GV.marks.length ? "Dashed lines = gear swaps, numbered to match Gear changes below" : ""].filter(Boolean) }; })() : null,
           GV.has ? { heading: "Gear changes", bullets: [...[...GV.items].reverse().map(c => `${c.n ? "(" + c.n + ") " : ""}${ghDay(c.date)}: ${c.groups.map(g => `${g.label} ${g.from ? gearQ(g.from) + " → " : ""}${gearQ(g.to)}`).join("; ")} · ${c.cmp.t}${c.cmp.lbl ? c.cmp.lbl + " · " + c.cmp.n : ""}`),
-              GV.start ? `${ghDay(GV.start.date)}: started on ${GV.start.groups.map(g => g.label + " " + gearQ(g.to)).join("; ")}${GV.start.full ? ` · full set first recorded ${ghDay(GV.start.full)}` : ""}` : ""].filter(Boolean),
+              GV.start ? `${ghDay(GV.start.date)}: ${GV.start.late ? "first gear record" : "started on"} ${GV.start.groups.map(g => g.label + " " + gearQ(g.to)).join("; ")}${GV.start.full ? ` · full set first recorded ${ghDay(GV.start.full)}` : ""}${GV.start.unrec ? ` · ${GV.start.unrec} earlier round${GV.start.unrec > 1 ? "s have" : " has"} no gear on record` : ""}` : ""].filter(Boolean),
             notes: ["Before Dec 29, dates are when the roster was updated, which can be after the gear changed."] } : null,
           { heading: "Damage by round", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Lane", w: 0.6 }, { label: "Damage", align: "right" }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.7 }],
             rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, { text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane], color: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "bad" : null }, x.dmg != null ? fmtK(x.dmg) : "—", x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—"]) } },
@@ -3929,8 +3929,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           el("div", { class: "small muted" }, c.cmp.t, c.cmp.lbl ? el("b", { class: c.cmp.cls, text: c.cmp.lbl }) : null, c.cmp.lbl ? " · " + c.cmp.n : ""),
           el("div", { class: "small muted", text: GEAR_SRC[c.src] || c.src })))),
       GV.start ? el("div", { class: "gh" }, el("span", { class: "ghd", text: ghDay(GV.start.date) }),
-        el("div", {}, el("div", { class: "ghl" }, el("span", { class: "muted", text: "Started on" }), ...GV.start.groups.flatMap(g => [el("span", { class: "muted", text: g.label }), gearChip(g.to)])),
-          GV.start.full ? el("div", { class: "small muted", text: `full set first recorded ${ghDay(GV.start.full)}` }) : null)) : null);
+        el("div", {}, el("div", { class: "ghl" }, el("span", { class: "muted", text: GV.start.late ? "First gear record" : "Started on" }), ...GV.start.groups.flatMap(g => [el("span", { class: "muted", text: g.label }), gearChip(g.to)])),
+          GV.start.full ? el("div", { class: "small muted", text: `full set first recorded ${ghDay(GV.start.full)}` }) : null,
+          GV.start.unrec ? el("div", { class: "small muted", text: `${GV.start.unrec} earlier round${GV.start.unrec > 1 ? "s have" : " has"} no gear on record` }) : null)) : null);
     box.append(kpis,
       el("h3", { text: GV.has ? "DPS and gear" : "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart", bands: GV.bands, marks: GV.marks, times: GV.times, tBands: GV.tBands }),
       el("p", { class: "small muted", style: "margin:0", text: "Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out)." }),
@@ -5032,6 +5033,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const old = memberById(m.id);
     if (!old || presetKey(old.preset) !== presetKey(m.preset)) { if (!(doc.presetUpdatedAt > presetTime(old || {}))) doc.presetUpdatedAt = Date.now(); }
     doc.updatedAt = Date.now(); doc.updatedBy = myId; doc.v = 1;
+    // joins and departures, going forward (Daby 12/30): the week and day someone is added, leaves, or comes back
+    const day = localDate(Date.now()), tue = new Date(day + "T12:00:00"); tue.setDate(tue.getDate() - ((tue.getDay() + 5) % 7)); const wk = localDate(tue.getTime());
+    const gh = Array.isArray(doc.guildHistory) ? doc.guildHistory : [];
+    if (!old) { if (!doc.joinedWeek) doc.joinedWeek = wk; doc.guildHistory = [...gh, { event: "joined", date: day }]; }
+    else if (doc.status === "left" && old.status !== "left") { if (!doc.leftAfter || doc.leftAfter < wk) doc.leftAfter = wk; doc.guildHistory = [...gh, { event: "left", date: day }]; }
+    else if (old.status === "left" && doc.status !== "left") { delete doc.leftAfter; doc.guildHistory = [...gh, { event: "rejoined", date: day }]; }
     const before = old ? clone(old) : {}; delete before.id;
     await db.doc("roster/" + m.id).set(doc);
     logEvent(action, detail, { changes: diffObj(before, doc).filter(c => !/^(linkedUser\.at|presetDate):/.test(c)) });
