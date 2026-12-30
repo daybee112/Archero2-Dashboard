@@ -49,7 +49,7 @@ async def main():
         # gear on file before the read (Daby 12/30: readers never lower a tier): daybee's amulet is Dragoon Godforge ★5 (the video
         # reads Dragoon Chaotic → keep ★5); his weapon is Oracle Godforge ★3 (the video reads Dragoon → a set change, taken as read)
         await pg.evaluate("""(()=>{ const m = window.__memberGet('m-daybee'); m.preset = m.preset || {}; m.preset.gear = { ...(m.preset.gear || {}),
-          amulet: { set: 'Dragoon', q: 'Godforge ★5' }, weapon: { set: 'Oracle', q: 'Godforge ★3' } }; window.__store.set('roster/m-daybee', m); window.__fire(); })()""")
+          amulet: { set: 'Dragoon', q: 'Godforge ★5' }, weapon: { set: 'Oracle', q: 'Godforge ★3' } }; m.preset.mystling = { name: 'Death Mage', stars: 12 }; window.__store.set('roster/m-daybee', m); window.__fire(); })()""")
         await pg.wait_for_timeout(500)
         await pg.click("#btn-vid"); await pg.select_option("#vid-target", "__presets"); await pg.set_input_files("#vid-file", FIX); await pg.click("#btn-vid-read")
         await pg.wait_for_function("document.querySelector('#vid-status').textContent.startsWith('Found') || /went wrong/.test(document.querySelector('#vid-status').textContent)", timeout=240000)
@@ -103,6 +103,7 @@ async def main():
         d = await pg.evaluate("window.__store.get('roster/m-daybee')")
         pr = d.get("preset", {})
         gg = pr.get("gear", {})
+        check("daybee: Death Mage keeps ★12 on file (read as ★9)", (pr.get("mystling") or {}).get("stars") == 12, str(pr.get("mystling")))
         check("daybee: amulet keeps Godforge ★5 (read as Chaotic, same set)", gg.get("amulet") == {"set": "Dragoon", "q": "Godforge ★5"}, str(gg.get("amulet")))
         check("daybee: weapon set change Oracle → Dragoon taken as read", (gg.get("weapon") or {}).get("set") == "Dragoon" and (gg.get("weapon") or {}).get("q") == "Chaotic", str(gg.get("weapon")))
         check("daybee: Expedition preset saved (characters, mystling, behavior)", [x and x.get("name") for x in pr.get("chars", [])] == ["Helix", "Demeter", "Thor"] and pr.get("mystling", {}).get("name") == "Death Mage" and pr.get("behavior") == {"range": "Mid", "movement": "Balanced"}, json.dumps(pr)[:300])
