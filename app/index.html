@@ -3244,7 +3244,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (x.snap) return { gear: x.snap, set: mainSet(x.snap), known: true, setKnown: true, src: "round" };
     if (!tl.length || !x.rdate) return null;
     const t = isoT(x.rdate); let i = -1;
-    tl.forEach((r, k) => { if (isoT(r.date) <= t) i = k; });
+    tl.forEach((r, k) => { const d = isoT(r.date); if (d < t || (d === t && (r.kind !== "change" || r.atRound))) i = k; });   // a swap logged on a round's day counts from the next round, like its line
     if (i < 0 && !(tl[0] && tl[0].date && ghDay(tl[0].date) === ghDay(x.rdate))) { const f0 = !x.off && (tl.fills || []).find(f => x.rdate >= f.from && x.rdate < f.to);
       return f0 ? { gear: null, set: f0.set, known: false, setKnown: true, src: "fill" } : { gear: null, set: "", known: false, setKnown: false, src: "none" }; }   // played before any gear was on record
     const cur = tl[Math.max(i, 0)], next = tl.slice(i + 1).find(r => r.kind === "change");
@@ -3302,7 +3302,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (has) cRows.forEach((x, i) => { const k = gsC[i] ? gsC[i].set : ""; const b = bands[bands.length - 1]; if (b && b.set === k) b.i1 = i; else bands.push({ i0: i, i1: i, set: k }); });
     const first = rows.find(x => x.rdate)?.rdate, last = [...rows].reverse().find(x => x.rdate)?.rdate;
     const all = has ? gearChanges(rows, tl) : [], shown = all.filter(c => (!first || c.date >= first) && (!last || c.date <= last));
-    const marks = shown.map(c => ({ t: isoT(c.date), i: cRows.findIndex(x => x.rdate && (c.atRound ? x.rdate >= c.date : x.rdate > c.date)), date: c.date, c })).filter(k => k.i > 0).map((k, j) => ({ i: k.i, t: k.t, date: k.date, n: j + 1, c: k.c }));
+    const marks = shown.map(c => ({ t: isoT(c.date) + (c.atRound ? 0 : DAY / 2), i: cRows.findIndex(x => x.rdate && (c.atRound ? x.rdate >= c.date : x.rdate > c.date)), date: c.date, c })).filter(k => k.i > 0).map((k, j) => ({ i: k.i, t: k.t, date: k.date, n: j + 1, c: k.c }));
     const numOf = (c) => (marks.find(k => k.c === c) || {}).n || null;
     const items = shown.map(c => ({ ...c, n: numOf(c), groups: gearGroups(c.changes), cmp: gearCmpText(gearCompare(rows, gsAll, all, all.indexOf(c))) }));
     const st = tl[0] || null, full = tl.find(r => r.anyFirst);
@@ -3316,7 +3316,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const T0 = Math.min(...ts), T1 = Math.max(...ts), out = [];
     const put = (a, b, set) => { a = Math.max(a, T0); b = Math.min(b, T1); if (b <= a) return; const l = out[out.length - 1]; if (l && l.set === set && Math.abs(l.t1 - a) < DAY) l.t1 = b; else out.push({ t0: a, t1: b, set }); };
     put(T0, isoT(tl[0].date), "");
-    tl.forEach((r, k) => { const a = isoT(r.date), b = k + 1 < tl.length ? isoT(tl[k + 1].date) : T1 + DAY, set = mainSet(r.gear), nx = tl.slice(k + 1).find(q => q.kind === "change");
+    const at0 = (r) => isoT(r.date) + (r.kind === "change" && !r.atRound ? DAY / 2 : 0);   // a swap logged on a day takes effect after that day's rounds
+    tl.forEach((r, k) => { const a = at0(r), b = k + 1 < tl.length ? at0(tl[k + 1]) : T1 + DAY, set = mainSet(r.gear), nx = tl.slice(k + 1).find(q => q.kind === "change");
       if (nx && mainSet(nx.gear) !== set && b - a > GEAR_STALE * DAY) { put(a, a + GEAR_STALE * DAY, set); put(a + GEAR_STALE * DAY, b, ""); } else put(a, b, set); });
     let res = out;
     for (const f of tl.fills || []) { const f0 = isoT(f.from), f1 = isoT(f.to), nx = [];
