@@ -116,6 +116,7 @@ async def main():
         gh = await pg.evaluate("window.__store.get('gearhist/m-daybee')")
         ev = (gh or {}).get("events", [])
         check("the weapon swap is added to daybee's gear history (preset video), the kept tier is not", ev and ev[-1]["src"] == "preset video" and [c["slot"] for c in ev[-1]["changes"]] == ["weapon"] and ev[-1]["changes"][0]["from"]["set"] == "Oracle" and ev[-1]["changes"][0]["to"]["set"] == "Dragoon", json.dumps(gh)[:300])
+        check("the character change is tracked with it (deployed Cleo → Helix; resonances unchanged, not tracked)", ev and ev[-1].get("chars") == {"deployed": {"from": "Cleo", "to": "Helix"}}, json.dumps(ev[-1].get("chars") if ev else None))
         check("daybee: Death Mage keeps ★12 on file (read as ★9)", (pr.get("mystling") or {}).get("stars") == 12, str(pr.get("mystling")))
         check("daybee: amulet keeps Godforge ★5 (read as Chaotic, same set)", gg.get("amulet") == {"set": "Dragoon", "q": "Godforge ★5"}, str(gg.get("amulet")))
         check("daybee: weapon set change Oracle → Dragoon taken as read", (gg.get("weapon") or {}).get("set") == "Dragoon" and (gg.get("weapon") or {}).get("q") == "Chaotic", str(gg.get("weapon")))

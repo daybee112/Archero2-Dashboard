@@ -68,24 +68,10 @@ async def main():
         sp = await pg.evaluate("(()=>{const s=window.__lastImgSpec; if(!s) return null; const c=s.sections.find(x=>x && x.chart); const g=s.sections.find(x=>x && x.heading==='Gear changes'); return {h:c&&c.heading, bands:c&&c.chart.bands.length, marks:c&&c.chart.marks.length, gear:g&&g.bullets}})()")
         check("image: DPS and gear chart with bands and marks, and a Gear changes list", sp and sp["h"] == "DPS and gear" and sp["bands"] == 3 and sp["marks"] == 1 and sp["gear"] and sp["gear"][0].startswith("Nov 14: All 6 Oracle Chaotic → Dragoon Chaotic"), str(sp))
         await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
-        # lane-lock save: a round that locked a few hours ago gets each deployed player's gear
-        now = datetime.datetime.now(datetime.UTC)
-        rd = (now if now.hour >= 13 else now - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
-        wk = "2026-12-29"
-        await pg.evaluate(f"""(()=>{{ window.__store.set('expedition/{wk}', {{label:'Week of Dec 29', group:[], standings:[], v:3}});
-          window.__store.set('expedition/{wk}/rounds/1', {{n:1, date:'{rd}', opponent:'Testers', status:'planned', our:{{left:{{players:['Ilportoghese','Hago26']}}, middle:{{players:[]}}, right:{{players:[]}}}}, v:3}});
-          window.__fire(); }})()""")
-        await pg.wait_for_timeout(1200); await pg.evaluate("window.__gearSnap()"); await pg.wait_for_timeout(600)
-        snap = await pg.evaluate(f"window.__store.get('gearsnap/{wk}-r1')")
-        check("lane lock: gear saved for the deployed players", snap and set(snap["gear"]) == {"Ilportoghese", "Hago26"} and snap["round"] == 1 and snap["gear"]["Ilportoghese"]["weapon"]["set"], json.dumps(snap)[:200])
-        logged = await pg.evaluate("JSON.stringify([...window.__store.entries()].filter(([k])=>k.startsWith('audit/')).map(([,v])=>v))")
-        check("…and logged", "saved deployed players' gear at lane lock" in logged)
-        # saved gear wins over the backfill for that round
-        await pg.evaluate(f"""(()=>{{ const s=window.__store.get('gearsnap/{wk}-r1'); s.gear.Ilportoghese.weapon.set='Griffin'; s.gear.Ilportoghese.amulet={{set:'Griffin',q:'Chaotic'}}; s.gear.Ilportoghese.ring={{set:'Griffin',q:'Chaotic'}}; s.gear.Ilportoghese.helmet={{set:'Griffin',q:'Chaotic'}}; window.__store.set('gearsnap/{wk}-r1', s);
-          const r=window.__store.get('expedition/{wk}/rounds/1'); r.stats=[{{lane:'left', ign:'Ilportoghese', dmg:900000, surv:10}}]; r.result='won'; r.laneResults={{left:{{result:'won',dur:10}}}}; window.__store.set('expedition/{wk}/rounds/1', r); window.__fire(); }})()""")
-        await pg.wait_for_timeout(800)
-        v2 = await pg.evaluate("window.__gearView('Ilportoghese')")
-        check("a round with saved gear is shaded by it", v2["bands"][-1]["set"] == "Griffin", str(v2["bands"]))
+        # no lane-lock saves (Daby 12/30): a round's weapon set comes from the gear history on the round's date
+        ws = await pg.evaluate("[['2026-11-07'], ['2026-11-12'], ['2026-11-21']].map(([d]) => window.__weaponSetOn('Ilportoghese', { date: d }))")
+        check("round chips by date: Oracle (Nov 7), not on record (Nov 12, set change to come), Dragoon (Nov 21)", ws == ["Oracle", None, "Dragoon"], str(ws))
+        check("nothing saved at lane lock", not await pg.evaluate("[...window.__store.keys()].some(k => k.startsWith('gearsnap/'))"))
         # a player's own gear swap (on their record) is copied into gear history once by an officer's dashboard (Daby 12/30)
         await pg.evaluate("""(()=>{ window.__store.set('presets/u-ilp', { memberId: 'm-ilportoghese', ign: 'Ilportoghese', at: 1796000000000, v: 2,
           gearSwaps: [{ date: '2026-11-20', at: 1795600000000, src: "player's own edit", changes: [{ slot: 'boots', from: { set: 'Dragoon', q: 'Chaotic' }, to: { set: 'Griffin', q: 'Chaotic' } }] }] });
@@ -103,10 +89,6 @@ async def main():
         # members: see the section, never write a save
         pm, e2 = await page(b, member=True)
         check("member sees the gear history", await pm.locator("#rep-card-gear").count() == 1)
-        await pm.evaluate(f"""(()=>{{ window.__store.set('expedition/{wk}', {{label:'Week of Dec 29', group:[], standings:[], v:3}});
-          window.__store.set('expedition/{wk}/rounds/1', {{n:1, date:'{rd}', opponent:'Testers', status:'planned', our:{{left:{{players:['Ilportoghese']}}, middle:{{players:[]}}, right:{{players:[]}}}}, v:3}}); window.__fire(); }})()""")
-        await pm.wait_for_timeout(800); await pm.evaluate("window.__gearSnap()"); await pm.wait_for_timeout(400)
-        check("member's page doesn't save gear", not await pm.evaluate(f"window.__store.get('gearsnap/{wk}-r1')"))
         # phone: nothing runs off the screen
         pp, e3 = await page(b, vp=(390, 844))
         w = await pp.evaluate("[document.documentElement.scrollWidth, document.querySelector('#rep-card-gear').scrollWidth, document.querySelector('#rep-card-gear').clientWidth]")
