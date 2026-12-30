@@ -6,6 +6,22 @@
  },
  "releases": [
   {
+   "id": "v12.6.0",
+   "date": "2026-12-30",
+   "by": "Daby",
+   "title": "Gear history, smarter readers and Gilgamesh",
+   "changes": [
+    "Player performance: \"DPS by round\" becomes \"DPS and gear\" when a player has gear on record. The chart is shaded by gear set (gray where it isn't on record), dashed lines mark gear swaps, and a list of swaps shows the slots, before and after, and average DPS on either side with the round counts. The Copy image matches. History goes back to the Nov 19 roster, from the dated roster changes; tier upgrades aren't listed as swaps.",
+    "Gear swaps and character changes are now recorded the day they're saved, from every path: officers' edits, the video and screenshot readers, and players' own edits on the Builds and Roster tabs. Character changes are kept but not shown yet.",
+    "Readers never lower what's on file: a gear tier (Godforge levels read as Chaotic), artifact star totals or a mystling's stars keep the higher number, with a note on the review card. A different gear set or mystling is taken as read, and your own edits in the card win.",
+    "Review cards flag big changes on the \"now:\" line in gold: set swap, different character or different mystling. The gear section opens on its own when a set changed.",
+    "Played rounds' D/O chips and Dragoon counts come from the gear on record for that round's date, not today's gear.",
+    "New character: Gilgamesh (Legendary, Eternal Dominion). The preset reader knows his portrait.",
+    "Lane and preset locks are hidden for now: no Locked status, countdowns or lock times on rounds or in the new-week form.",
+    "Report images: charts sit on the same panel as tables, and the diamond pattern is gone from the background."
+   ]
+  },
+  {
    "id": "v12.5.0",
    "date": "2026-12-29",
    "by": "Daby",
