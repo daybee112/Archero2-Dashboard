@@ -3233,7 +3233,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     let g = clone(start.gear || {}); const out = [{ date: start.date, gear: clone(g), kind: "start", src: start.note || "", changes: [] }];
     for (const e of events) { const real = (e.changes || []).filter(c => !c.corr); if (!real.length) continue;
       for (const c of real) { if (c.to) g[c.slot] = c.to; else delete g[c.slot]; }
-      out.push({ date: e.date, gear: clone(g), kind: real.every(c => c.first) ? "first" : "change", src: e.src || "", changes: real.filter(c => !c.first) }); }
+      out.push({ date: e.date, gear: clone(g), kind: real.every(c => c.first) ? "first" : "change", anyFirst: real.some(c => c.first), src: e.src || "", changes: real.filter(c => !c.first) }); }
     return out;
   }
   // gear for one round row: { gear, set, known (all slots on record), setKnown, src }; null with no history at all
@@ -3297,7 +3297,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const all = has ? gearChanges(rows, tl) : [], shown = all.filter(c => (!first || c.date >= first) && (!last || c.date <= last));
     const marks = shown.map(c => ({ i: cRows.findIndex(x => x.rdate && (c.atRound ? x.rdate >= c.date : x.rdate > c.date)), date: c.date })).filter(k => k.i > 0);
     const items = shown.map(c => ({ ...c, groups: gearGroups(c.changes), cmp: gearCmpText(gearCompare(rows, gsAll, all, all.indexOf(c))) }));
-    const st = tl[0] || null, full = tl.find(r => r.kind === "first");
+    const st = tl[0] || null, full = tl.find(r => r.anyFirst);
     return { has, tl, bands: has ? bands : null, marks, items, start: st && { date: st.date, groups: gearGroups(GSLOTS.filter(k => st.gear[k]).map(k => ({ slot: k, from: null, to: st.gear[k] }))), full: full && full.date },
       unknown: gsC.some(g => g && !g.setKnown) };
   }
@@ -3807,15 +3807,18 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const act = allMembers().filter(m => (m.status || "active") === "active").sort((a, z) => a.ign.localeCompare(z.ign, undefined, { sensitivity: "base" }));
     if (!act.length) { box.append(el("h2", { text: "Player performance" }), el("p", { class: "small muted", text: "No players yet." })); return; }
     if (!repPlayer || !act.some(m => m.id === repPlayer)) { const me = myMember(); repPlayer = (me && act.some(m => m.id === me.id) ? me : [...act].sort((a, z) => (z.power?.m ?? 0) - (a.power?.m ?? 0))[0]).id; }
-    const m = act.find(x => x.id === repPlayer), seasons = seasonIds(), sn = seasons[0];
-    const scopeFn = repScope === "season" ? (x) => x.season === sn : () => true, scopeTxt = repScope === "season" ? `Season ${sn}` : "All seasons";
-    const all = playerRounds(m.ign), rows = all.filter(scopeFn), S = cardStats(rows), G = guildMedians(scopeFn);
+    const m = act.find(x => x.id === repPlayer), seasons = seasonIds(), all = playerRounds(m.ign);
+    // every season is pickable (Daby 12/30); "season" (the default) = the newest season this player has rounds in, so a
+    // new season with no rounds yet doesn't open on an empty card
+    const sn = repScope === "all" ? null : /^s\d+$/.test(repScope) ? Number(repScope.slice(1)) : (seasons.find(n => all.some(x => x.season === n)) ?? seasons[0]);
+    const scopeFn = sn != null ? (x) => x.season === sn : () => true, scopeTxt = sn != null ? `Season ${sn}` : "All seasons";
+    const rows = all.filter(scopeFn), S = cardStats(rows), G = guildMedians(scopeFn);
     const pick = el("select", { id: "rep-player", "aria-label": "Player" }, ...act.map(x => el("option", { value: x.id, text: x.ign })));
     pick.value = m.id; pick.addEventListener("change", () => { repPlayer = pick.value; renderReports(); });
-    const scope = el("select", { id: "rep-scope", "aria-label": "Rounds" }, el("option", { value: "season", text: `Season ${sn}` }), el("option", { value: "all", text: "All seasons" }));
-    scope.value = repScope; scope.addEventListener("change", () => { repScope = scope.value; renderReports(); });
+    const scope = el("select", { id: "rep-scope", "aria-label": "Rounds" }, ...seasons.map(n => el("option", { value: "s" + n, text: `Season ${n}` })), el("option", { value: "all", text: "All seasons" }));
+    scope.value = sn != null ? "s" + sn : "all"; scope.addEventListener("change", () => { repScope = scope.value; renderReports(); });
     const gm = (v, f) => v == null ? "" : `guild median ${f(v)}`;
-    const prevS = repScope === "season" ? seasonDps(m.ign, sn - 1) : null;   // last season's average, for reference
+    const prevS = sn != null ? seasonDps(m.ign, sn - 1) : null;   // last season's average, for reference
     // the tiles as data (Daby 12/29): the screen and the Copy image show the same eight, with the same second lines
     const aliveRelTxt = (() => { if (!(S.aliveRelN >= 3 && S.aliveRel != null)) return "";   // needs 3+ battles to mean anything
       const v = Math.round(S.aliveRel * 100), nb = `${S.aliveRelN} battle${S.aliveRelN === 1 ? "" : "s"}`;   // wording per Daby 12/19 (% of the battle, not "% longer", which would overstate it)
@@ -3843,7 +3846,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       tbS.append(el("tr", {}, rdCell(x), el("td", { text: x.t != null ? Math.round(x.t) + "s" : "—" }), el("td", { class: x.end ? "good" : "", text: pctOr(x.pct) }),
         el("td", { text: x.taken && x.t ? fmtK(x.taken / x.t) : "—" }), el("td", { text: x.heal != null && x.t ? fmtK(x.heal / x.t) : "—" }), el("td", { text: x.taken && x.heal != null ? (x.heal / x.taken).toFixed(2) : "—" })));
     }
-    const won = allMvps().filter(W => W.final && (repScope !== "season" || seasonOf(W.week).season === sn)).flatMap(W => W.top.filter(p => p.ign === m.ign).map(p => ({ ...p, week: W.week, label: W.label })));
+    const won = allMvps().filter(W => W.final && (sn == null || seasonOf(W.week).season === sn)).flatMap(W => W.top.filter(p => p.ign === m.ign).map(p => ({ ...p, week: W.week, label: W.label })));
     const mvpCnt = [1, 2, 3].map(n => [n, won.filter(p => p.place === n).length]).filter(([, c]) => c).map(([n, c]) => `${c} ${["gold", "silver", "bronze"][n - 1]}`).join(" · ");
     const head = `${m.ign}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`;
     const spec = () => ({ title: `${m.ign}: Expedition report card`, subtitle: `${scopeTxt} · ${S.n} round${S.n === 1 ? "" : "s"}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`, w: 760,
@@ -3857,7 +3860,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: GV.has ? "DPS and gear" : "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)], bands: GV.bands, marks: GV.marks },
             notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.unknown ? ", gray = not recorded" : ""}${GV.marks.length ? " · dashed lines = gear changes" : ""}` : ""].filter(Boolean) }; })() : null,
           GV.has ? { heading: "Gear changes", bullets: [...[...GV.items].reverse().map(c => `${ghDay(c.date)}: ${c.groups.map(g => `${g.label} ${g.from ? gearQ(g.from) + " → " : ""}${gearQ(g.to)}`).join("; ")} · ${c.cmp.t}${c.cmp.lbl ? c.cmp.lbl + " · " + c.cmp.n : ""}`),
-              GV.start ? `${ghDay(GV.start.date)}: started on ${GV.start.groups.map(g => (GV.start.groups.length > 1 ? g.label + " " : "") + gearQ(g.to)).join("; ")}` : ""].filter(Boolean),
+              GV.start ? `${ghDay(GV.start.date)}: started on ${GV.start.groups.map(g => g.label + " " + gearQ(g.to)).join("; ")}${GV.start.full ? ` · full set first recorded ${ghDay(GV.start.full)}` : ""}` : ""].filter(Boolean),
             notes: ["Before Dec 29, dates are when the roster was updated, which can be after the gear changed."] } : null,
           { heading: "Damage by round", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Lane", w: 0.6 }, { label: "Damage", align: "right" }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.7 }],
             rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, { text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane], color: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "bad" : null }, x.dmg != null ? fmtK(x.dmg) : "—", x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—"]) } },
@@ -3888,7 +3891,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         box.append(el("div", { id: "rep-card-mvp" }, el("div", { class: "row", style: "gap:8px;align-items:baseline;flex-wrap:wrap" }, el("h3", { style: "margin:6px 0 0", text: "Weekly MVP" }),
           el("span", { class: "small muted", text: [cnt[0] ? `${cnt[0]} gold` : "", cnt[1] ? `${cnt[1]} silver` : "", cnt[2] ? `${cnt[2]} bronze` : ""].filter(Boolean).join(" · ") + ` · ${scopeTxt}` })), strip, detail));
       } }
-    if (!rows.length) { box.append(el("p", { class: "small", id: "rep-card-empty" }, el("b", { text: `No rounds for ${m.ign} ${repScope === "season" ? "this season" : "yet"}.` }), repScope === "season" ? " Try All seasons." : " Rounds show up once results with their stats are saved.")); return; }
+    if (!rows.length) { box.append(el("p", { class: "small", id: "rep-card-empty" }, el("b", { text: `No rounds for ${m.ign} ${sn != null ? "in Season " + sn : "yet"}.` }), sn != null ? " Try another season or All seasons." : " Rounds show up once results with their stats are saved.")); return; }
     const GV = gearView(m, rows);
     const ghEl = el("div", { class: "gearhist", id: "rep-card-gear" },
       ...[...GV.items].reverse().map(c => el("div", { class: "gh" }, el("span", { class: "ghd", text: ghDay(c.date) }),
@@ -3896,7 +3899,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           el("div", { class: "small muted" }, c.cmp.t, c.cmp.lbl ? el("b", { class: c.cmp.cls, text: c.cmp.lbl }) : null, c.cmp.lbl ? " · " + c.cmp.n : ""),
           el("div", { class: "small muted", text: GEAR_SRC[c.src] || c.src })))),
       GV.start ? el("div", { class: "gh" }, el("span", { class: "ghd", text: ghDay(GV.start.date) }),
-        el("div", {}, el("div", { class: "ghl" }, el("span", { class: "muted", text: "Started on" }), ...GV.start.groups.flatMap(g => [GV.start.groups.length > 1 ? el("span", { class: "muted", text: g.label }) : null, gearChip(g.to)])),
+        el("div", {}, el("div", { class: "ghl" }, el("span", { class: "muted", text: "Started on" }), ...GV.start.groups.flatMap(g => [el("span", { class: "muted", text: g.label }), gearChip(g.to)])),
           GV.start.full ? el("div", { class: "small muted", text: `full set first recorded ${ghDay(GV.start.full)}` }) : null)) : null);
     box.append(kpis,
       el("h3", { text: GV.has ? "DPS and gear" : "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart", bands: GV.bands, marks: GV.marks }),
@@ -9307,7 +9310,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           if (G) { const g = c.createLinearGradient(0, yy, 0, yy + H + 40); g.addColorStop(0, "#272449"); g.addColorStop(1, "#1e1b3a"); grr(c, P - 6, yy - 4, inner + 12, H + 44, 12); c.fillStyle = g; c.fill(); c.lineWidth = 1; c.strokeStyle = "rgba(255,255,255,.09)"; c.stroke(); }   // charts sit in the table-style panel (Daby 12/29)
           if (ch.bands) { const edge = (i) => i <= 0 ? P + lw : i >= n ? P + inner : (X(i - 1) + X(i)) / 2;   // gear set shading (Daby 12/29)
             for (const b of ch.bands) { const x0 = edge(b.i0), x1 = edge(b.i1 + 1); c.globalAlpha = b.set ? .16 : 1; c.fillStyle = b.set ? (C[b.set] || C.muted) : "rgba(255,255,255,.05)"; grr(c, x0, yy + 2, x1 - x0, H + 8, 4); c.fill(); c.globalAlpha = 1;
-              const name = b.set || "not recorded"; c.font = font(11, 700); if (x1 - x0 > c.measureText(name).width + 10) { c.fillStyle = b.set ? (C[b.set] || C.muted) : C.muted; c.fillText(name, x0 + 5, yy + 15); } } }
+              const name = b.set || "not recorded"; c.font = font(11, 700); if (x1 - x0 > c.measureText(name).width + 10) { c.fillStyle = b.set ? (C[b.set] || C.muted) : C.muted; c.textBaseline = "alphabetic"; c.fillText(name, x0 + 6, yy + H + 5); } } }
           if (ch.marks) { c.save(); c.setLineDash([5, 4]); c.strokeStyle = C.accent; c.lineWidth = 1.5; for (const k of ch.marks) { const xm = (X(k.i - 1) + X(k.i)) / 2; c.beginPath(); c.moveTo(xm, yy + 2); c.lineTo(xm, yy + H + 10); c.stroke(); } c.restore(); }
           c.font = font(12); c.lineWidth = 1;
           for (const f of [0, 0.5, 1]) { const v = top * f, yv = Y(v, yy); c.strokeStyle = C.line; c.beginPath(); c.moveTo(P + lw, yv + 0.5); c.lineTo(P + inner, yv + 0.5); c.stroke();
@@ -9315,7 +9318,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           c.strokeStyle = C.accent; c.lineWidth = 3;
           for (let k = 1; k < n; k++) if (pts[k].v != null && pts[k - 1].v != null) { c.beginPath(); c.moveTo(X(k - 1), Y(pts[k - 1].v, yy)); c.lineTo(X(k), Y(pts[k].v, yy)); c.stroke(); }
           pts.forEach((q, k) => { if (q.v == null) return; c.beginPath(); c.arc(X(k), Y(q.v, yy), 5, 0, Math.PI * 2); c.fillStyle = q.hollow ? (G ? "#232043" : C.bg) : C.accent; c.fill(); c.lineWidth = 2; c.stroke(); });
-          c.fillStyle = C.muted; c.textAlign = "center"; pts.forEach((q, k) => { if (k % every === 0 || k === n - 1) c.fillText(q.label, X(k), yy + H + 28); }); c.textAlign = "left"; c.lineWidth = 1;
+          c.fillStyle = C.muted; c.textAlign = "center"; const lastL = X(n - 1) - c.measureText(pts[n - 1].label).width / 2 - 8;
+          pts.forEach((q, k) => { if (k === n - 1 || (k % every === 0 && X(k) + c.measureText(q.label).width / 2 + 24 < lastL)) c.fillText(q.label, X(k), yy + H + 28); }); c.textAlign = "left"; c.lineWidth = 1;   // no label crowding the last one
         }, H + 38);
         if (G) y += 6;
       }
