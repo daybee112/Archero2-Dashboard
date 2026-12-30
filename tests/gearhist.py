@@ -54,7 +54,7 @@ async def main():
         check("chart has 1 dashed line", await pg.locator("#rep-card-chart line.gmark").count() == 1)
         txt = await pg.inner_text("#rep-card-gear")
         check("no stray 'null' text", "null" not in (await pg.inner_text("#rep-body")))
-        check("change list on screen: Nov 14, chips, source, start", "Nov 14" in txt and "All 6" in txt and "O Chaotic" in txt and "D Chaotic" in txt and "preset video" in txt and "Started on" in txt and "Nov 15" not in txt, txt.replace("\n", " | ")[:300])
+        check("change list on screen: Nov 14, set-only chips, source, start", "Nov 14" in txt and "All 6" in txt and "Oracle" in txt and "Dragoon" in txt and "Chaotic" not in txt and "preset video" in txt and "Started on" in txt and "Nov 15" not in txt, txt.replace("\n", " | ")[:300])
         ms = await pg.evaluate("""[window.__mainSet({weapon:{set:'Oracle'},ring:{set:'Oracle'},amulet:{set:'Griffin'},helmet:{set:'Dragoon'},armor:{set:'Dragoon'},boots:{set:'Dragoon'}}),
           window.__mainSet({weapon:{set:'Dragoon'},ring:{set:'Dragoon'},amulet:{set:'Griffin'},helmet:{set:'Dragoon'},armor:{set:'Dragoon'},boots:{set:'Dragoon'}}),
           window.__mainSet({weapon:{set:'Dragoon'}})]""")
@@ -73,7 +73,7 @@ async def main():
         await pg.click("#rep-card-copy"); await pg.wait_for_timeout(200)
         await pg.wait_for_timeout(600)
         sp = await pg.evaluate("(()=>{const s=window.__lastImgSpec; if(!s) return null; const c=s.sections.find(x=>x && x.chart); const g=s.sections.find(x=>x && x.heading==='Gear changes'); return {h:c&&c.heading, bands:c&&c.chart.bands.length, marks:c&&c.chart.marks.length, gear:g&&g.bullets}})()")
-        check("image: DPS and gear chart with bands and marks, and a Gear changes list", sp and sp["h"] == "DPS and gear" and sp["bands"] == 3 and sp["marks"] == 1 and sp["gear"] and sp["gear"][0].startswith("(1) Nov 14: All 6 Oracle Chaotic → Dragoon Chaotic"), str(sp))
+        check("image: DPS and gear chart with bands and marks, and a Gear changes list", sp and sp["h"] == "DPS and gear" and sp["bands"] == 3 and sp["marks"] == 1 and sp["gear"] and sp["gear"][0].startswith("(1) Nov 14: All 6 Oracle → Dragoon"), str(sp))
         await pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
         # no lane-lock saves (Daby 12/30): a round's weapon set comes from the gear history on the round's date
         ws = await pg.evaluate("[['2026-11-07'], ['2026-11-12'], ['2026-11-21']].map(([d]) => window.__weaponSetOn('Ilportoghese', { date: d }))")
