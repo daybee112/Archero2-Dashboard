@@ -55,6 +55,12 @@ async def main():
         txt = await pg.inner_text("#rep-card-gear")
         check("no stray 'null' text", "null" not in (await pg.inner_text("#rep-body")))
         check("change list on screen: Nov 14, chips, source, start", "Nov 14" in txt and "All 6" in txt and "O Chaotic" in txt and "D Chaotic" in txt and "preset video" in txt and "Started on" in txt and "Nov 15" not in txt, txt.replace("\n", " | ")[:300])
+        ms = await pg.evaluate("""[window.__mainSet({weapon:{set:'Oracle'},ring:{set:'Oracle'},amulet:{set:'Griffin'},helmet:{set:'Dragoon'},armor:{set:'Dragoon'},boots:{set:'Dragoon'}}),
+          window.__mainSet({weapon:{set:'Dragoon'},ring:{set:'Dragoon'},amulet:{set:'Griffin'},helmet:{set:'Dragoon'},armor:{set:'Dragoon'},boots:{set:'Dragoon'}}),
+          window.__mainSet({weapon:{set:'Dragoon'}})]""")
+        check("Mixed = no set with 4+ pieces (3/2/1 Mixed, 5+1 Dragoon, weapon only still Dragoon)", ms == ["Mixed", "Dragoon", "Dragoon"], str(ms))
+        tv = await pg.evaluate("window.__gearView(document.querySelector('#rep-player option:checked').textContent)")
+        check("calendar shading: dated bands Oracle, gray (change found late), Dragoon", [b["set"] for b in (tv.get("tBands") or [])] == ["Oracle", "", "Dragoon"], str(tv.get("tBands"))[:300])
         key = await pg.inner_text("#rep-card-gear-key")
         check("key mentions gray and dashed lines, one per line, no dot delimiter", "gray = not recorded" in key and "Dashed lines" in key and " · " not in key and await pg.locator("#rep-card-gear-key p").count() == 2, key)
         check("chart line is numbered 1, matching the list", await pg.eval_on_selector_all("#rep-card-chart text.gnumt", "t=>t.map(x=>x.textContent)") == ["1"] and await pg.eval_on_selector_all("#rep-card-gear .ghn", "t=>t.map(x=>x.textContent)") == ["1"])
