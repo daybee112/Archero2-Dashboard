@@ -58,7 +58,7 @@ async def main():
         ms = await pg.evaluate("""[window.__mainSet({weapon:{set:'Oracle'},ring:{set:'Oracle'},amulet:{set:'Griffin'},helmet:{set:'Dragoon'},armor:{set:'Dragoon'},boots:{set:'Dragoon'}}),
           window.__mainSet({weapon:{set:'Dragoon'},ring:{set:'Dragoon'},amulet:{set:'Griffin'},helmet:{set:'Dragoon'},armor:{set:'Dragoon'},boots:{set:'Dragoon'}}),
           window.__mainSet({weapon:{set:'Dragoon'}})]""")
-        check("Mixed = no set with 4+ pieces (3/2/1 Mixed, 5+1 Dragoon, weapon only still Dragoon)", ms == ["Mixed", "Dragoon", "Dragoon"], str(ms))
+        check("Mixed = pieces from more than one set (3/2/1 Mixed, 5+1 Mixed, weapon only Dragoon)", ms == ["Mixed", "Mixed", "Dragoon"], str(ms))
         tv = await pg.evaluate("window.__gearView(document.querySelector('#rep-player option:checked').textContent)")
         check("calendar shading: dated bands Oracle, gray (change found late), Dragoon", [b["set"] for b in (tv.get("tBands") or [])] == ["Oracle", "", "Dragoon"], str(tv.get("tBands"))[:300])
         key = await pg.inner_text("#rep-card-gear-key")

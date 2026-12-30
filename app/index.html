@@ -3209,10 +3209,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   let gearHistDb = {}, gearSnapDb = {}, gearHistLoaded = false;
   const isoT = (d) => Date.parse(d + "T12:00:00Z"), DAY = 864e5, GEAR_STALE = 7;
   const sameGear = (a, b) => (a?.set || "") === (b?.set || "") && (a?.q || "") === (b?.q || "");
-  function mainSet(g) {   // the set most slots are in; the weapon breaks ties. "Mixed" = no set has 4+ pieces (Daby 12/30)
+  function mainSet(g) {   // the set of the pieces on record; "Mixed" = pieces from more than one set (Daby 12/30, same rule as the Roster tab)
     const c = {}; let known = 0; for (const k of GSLOTS) { const st = g?.[k]?.set; if (st) { c[st] = (c[st] || 0) + 1; known++; } }
     const top = Math.max(0, ...Object.values(c)); if (!top) return "";
-    if (top < 4 && top + (GSLOTS.length - known) < 4) return "Mixed";
+    if (Object.keys(c).length > 1) return "Mixed";
     return g?.weapon?.set && c[g.weapon.set] === top ? g.weapon.set : Object.keys(c).find(k => c[k] === top);
   }
   // a player's own gear swaps (presets/<user id>.gearSwaps), keyed so an officer's copy in gear history isn't counted twice
@@ -3411,7 +3411,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       for (const b of (cal && tBands ? tBands.map(q => ({ set: q.set, x0: cl(q.t0), x1: cl(q.t1) })) : bands.map(q => ({ set: q.set, x0: edge(q.i0), x1: edge(q.i1 + 1) })))) { const x0 = b.x0, x1 = b.x1;
         mk("rect", { x: x0, y: pt - 6, width: Math.max(0, x1 - x0), height: H - pb - pt + 6, rx: 3, class: "gband " + (b.set ? "gb-" + b.set : "gb-unk") });
         const name = b.set || "not recorded";
-        if (x1 - x0 > name.length * 5.4 + 8) mk("text", { x: x0 + 4, y: pt + 4, "font-size": 9, "font-weight": 700, class: "gbl " + (b.set ? "gb-" + b.set : "gb-unk") }).textContent = name; } }
+        if (x1 - x0 > name.length * 5.4 + 8) mk("text", { x: x0 + 7, y: pt + 4, "font-size": 9, "font-weight": 700, class: "gbl " + (b.set ? "gb-" + b.set : "gb-unk") }).textContent = name; } }
     if (marks) for (const k of marks) { const xm = markX(k);
       mk("line", { x1: xm, x2: xm, y1: pt - 6, y2: H - pb, class: "gmark", stroke: "var(--accent)", "stroke-width": 1.5, "stroke-dasharray": "4 3" }); }
     for (const v of [mn, (mn + top) / 2, top]) { mk("line", { x1: pl, x2: W - pr, y1: y(v), y2: y(v), stroke: "var(--line)", "stroke-width": 1 });
@@ -3879,7 +3879,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           { kpis: tiles.slice(0, 4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
           { kpis: tiles.slice(4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
           chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: GV.has ? "DPS and gear" : "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)], bands: GV.bands, marks: GV.marks, times: GV.times, tBands: GV.tBands },
-            notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.mixed ? ", teal = mixed (no set with 4+ pieces)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` : "", GV.has && GV.marks.length ? "Dashed lines = gear swaps, numbered to match Gear changes below" : ""].filter(Boolean) }; })() : null,
+            notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.mixed ? ", teal = mixed (pieces from more than one set)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` : "", GV.has && GV.marks.length ? "Dashed lines = gear swaps, numbered to match Gear changes below" : ""].filter(Boolean) }; })() : null,
           GV.has ? { heading: "Gear changes", bullets: [...[...GV.items].reverse().map(c => `${c.n ? "(" + c.n + ") " : ""}${ghDay(c.date)}: ${c.groups.map(g => `${g.label} ${g.from ? gearQ(g.from) + " → " : ""}${gearQ(g.to)}`).join("; ")} · ${c.cmp.t}${c.cmp.lbl ? c.cmp.lbl + " · " + c.cmp.n : ""}`),
               GV.start ? `${ghDay(GV.start.date)}: started on ${GV.start.groups.map(g => g.label + " " + gearQ(g.to)).join("; ")}${GV.start.full ? ` · full set first recorded ${ghDay(GV.start.full)}` : ""}` : ""].filter(Boolean),
             notes: ["Before Dec 29, dates are when the roster was updated, which can be after the gear changed."] } : null,
@@ -3926,7 +3926,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       el("h3", { text: GV.has ? "DPS and gear" : "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart", bands: GV.bands, marks: GV.marks, times: GV.times, tBands: GV.tBands }),
       el("p", { class: "small muted", style: "margin:0", text: "Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out)." }),
       ...(GV.has ? [
-        el("div", { id: "rep-card-gear-key" }, el("p", { class: "small muted", style: "margin:0", text: `Shading = gear set on record${GV.mixed ? ", teal = mixed (no set with 4+ pieces)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` }),
+        el("div", { id: "rep-card-gear-key" }, el("p", { class: "small muted", style: "margin:0", text: `Shading = gear set on record${GV.mixed ? ", teal = mixed (pieces from more than one set)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` }),
           GV.marks.length ? el("p", { class: "small muted", style: "margin:0", text: "Dashed lines = gear swaps, numbered to match the list below" }) : null),
         GV.items.length ? null : el("p", { class: "small muted", style: "margin:4px 0 0", id: "rep-card-gear-none", text: `No gear changes on record since ${ghDay(GV.start.date)}.` }),
         ghEl,
@@ -7405,7 +7405,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       for (let i = 0; i < 8; i++) trows.push(LANES.map((l, k) => th[k][i] ? { text: th[k][i], bar: gearOf(oppPlayerInfo(r.opponent, th[k][i]).scan) || "line" } : ""));
       sections.push({ heading: `${r.opponent}${LANES.some(l => theirLanes[l]?.predicted) || !r.their ? " (predicted)" : ""}`, table: { columns: LANES.map(l => ({ label: LANE_LABEL[l] })), rows: trows } });
     }
-    sections.push({ text: "Color bar = gear set (red Dragoon, blue Oracle, gold Griffin, dark mixed, grey unknown)." });
+    sections.push({ text: "Color bar = gear set (red Dragoon, blue Oracle, gold Griffin, teal mixed, grey unknown)." });
     return { title: `R${r.n} vs ${r.opponent}: lineup`, subtitle: `${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + dayLabel(r.date) : ""}${r.result ? ` · ${r.result === "W" ? "won" : "lost"} ${(r.score || "").replace("-", "–")}` : ""}`, sections };
   }
   // ----- links between views -----
