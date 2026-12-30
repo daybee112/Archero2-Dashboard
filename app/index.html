@@ -3261,8 +3261,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const g = roundGear({ rdate: r.date, off: (r.offSet || []).includes(ign), snap: null }, gearTimeline(m));
     return g && g.setKnown && g.gear && g.gear.weapon && g.gear.weapon.set ? g.gear.weapon.set : null;
   }
-  const gearQ = (g) => g ? (g.set ? `${g.set} ${g.q || "(tier ?)"}` : g.q || "?") : "not recorded";
-  function gearChip(g) { return g && g.set ? el("span", { class: "gchip g-" + g.set }, el("b", { text: g.set[0] }), " " + (g.q || "?")) : el("span", { class: "gchip", text: g && g.q ? "? " + g.q : "not recorded" }); }
+  const gearQ = (g) => g ? g.set || "set ?" : "not recorded";   // gear history shows sets only (Daby 12/30); tiers are still saved
+  function gearChip(g) { return g && g.set ? el("span", { class: "gchip g-" + g.set, text: g.set }) : el("span", { class: "gchip", text: g ? "set ?" : "not recorded" }); }   // set name only
   // the changes to list and mark on the chart: logged ones (kind change) plus ones seen between rounds saved at lane lock
   function gearChanges(rows, tl) {
     const swap = (c) => !c.from || !c.to || (c.from.set || "") !== (c.to.set || "");   // gear swaps only, not tier upgrades (Daby 12/30)
@@ -3289,7 +3289,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const pct = Math.round((r - 1) * 100), lbl = r >= 1.5 ? `▲ ${r.toFixed(1)}×` : r <= 1 / 1.5 ? `▼ ${(1 / r).toFixed(1)}× lower` : pct > 0 ? `▲ ${pct}%` : pct < 0 ? `▼ ${-pct}%` : "±0%";
     return { t: `${fmtK(c.b)} → ${fmtK(c.a)} avg DPS · `, lbl, cls: Math.abs(pct) < 5 ? "" : pct > 0 ? "good" : "err", n };
   }
-  function gearGroups(changes) {   // "Weapon, helmet: D Chaotic → D Godforge ★5"; all six → "All 6"
+  function gearGroups(changes) {   // "Weapon, helmet: Oracle → Dragoon"; all six → "All 6"
     const g = [];
     for (const c of changes) { const k = gearQ(c.from) + "|" + gearQ(c.to), f = g.find(x => x.k === k); if (f) f.slots.push(c.slot); else g.push({ k, slots: [c.slot], from: c.from, to: c.to }); }
     return g.map(x => ({ ...x, label: x.slots.length === 6 ? "All 6" : x.slots.map((sl, i) => i ? GSLOT_NAME[sl].toLowerCase() : GSLOT_NAME[sl]).join(", ") }));
@@ -3305,7 +3305,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const marks = shown.map(c => ({ t: isoT(c.date) + (c.atRound ? 0 : DAY / 2), i: cRows.findIndex(x => x.rdate && (c.atRound ? x.rdate >= c.date : x.rdate > c.date)), date: c.date, c })).filter(k => k.i > 0).map((k, j) => ({ i: k.i, t: k.t, date: k.date, n: j + 1, c: k.c }));
     const numOf = (c) => (marks.find(k => k.c === c) || {}).n || null;
     const items = shown.map(c => ({ ...c, n: numOf(c), groups: gearGroups(c.changes), cmp: gearCmpText(gearCompare(rows, gsAll, all, all.indexOf(c))) }));
-    const st = tl[0] || null, full = tl.find(r => r.anyFirst);
+    const st = tl[0] || null, full = st && GSLOTS.some(k => !(st.gear && st.gear[k] && st.gear[k].set)) ? tl.find(r => r.anyFirst) : null;   // only when the record started with some pieces missing
     return { has, tl, bands: has ? bands : null, marks, items, start: st && { date: st.date, late: cRows.some(x => x.rdate && x.rdate < st.date), unrec: cRows.filter((x, i) => x.rdate && x.rdate < st.date && !(gsC[i] && gsC[i].set)).length, groups: gearGroups(GSLOTS.filter(k => st.gear[k]).map(k => ({ slot: k, from: null, to: st.gear[k] }))), full: full && full.date },
       unknown: !has || (timeBands(tl, cRows) || bands).some(b => !b.set), mixed: (timeBands(tl, cRows) || bands).some(b => b.set === "Mixed"), times: cRows.map(x => x.rdate ? isoT(x.rdate) : NaN), tBands: has ? timeBands(tl, cRows) : null };
   }
