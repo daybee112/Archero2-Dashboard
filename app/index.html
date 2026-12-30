@@ -3417,7 +3417,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const t = document.createElementNS(NS, "title"); t.textContent = p.tip || `${p.label}: ${fmt(p.v)}`; c.append(t); }
       if (showLbl(i)) mk("text", { x: i === last && pts.length > 1 ? W - pr : x(i), y: H - 8, "text-anchor": i === last && pts.length > 1 ? "end" : "middle", "font-size": 10, fill: "var(--muted)", class: "xlbl" }).textContent = p.label;
     });
-    if (marks) for (const k of marks) { if (!k.n) continue; const xm = k.i <= 0 ? pl : (x(k.i - 1) + x(k.i)) / 2, cy = H - pb - 9;
+    if (marks) for (const k of marks) { if (!k.n) continue; const xm = k.i <= 0 ? pl : (x(k.i - 1) + x(k.i)) / 2, cy = H - pb - 9 - 16 * marks.filter(o => o.i === k.i && o.n < k.n).length;
       mk("circle", { cx: xm, cy, r: 7, fill: "var(--accent)", class: "gnum" });
       mk("text", { x: xm, y: cy + 3.5, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "var(--accent-ink)", class: "gnumt" }).textContent = k.n; }
     return svg;
@@ -9315,7 +9315,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           if (G) { const g = c.createLinearGradient(0, yy, 0, yy + H + 40); g.addColorStop(0, "#272449"); g.addColorStop(1, "#1e1b3a"); grr(c, P - 6, yy - 4, inner + 12, H + 44, 12); c.fillStyle = g; c.fill(); c.lineWidth = 1; c.strokeStyle = "rgba(255,255,255,.09)"; c.stroke(); }   // charts sit in the table-style panel (Daby 12/29)
           if (ch.bands) { const edge = (i) => i <= 0 ? P + lw : i >= n ? P + inner : (X(i - 1) + X(i)) / 2;   // gear set shading (Daby 12/29)
             for (const b of ch.bands) { const x0 = edge(b.i0), x1 = edge(b.i1 + 1); c.globalAlpha = b.set ? .16 : 1; c.fillStyle = b.set ? (C[b.set] || C.muted) : "rgba(255,255,255,.05)"; grr(c, x0, yy + 2, x1 - x0, H + 8, 4); c.fill(); c.globalAlpha = 1;
-              const name = b.set || "not recorded"; c.font = font(11, 700); if (x1 - x0 > c.measureText(name).width + 10) { c.fillStyle = b.set ? (C[b.set] || C.muted) : C.muted; c.textBaseline = "alphabetic"; c.fillText(name, x0 + 6, yy + H + 5); } } }
+              const name = b.set || "not recorded"; c.font = font(11, 700); if (x1 - x0 > c.measureText(name).width + 10) { c.fillStyle = b.set ? (C[b.set] || C.muted) : C.muted; c.textBaseline = "alphabetic"; const fv = pts[b.i0] && pts[b.i0].v, hi = fv != null && fv > top * 0.55; c.fillText(name, x0 + 6, hi ? yy + H + 5 : yy + 25); } } }
           if (ch.marks) { c.save(); c.setLineDash([5, 4]); c.strokeStyle = C.accent; c.lineWidth = 1.5; for (const k of ch.marks) { const xm = (X(k.i - 1) + X(k.i)) / 2; c.beginPath(); c.moveTo(xm, yy + 2); c.lineTo(xm, yy + H + 10); c.stroke(); } c.restore(); }
           c.font = font(12); c.lineWidth = 1;
           for (const f of [0, 0.5, 1]) { const v = top * f, yv = Y(v, yy); c.strokeStyle = C.line; c.beginPath(); c.moveTo(P + lw, yv + 0.5); c.lineTo(P + inner, yv + 0.5); c.stroke();
@@ -9325,7 +9325,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           pts.forEach((q, k) => { if (q.v == null) return; c.beginPath(); c.arc(X(k), Y(q.v, yy), 5, 0, Math.PI * 2); c.fillStyle = q.hollow ? (G ? "#232043" : C.bg) : C.accent; c.fill(); c.lineWidth = 2; c.stroke(); });
           c.fillStyle = C.muted; c.textAlign = "center"; const lastL = X(n - 1) - c.measureText(pts[n - 1].label).width / 2 - 8;
           pts.forEach((q, k) => { if (k === n - 1 || (k % every === 0 && X(k) + c.measureText(q.label).width / 2 + 24 < lastL)) c.fillText(q.label, X(k), yy + H + 28); });
-          if (ch.marks) for (const k of ch.marks) { if (!k.n) continue; const xm = (X(k.i - 1) + X(k.i)) / 2, cy = yy + H - 3; c.beginPath(); c.arc(xm, cy, 10, 0, Math.PI * 2); c.fillStyle = C.accent; c.fill(); c.font = font(12, 700); c.fillStyle = "#2a1a06"; c.textAlign = "center"; c.fillText(String(k.n), xm, cy + 4.5); c.font = font(12); c.fillStyle = C.muted; }
+          if (ch.marks) for (const k of ch.marks) { if (!k.n) continue; const xm = (X(k.i - 1) + X(k.i)) / 2, cy = yy + H - 3 - 23 * ch.marks.filter(o => o.i === k.i && o.n < k.n).length; c.beginPath(); c.arc(xm, cy, 10, 0, Math.PI * 2); c.fillStyle = C.accent; c.fill(); c.font = font(12, 700); c.fillStyle = "#2a1a06"; c.textAlign = "center"; c.fillText(String(k.n), xm, cy + 4.5); c.font = font(12); c.fillStyle = C.muted; }
           c.textAlign = "left"; c.lineWidth = 1;   // no label crowding the last one
         }, H + 38);
         if (G) y += 6;
