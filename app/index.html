@@ -3201,7 +3201,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return out;
   }
   // ----- gear history (Daby 12/29, option C) -----
-  // Two sources: gear saved for each deployed player when a round's lanes lock (gearsnap/<week>-r<n>, from Dec 29 on), and
+  // Sources: gear swaps recorded on every save path the day they're saved (and any older gearsnap/<week>-r<n> records), and
   // the backfill in gearhist/<member id>: the Nov 19 roster (weapon only, the seed filled the rest from it) plus the dated
   // roster changes in the activity log. A log date is when the roster was updated, which can be after the gear changed, so a
   // round more than a week after the last record, with a change still to come, counts as "not recorded".
@@ -7442,7 +7442,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   if (window.__expose) window.__weaponSetOn = (ign, r) => weaponSetOn(ign, r);   // tests only
   if (window.__expose) { window.__gearView = (ign) => { const m = memberByName(ign); const v = gearView(m, playerRounds(ign)); return JSON.parse(JSON.stringify({ has: v.has, bands: v.bands, marks: v.marks, items: v.items.map(i => ({ date: i.date, src: i.src, groups: i.groups.map(g => ({ label: g.label, from: g.from, to: g.to })), cmp: i.cmp })), start: v.start })); }; }   // tests only
   if (window.__expose) { window.__lockAt = (d) => { const x = laneLockAt(d); return x && x.toISOString(); }; window.__presetLockAt = (d) => { const x = presetLockAt(d); return x && x.toISOString(); }; window.__laneLock = (r) => { const x = laneLockState(r); return { label: x.label, locked: x.locked, at: x.at && x.at.toISOString() }; }; }   // tests only
+  // Locks off for now (Daby 12/30: we don't understand how lane and preset locks work yet). No "Locked" status, countdowns
+  // or lock times anywhere; laneLockAt / presetLockAt stay for when we do. Turn this back on to show them again.
+  const LOCKS_SHOWN = false;
   function laneLockState(r) {
+    if (!LOCKS_SHOWN) return { label: r.result ? "Played" : "Preparing", locked: !!r.result, at: null };
     const at = r.date ? laneLockAt(r.date) : null;
     if (r.result) return { label: "Played", locked: true, at };
     if (at && Date.now() >= at.getTime()) return { label: "Locked", locked: true, at };
@@ -7710,7 +7714,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
               : st && st.dmg != null ? `${fmtK(st.dmg)}${st.dps ? ` · ${fmtRate(st.dps)}` : ""}` : st && st.dps ? `${fmtRate(st.dps)}` : info.dps ? `avg ${fmtRate(info.dps)}` : "" })));
         }
         theirCard.append(list);
-      } else theirCard.append(el("div", { class: "small muted", text: "Unknown until lanes lock (their lineup is viewable for about 2 hours after the lock)." }));
+      } else theirCard.append(el("div", { class: "small muted", text: LOCKS_SHOWN ? "Unknown until lanes lock (their lineup is viewable for about 2 hours after the lock)." : "Their lineup isn't in yet." }));
       col.append(theirCard);
       if (lr && (lr.ourDmg || lr.note || lr.ourAlive != null)) col.append(el("div", { class: "small muted", text: [lr.ourDmg != null ? `Damage ${lr.ourDmg.toFixed(2)}M vs ${lr.theirDmg != null ? lr.theirDmg.toFixed(2) + "M" : "?"}` : "", lr.ourAlive != null || lr.theirAlive != null ? `alive at the end ${lr.ourAlive ?? "?"} of ${igns.length || 8} vs ${lr.theirAlive ?? "?"} of ${tl.length || 8}` : "", lr.note || ""].filter(Boolean).join(" · ") }));
       board.append(col);
@@ -8465,7 +8469,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const rows = [1, 2, 3].map(n => ({ n, opp: el("input", { type: "text", placeholder: "Opponent guild", list: "exp-opp-list2", style: "width:150px" }),
       pow: el("input", { type: "text", placeholder: "e.g. 655.42M", style: "width:100px" }), date: el("input", { type: "text", value: addDays(start, n + 2), style: "width:120px" }),
       lock: el("div", { class: "small muted" }) }));
-    const showLock = (r) => { const v = r.date.value.trim(); r.lock.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? "Lanes lock " + lockText(laneLockAt(v)) + (r.n === 1 ? " · presets lock " + lockText(presetLockAt(v)) : "") : ""; };
+    const showLock = (r) => { const v = r.date.value.trim(); r.lock.textContent = LOCKS_SHOWN && /^\d{4}-\d{2}-\d{2}$/.test(v) ? "Lanes lock " + lockText(laneLockAt(v)) + (r.n === 1 ? " · presets lock " + lockText(presetLockAt(v)) : "") : ""; };
     rows.forEach(r => { r.date.addEventListener("input", () => showLock(r)); showLock(r); });
     iDate.addEventListener("change", () => { if (/^\d{4}-\d{2}-\d{2}$/.test(iDate.value.trim())) rows.forEach(r => { r.date.value = addDays(iDate.value.trim(), r.n + 2); showLock(r); }); });
     const files = el("input", { type: "file", accept: "image/*", multiple: "", id: "nw-files" });
