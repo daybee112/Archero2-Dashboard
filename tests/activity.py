@@ -97,6 +97,14 @@ async def main():
         check("member change logged with before -> after", log and log[-1]["action"] == "updated own preset" and any("Godforge ★1" in c for c in log[-1].get("changes", [])), str(log)[:200])
         check("member log entry marked from the Builds tab", log and log[-1].get("src") == "builds")
         check("member wrote nothing to the officers' log", not await mp.evaluate("!!window.__store.get('audit/u-member')"))
+        # a member's own gear SET change is kept on their record as a gear swap (Daby 12/30); a tier change isn't
+        sw0 = (json.loads(await mp.evaluate("JSON.stringify(window.__store.get('presets/u-member')||null)") or "null") or {}).get("gearSwaps") or []
+        check("tier-only change: no gear swap recorded", sw0 == [], str(sw0))
+        await mp.click("#roster-body tr:first-child .gchip:nth-child(1)"); await mp.wait_for_timeout(100)
+        await mp.select_option("#gp-set", "Griffin"); await mp.click("#gear-pop >> text=Save"); await mp.wait_for_timeout(900)
+        sw1 = (json.loads(await mp.evaluate("JSON.stringify(window.__store.get('presets/u-member')||null)") or "null") or {}).get("gearSwaps") or []
+        check("set change: gear swap kept on the member's own record", len(sw1) == 1 and sw1[0]["changes"][0]["slot"] == "weapon" and sw1[0]["changes"][0]["to"]["set"] == "Griffin" and sw1[0]["src"] == "player's own edit", json.dumps(sw1)[:300])
+        check("member wrote no gear history (officers copy it)", not await mp.evaluate("!!window.__store.get('gearhist/m-shoex')"))
         await mp.click("#release-badge"); await mp.wait_for_timeout(500); await mp.click("#changes-sub button[data-sub=activity]"); await mp.wait_for_timeout(200)
         t = await mp.inner_text("#audit-body")
         check("member entry shows in activity", "(member)" in t and "updated own preset" in t, t[:200])
