@@ -67,7 +67,12 @@ async def main():
         await s1.focus(); await s1.press("Enter"); await pg.wait_for_timeout(200)
         nxt = await pg.locator("#re-table tbody tr[data-id]").nth(1).locator("select").nth(0).get_attribute("aria-label")
         check("Enter on a dropdown moves down the column", await pg.evaluate("document.activeElement.getAttribute('aria-label')") == nxt, nxt)
-        al = await pg.evaluate("""(()=>{const t=document.getElementById('re-table'),h=[...t.tHead.rows[0].cells].find(c=>c.textContent==='Deployed'),hs=[...t.tHead.rows[0].cells].find(c=>c.textContent==='★'),r=t.tBodies[0].querySelector('tr[data-id]');
+        await pg.click("#re-table tbody tr[data-id='m-hago26'] button[aria-expanded]") if not await pg.locator("#re-card").count() else None
+        await pg.evaluate("document.querySelector('#roster-edit .rewrap').scrollLeft=9999"); await pg.wait_for_timeout(300)
+        ov = await pg.evaluate("""(()=>{const n=document.querySelector('#re-table td.rn').getBoundingClientRect(), r=document.querySelector('#re-card').getBoundingClientRect(), w=document.querySelector('#roster-edit .rewrap').getBoundingClientRect(); return {gap: Math.round(r.left-n.right), over: Math.round(r.right-w.right)};})()""")
+        check("the runes row stays clear of the pinned names and inside the table, even scrolled right", ov["gap"] >= 0 and ov["over"] <= 0, str(ov))
+        await pg.evaluate("document.querySelector('#roster-edit .rewrap').scrollLeft=0"); await pg.wait_for_timeout(200)
+        al = await pg.evaluate("""(()=>{const t=document.getElementById('re-table'),h=[...t.tHead.rows[0].cells].find(c=>c.textContent==='Deployed character'),hs=[...t.tHead.rows[0].cells].find(c=>c.textContent==='★'),r=t.tBodies[0].querySelector('tr[data-id]');
           const sub=[...t.tHead.rows[1].cells].slice(0,3).map(c=>c.textContent), g=[...t.tHead.rows[0].cells].find(c=>c.textContent==='Weapon');
           const L=x=>Math.round(x.getBoundingClientRect().left); return {dep:L(h)===L(r.cells[2]), star:L(hs)===L(r.cells[3]), sub:sub.join(','), weap:L(g)===L(r.cells[8])};})()""")
         check("headings sit over their own boxes (Deployed, ★, Weapon over Set/Tier/Lvl)", al["dep"] and al["star"] and al["weap"] and al["sub"] == "Set,Tier,Lvl", str(al))
