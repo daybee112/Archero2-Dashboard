@@ -61,6 +61,20 @@ async def main():
         check("Mixed = pieces from more than one set (3/2/1 Mixed, 5+1 Mixed, weapon only Dragoon)", ms == ["Mixed", "Mixed", "Dragoon"], str(ms))
         tv = await pg.evaluate("window.__gearView(document.querySelector('#rep-player option:checked').textContent)")
         check("calendar shading: dated bands Oracle, gray (change found late), Dragoon", [b["set"] for b in (tv.get("tBands") or [])] == ["Oracle", "", "Dragoon"], str(tv.get("tBands"))[:300])
+        tb = await pg.evaluate("""window.__tiersBetween({gear:{weapon:{set:'Dragoon',q:'Chaotic'},ring:{set:'Oracle',q:'Chaotic'}}},{gear:{weapon:{set:'Dragoon',q:'Godforge ★5'},ring:{set:'Dragoon',q:'Chaotic'}}})""")
+        check("tier change on a kept set is tracked (flagged tier); a set swap isn't counted as a tier change", len(tb) == 1 and tb[0]["slot"] == "weapon" and tb[0]["tier"] is True, str(tb))
+        r = await pg.evaluate("""(async () => { const ids = window.__memberIds();
+          const id = ids[0]; const m = window.__memberById(id); if (!m) return { err: 'no member ' + id };
+          const g0 = { weapon: { set: 'Oracle', q: 'Chaotic' }, armor: { set: 'Oracle', q: 'Chaotic' } };
+          m.mainBuild = { chars: [{ name: 'Nyanja' }, null, null], gear: g0, src: 'profile video' }; await window.__saveMember(m, 'edited roster', 'from a profile video');
+          await new Promise(r => setTimeout(r, 300));
+          const m2 = window.__memberById(id); m2.mainBuild = { chars: [{ name: 'Nyanja' }, null, null], gear: { weapon: { set: 'Dragoon', q: 'Chaotic' }, armor: { set: 'Oracle', q: 'Godforge ★5' } }, src: 'profile video' };
+          m2.preset = m.preset; await window.__saveMember(m2, 'edited roster', 'from a profile video'); await new Promise(r => setTimeout(r, 300));
+          const bh = window.__store.get('buildhist/' + id), gh = window.__store.get('gearhist/' + id);
+          return { id, bh: bh && JSON.parse(JSON.stringify(bh)), ghEvents: gh ? (gh.events || []).length : 0, ghBefore: null }; })()""")
+        bh = (r or {}).get("bh") or {}
+        ev = (bh.get("events") or [{}])[-1]
+        check("profile changes go to main-build history: set swap and tier change, source kept", bool(bh) and any(c["slot"] == "weapon" and not c.get("tier") for c in ev.get("changes", [])) and any(c["slot"] == "armor" and c.get("tier") for c in ev.get("changes", [])) and ev.get("src") == "profile video", json.dumps(r)[:500])
         key = await pg.inner_text("#rep-card-gear-key")
         check("key mentions gray and dashed lines, one per line, no dot delimiter", "gray = not recorded" in key and "Dashed lines" in key and " · " not in key and await pg.locator("#rep-card-gear-key p").count() == 2, key)
         check("chart line is numbered 1, matching the list", await pg.eval_on_selector_all("#rep-card-chart text.gnumt", "t=>t.map(x=>x.textContent)") == ["1"] and await pg.eval_on_selector_all("#rep-card-gear .ghn", "t=>t.map(x=>x.textContent)") == ["1"])

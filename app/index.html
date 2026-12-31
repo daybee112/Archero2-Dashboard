@@ -2865,6 +2865,22 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   // officers' dashboards copy players' own gear swaps into gear history once (keyed), so all build history lives in one place
   const swapCopying = new Set();
+  function mirrorPlayerMain() {
+    if (!db || !isEditor || !buildHistLoaded || !rosterSeen) return;
+    for (const m of allMembers()) {
+      const h = buildHistDb[m.id], have = new Set(((h && h.events) || []).map(e => e.key).filter(Boolean)), todo = [];
+      for (const [uidV, sb] of Object.entries(presetSubs)) {
+        if (!sb || sb.memberId !== m.id || sb.linked === false || (linkedTo(m) && linkedTo(m) !== uidV)) continue;
+        for (const e of Array.isArray(sb.mainSwaps) ? sb.mainSwaps : []) if (e && e.at && Array.isArray(e.changes)) { const key = `p:${uidV}:${e.at}`; if (!have.has(key) && !swapCopying.has("b" + key)) todo.push({ ...e, key }); }
+      }
+      if (!todo.length) continue;
+      todo.forEach(e => swapCopying.add("b" + e.key));
+      const nh = h ? clone(h) : { ign: m.ign, start: { date: todo[0].date, at: todo[0].at, gear: Object.fromEntries((todo[0].changes || []).map(c => [c.slot, c.from])), note: "first record" }, events: [], v: 1 };
+      nh.events = [...(nh.events || []), ...todo.map(e => ({ date: e.date, at: e.at, src: e.src || "player's own edit", changes: e.changes, ...(e.chars ? { chars: e.chars } : {}), key: e.key }))]; nh.updatedAt = Date.now(); nh.updatedBy = myId;
+      db.doc("buildhist/" + m.id).set(nh).catch(() => todo.forEach(e => swapCopying.delete("b" + e.key)));
+      return;
+    }
+  }
   function mirrorPlayerSwaps() {
     if (!db || !isEditor || !gearHistLoaded || !rosterSeen) return;
     for (const m of allMembers()) {
@@ -3206,7 +3222,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // roster changes in the activity log. A log date is when the roster was updated, which can be after the gear changed, so a
   // round more than a week after the last record, with a change still to come, counts as "not recorded".
   const GSLOTS = ["weapon", "amulet", "ring", "helmet", "armor", "boots"], GSLOT_NAME = { weapon: "Weapon", amulet: "Amulet", ring: "Ring", helmet: "Helmet", armor: "Armor", boots: "Boots" };
-  let gearHistDb = {}, gearSnapDb = {}, gearHistLoaded = false;
+  let gearHistDb = {}, gearSnapDb = {}, gearHistLoaded = false, buildHistDb = {}, buildHistLoaded = false;   // buildhist = main builds (profile), never used for Expedition
   const isoT = (d) => Date.parse(d + "T12:00:00Z"), DAY = 864e5, GEAR_STALE = 7;
   const sameGear = (a, b) => (a?.set || "") === (b?.set || "") && (a?.q || "") === (b?.q || "");
   function mainSet(g) {   // the set of the pieces on record; "Mixed" = pieces from more than one set (Daby 12/30, same rule as the Roster tab)
@@ -4328,7 +4344,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const ref = db.doc("presets/" + myId), cur = await ref.get(), d = cur.exists ? (cur.data() || {}) : {};
       const changes = diffObj({ preset: clone(mm.preset || {}) }, { preset: presetOf(ex) });
       // gear swaps go on the player's own record (they can't write gear history); officers' dashboards copy them over (Daby 12/30)
-      const sw = gearSwapsBetween(mm.preset, presetOf(ex)), cc = charChangesBetween(mm.preset, presetOf(ex)), gearSwaps = Array.isArray(d.gearSwaps) ? d.gearSwaps.slice(-59) : [];
+      const sw = [...gearSwapsBetween(mm.preset, presetOf(ex)), ...gearTiersBetween(mm.preset, presetOf(ex))], cc = charChangesBetween(mm.preset, presetOf(ex)), gearSwaps = Array.isArray(d.gearSwaps) ? d.gearSwaps.slice(-59) : [];
       if (sw.length || cc) gearSwaps.push({ date: dbDate(at), at, src: "player's own edit", changes: sw, ...(cc ? { chars: cc } : {}) });
       await ref.set({ ...d, memberId: mm.id, ign: mm.ign, preset: presetOf(ex), at, v: d.log || d.shared ? 1 : 2, ...(gearSwaps.length ? { gearSwaps } : {}) });
       await logEvent("updated own preset", `${mm.ign} (from ${presetFrom || "the Builds tab"})`, { src: !presetFrom ? "builds" : /screenshot/.test(presetFrom) ? "screenshot" : "typed", changes });
@@ -5045,6 +5061,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const before = old ? clone(old) : {}; delete before.id;
     await db.doc("roster/" + m.id).set(doc);
     logEvent(action, detail, { changes: diffObj(before, doc).filter(c => !/^(linkedUser\.at|presetDate):/.test(c)) });
+    recordMainBuild(m.id, doc.ign, old && old.mainBuild, doc.mainBuild, doc.mainBuild && doc.mainBuild.src || (/video/i.test(detail || "") ? "profile video" : "roster edit")).catch(() => {});
     recordGearSwaps(m.id, doc.ign, old && old.preset, doc.preset, /video/i.test(detail || "") ? "preset video" : /screenshot/i.test(detail || "") ? "preset screenshot" : "roster edit").catch(() => {});
   }
   // Gear history going forward (Daby 12/30): a preset slot that changes gear SET is added to gearhist/<member id> the day
@@ -5053,6 +5070,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const og = (oldP && oldP.gear) || {}, ng = (newP && newP.gear) || {};
     return GSLOTS.filter(k => og[k] && og[k].set && ng[k] && ng[k].set && og[k].set !== ng[k].set)
       .map(k => ({ slot: k, from: { set: og[k].set, q: og[k].q || "" }, to: { set: ng[k].set, q: ng[k].q || "" } }));
+  }
+  // tier changes on a piece that kept its set (Daby 12/30: track rarity going forward; shown nowhere yet)
+  function gearTiersBetween(oldP, newP) {
+    const og = (oldP && oldP.gear) || {}, ng = (newP && newP.gear) || {};
+    return GSLOTS.filter(k => og[k] && ng[k] && og[k].set && og[k].set === ng[k].set && og[k].q && ng[k].q && og[k].q !== ng[k].q)
+      .map(k => ({ slot: k, from: { set: og[k].set, q: og[k].q }, to: { set: ng[k].set, q: ng[k].q }, tier: true }));
   }
   // character changes, tracked the same way (Daby 12/30; not shown anywhere yet): the deployed character, and the
   // resonance pair as a set (swapping resonance 1 and 2 isn't a change). Only once something was on file; stars aren't tracked.
@@ -5064,8 +5087,23 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (rn.length && ro.join("|") !== rn.join("|")) out.resonance = { from: ro, to: rn };
     return Object.keys(out).length ? out : null;
   }
+  // Main builds (profile videos, main-build edits) get their own history (Daby 12/30): set swaps, tier changes and
+  // characters, kept apart from the Expedition gear history and shown nowhere yet. Opponents use profiles instead.
+  function mainBuildChanges(oldB, newB) {
+    return { changes: [...gearSwapsBetween(oldB, newB), ...gearTiersBetween(oldB, newB)], chars: charChangesBetween(oldB, newB) };
+  }
+  async function recordMainBuild(id, ign, oldB, newB, src) {
+    if (!db || !newB || !(newB.gear || newB.chars)) return;
+    const { changes, chars } = mainBuildChanges(oldB, newB), h = buildHistDb[id] ? clone(buildHistDb[id]) : null;
+    if (h && !changes.length && !chars) return;
+    const now = Date.now(), base = (b) => ({ gear: Object.fromEntries(GSLOTS.filter(k => b?.gear?.[k]?.set).map(k => [k, { set: b.gear[k].set, q: b.gear[k].q || "" }])), chars: ((b && b.chars) || []).map(c => c && c.name || null) });
+    const nh = h || { ign, start: { date: dbDate(now), at: now, ...base(oldB && (oldB.gear || oldB.chars) ? oldB : newB), note: "first record" }, events: [], v: 1 };
+    if (h || (oldB && (oldB.gear || oldB.chars))) { if (changes.length || chars) nh.events = [...(nh.events || []), { date: dbDate(now), at: now, src, changes, ...(chars ? { chars } : {}) }]; }
+    nh.ign = ign; nh.updatedAt = now; nh.updatedBy = myId;
+    await db.doc("buildhist/" + id).set(nh);
+  }
   async function recordGearSwaps(id, ign, oldP, newP, src) {
-    const og = (oldP && oldP.gear) || {}, changes = gearSwapsBetween(oldP, newP), chars = charChangesBetween(oldP, newP);
+    const og = (oldP && oldP.gear) || {}, changes = [...gearSwapsBetween(oldP, newP), ...gearTiersBetween(oldP, newP)], chars = charChangesBetween(oldP, newP);
     if (!changes.length && !chars) return;
     const h = gearHistDb[id] ? clone(gearHistDb[id]) : { ign, start: { date: dbDate(Date.now()), at: Date.now(), gear: Object.fromEntries(GSLOTS.filter(k => og[k] && og[k].set).map(k => [k, { set: og[k].set, q: og[k].q || "" }])), note: "first record" }, events: [], v: 1 };
     h.events = [...(h.events || []), { date: dbDate(Date.now()), at: Date.now(), src, changes, ...(chars ? { chars } : {}) }]; h.ign = ign; h.updatedAt = Date.now(); h.updatedBy = myId;
@@ -6280,13 +6318,15 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // A member saving their own main build: officers write the roster; members write their own record, which the roster reads
   async function saveMainAsPlayer(b, from) {
     const mm = myMember(); if (!mm) throw new Error("not linked");
-    const at = Date.now(), mb = { ...(mm.mainBuild || {}), chars: b.chars, gear: b.gear, runes: b.runes, mystling: b.mystling, date: localDate(at), updatedAt: at, src: from };
+    const at = Date.now(), mb = { ...(mm.mainBuild || {}), chars: b.chars, gear: b.gear, runes: b.runes, mystling: b.mystling, date: dbDate(at), updatedAt: at, src: from };
     delete mb.incomplete;
     if (isEditor) { const nm = clone(memberById(mm.id)); nm.mainBuild = mb; await saveMember(nm, "updated own main build", `${mm.ign} (from ${from})`); return; }
     try { await moveMyRecords(true); } catch { /* the old single record still works */ }
     const ref = db.doc("presets/" + myId), cur = await ref.get(), d = cur.exists ? (cur.data() || {}) : {};
     const changes = diffObj({ mainBuild: clone(mm.mainBuild || {}) }, { mainBuild: mb });
-    await ref.set({ ...d, memberId: mm.id, ign: mm.ign, mainBuild: mb, mainAt: at, v: d.log || d.shared ? 1 : 2 });
+    const bc = mainBuildChanges(mm.mainBuild, mb), mainSwaps = Array.isArray(d.mainSwaps) ? d.mainSwaps.slice(-59) : [];
+    if (bc.changes.length || bc.chars) mainSwaps.push({ date: dbDate(at), at, src: "player's own edit", changes: bc.changes, ...(bc.chars ? { chars: bc.chars } : {}) });
+    await ref.set({ ...d, memberId: mm.id, ign: mm.ign, mainBuild: mb, mainAt: at, mainSwaps, v: d.log || d.shared ? 1 : 2 });
     try { applyPresetToInventory(mb); await saveProfile(null, true); } catch { /* inventory is a convenience */ }
     await logEvent("updated own main build", `${mm.ign} (from ${from})`, { src: /screenshot/.test(from) ? "screenshot" : "typed", changes });
   }
@@ -6994,7 +7034,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     let pt = 0;
     const rebuild = () => {
       const next = {}; for (const uidV of Object.keys(presetTop)) next[uidV] = mergePreset(uidV);
-      presetSubs = next; rebuildInvSubs(); renderRoster(); renderAuditMerged(); mirrorPlayerSwaps();
+      presetSubs = next; rebuildInvSubs(); renderRoster(); renderAuditMerged(); mirrorPlayerSwaps(); mirrorPlayerMain();
       if (invView && !invView.dirty) { const m = memberById(invView.memberId); invView.sh = m ? sharedInv(m) : null; renderInvViewing(); }
     };
     const later = () => { clearTimeout(pt); pt = setTimeout(rebuild, 30); };
@@ -7011,7 +7051,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     db.collection("roster").onSnapshot((snap) => {
       const next = {};
       for (const d of snap.docs) next[d.id] = d.data();
-      rosterDb = next; rosterSeen = true; renderRoster(); if (!$("view-reports").hidden && !repEdit) renderReports(); mirrorPlayerSwaps();
+      rosterDb = next; rosterSeen = true; renderRoster(); if (!$("view-reports").hidden && !repEdit) renderReports(); mirrorPlayerSwaps(); mirrorPlayerMain();
     }, () => { $("roster-summary").textContent = "Couldn't load officers' roster edits; showing the starting roster."; });
   }
 
@@ -7484,7 +7524,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   if (window.__expose) window.__charCanon = (v) => charCanon(v);   // tests only
   if (window.__expose) window.__weaponSetOn = (ign, r) => weaponSetOn(ign, r);   // tests only
-  if (window.__expose) { window.__mainSet = mainSet; window.__gearView = (ign) => { const m = memberByName(ign); const v = gearView(m, playerRounds(ign)); return JSON.parse(JSON.stringify({ has: v.has, bands: v.bands, tBands: v.tBands, mixed: v.mixed, marks: v.marks, items: v.items.map(i => ({ date: i.date, src: i.src, groups: i.groups.map(g => ({ label: g.label, from: g.from, to: g.to })), cmp: i.cmp })), start: v.start })); }; }   // tests only
+  if (window.__expose) { window.__mainSet = mainSet; window.__tiersBetween = gearTiersBetween; window.__mainBuildChanges = mainBuildChanges; window.__saveMember = (m, a, d) => saveMember(m, a, d); window.__memberById = (id) => { const m = memberById(id); return m ? clone(m) : null; }; window.__memberIds = () => allMembers().map(m => m.id); window.__gearView = (ign) => { const m = memberByName(ign); const v = gearView(m, playerRounds(ign)); return JSON.parse(JSON.stringify({ has: v.has, bands: v.bands, tBands: v.tBands, mixed: v.mixed, marks: v.marks, items: v.items.map(i => ({ date: i.date, src: i.src, groups: i.groups.map(g => ({ label: g.label, from: g.from, to: g.to })), cmp: i.cmp })), start: v.start })); }; }   // tests only
   if (window.__expose) { window.__lockAt = (d) => { const x = laneLockAt(d); return x && x.toISOString(); }; window.__presetLockAt = (d) => { const x = presetLockAt(d); return x && x.toISOString(); }; window.__laneLock = (r) => { const x = laneLockState(r); return { label: x.label, locked: x.locked, at: x.at && x.at.toISOString() }; }; }   // tests only
   // Locks off for now (Daby 12/30: we don't understand how lane and preset locks work yet). No "Locked" status, countdowns
   // or lock times anywhere; laneLockAt / presetLockAt stay for when we do. Turn this back on to show them again.
@@ -9063,6 +9103,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     db.collection("gearhist").onSnapshot((snap) => {   // gear history backfill (Daby 12/29)
       const n = {}; for (const d of snap.docs) n[d.id] = d.data(); gearHistDb = n; gearHistLoaded = true; mirrorPlayerSwaps();
       if (!$("view-reports").hidden && !repEdit && !seasonEdit) renderReports();
+    }, () => {});
+    db.collection("buildhist").onSnapshot((snap) => {   // main-build history (Daby 12/30); only officers' dashboards write it
+      const n = {}; for (const d of snap.docs) n[d.id] = d.data(); buildHistDb = n; buildHistLoaded = true; mirrorPlayerMain();
     }, () => {});
     db.collection("gearsnap").onSnapshot((snap) => {   // gear saved for each round at lane lock
       const n = {}; for (const d of snap.docs) n[d.id] = d.data(); gearSnapDb = n; gearSnapsLoaded = true;
