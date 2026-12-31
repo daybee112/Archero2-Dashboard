@@ -25,6 +25,12 @@ async def main():
         check("officer edit logged", ev.get("action") == "edited roster", str(ev)[:160])
         check("before -> after recorded, no noise", ev.get("changes") == ["preset.gear.weapon.q: Chaotic → Godforge ★2"], str(ev.get("changes"))[:200])
         check("how recorded (typed)", ev.get("src") == "typed")
+        n0 = len(evs)
+        await pg.click("#roster-body tr:first-child .gchip:nth-child(2)"); await pg.wait_for_timeout(100)
+        await pg.select_option("#gp-q", "Godforge ★1"); await pg.click("#gear-pop >> text=Save"); await pg.wait_for_timeout(700)
+        evs2 = await pg.evaluate(EV("audit/u-officer/months"))
+        e2 = evs2[-1] if evs2 else {}
+        check("a second edit to the same player within 30 minutes joins the same entry (Daby 12/30)", len(evs2) == n0 and e2.get("edits") == 2 and len(e2.get("changes") or []) == 2 and "(2 edits)" in e2.get("detail", ""), str(e2)[:300])
         top = await pg.evaluate("JSON.stringify(window.__store.get('audit/u-officer'))")
         check("v8: entries go straight into a month record, audit/<id> is an empty marker", json.loads(top) == {"events": [], "v": 3, "movedAt": json.loads(top).get("movedAt")}, top[:120])
         # --- an older page left 400 entries in the single record: on the next visit they move into month records, nothing lost
@@ -40,7 +46,7 @@ async def main():
         arch = await pg.evaluate("(window.__store.get('audit/u-officer/months/2026-10')||{events:[]}).events.length")
         evs_all = await pg.evaluate(EV("audit/u-officer/months"))
         total = len([e for e in evs_all if "recap" not in (e.get("detail") or "")])   # the Reports tab saves complete weeks' recaps (v12), logged too
-        check("old entries moved into month records, nothing lost", main_n == 0 and arch == 400 and total == 402, f"main {main_n}, Oct {arch}, all {total} (+{len(evs_all) - total} recap saves)")
+        check("old entries moved into month records, nothing lost", main_n == 0 and arch == 400 and total == 401, f"main {main_n}, Oct {arch}, all {total} (+{len(evs_all) - total} recap saves)")
         # --- activity view
         await pg.click("#release-badge"); await pg.wait_for_timeout(500); await pg.click("#changes-sub button[data-sub=activity]"); await pg.wait_for_timeout(200)
         t = await pg.inner_text("#audit-body")
@@ -50,7 +56,7 @@ async def main():
         check("…including October's", await pg.locator("#audit-body tr").count() >= 1); await pg.fill("#audit-q", "")
         await pg.select_option("#audit-kind", "edited roster"); await pg.wait_for_timeout(200)
         rows = await pg.locator("#audit-body tr").count()
-        check("type filter (both roster edits, nothing lost)", rows == 2, str(rows))
+        check("type filter (Shoex's roster edits, grouped into one entry)", rows == 1, str(rows))
         await pg.select_option("#audit-kind", ""); await pg.fill("#audit-q", "Godforge ★3"); await pg.wait_for_timeout(200)
         check("search finds text inside changes", await pg.locator("#audit-body tr").count() == 1)
         await pg.fill("#audit-q", "")
