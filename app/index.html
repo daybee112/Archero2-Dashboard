@@ -75,6 +75,24 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 @media (min-width: 700px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .kpi { background: var(--surface2, rgba(127,127,127,.08)); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .kpi b { font-size: 1.15rem; }
+.kpi2 { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: flex-end; } .kpi2 > span { display: flex; flex-direction: column; line-height: 1.15; }
+.kpi2 > span + span { border-left: 1px solid rgba(242,194,74,.4); padding-left: 14px; }   /* last 6: set apart by the divider */
+.kpi .subls { display: flex; flex-direction: column; gap: 3px; line-height: 1.3; margin-top: 2px; }
+.kpi .subls > span { display: block; padding-left: .9em; text-indent: -.9em; } .kpi .subls > span::before { content: "•"; display: inline-block; width: .9em; text-indent: 0; }   /* one bulleted note per line */   /* Avg DPS: two figures, each with its caption */
+table.lb tbody tr.bestrow td { background: color-mix(in srgb, #f2c24a 13%, #2f2c52) !important; }
+/* the player card's round table: wide enough to read on a phone (it side-scrolls), Round column pinned */
+table.lb.reptable.cardrounds { min-width: 800px; --sec: rgba(255, 255, 255, .16); --rowl: rgba(255, 255, 255, .07); } table.lb.reptable.cardrounds td.lx { color: var(--muted); }
+/* one line under each row, no gaps between rows, so the section lines run unbroken; every line drawn as a shadow so the pinned Round column keeps its line */
+table.lb.reptable.cardrounds tbody td { border: 0 !important; border-radius: 0 !important; box-shadow: inset 0 -1px 0 var(--rowl); }
+table.lb.reptable.cardrounds thead th { box-shadow: inset 0 -1px 0 var(--sec); white-space: normal; vertical-align: bottom; }
+table.lb.reptable.cardrounds tbody td:is(:nth-child(3), :nth-child(6), :nth-child(8), :nth-child(10)) { box-shadow: inset 1px 0 0 var(--sec), inset 0 -1px 0 var(--rowl); }
+table.lb.reptable.cardrounds thead th:is(:nth-child(3), :nth-child(6), :nth-child(8), :nth-child(10)) { box-shadow: inset 1px 0 0 var(--sec), inset 0 -1px 0 var(--sec); }
+table.lb.reptable.cardrounds tbody td:first-child { box-shadow: inset -1px 0 0 var(--sec), inset 0 -1px 0 var(--rowl); }
+table.lb.reptable.cardrounds thead th:first-child { box-shadow: inset -1px 0 0 var(--sec), inset 0 -1px 0 var(--sec); } table.lb.reptable.cardrounds col.pcol { width: 150px; }
+table.lb.reptable.cardrounds td:first-child .small { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }   /* "vs <guild>" wraps instead of widening the column */ table.lb.reptable.cardrounds td { white-space: nowrap; overflow-wrap: normal; } table.lb.reptable.cardrounds th { overflow-wrap: normal; }   /* beats the report-table rules further down */
+table.lb.cardrounds thead { position: relative; z-index: 5; } table.lb.cardrounds thead th { position: relative; z-index: 3; background: var(--surface) !important; }
+table.lb.cardrounds td:first-child { position: sticky; left: 0; z-index: 2; }
+table.lb.cardrounds thead th:first-child { z-index: 4; }   /* the best round's row */
 .replist { display: flex; flex-direction: column; }
 .reprow { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
 .reprow > span:last-child { text-align: right; }
@@ -486,7 +504,7 @@ tr.tampered td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
 .gk { padding: 0 4px; border-radius: 4px; border: 1px solid; font-weight: 700; }
 thead { position: relative; z-index: 2; }
 th { position: relative; z-index: 2; }
-thead.floating th { background: var(--surface); box-shadow: inset 0 -1px 0 var(--line), 0 4px 8px -6px rgba(0,0,0,.35); }
+thead.floating th { background: var(--surface) !important; box-shadow: inset 0 -1px 0 var(--line), 0 4px 8px -6px rgba(0,0,0,.35); }
 th { white-space: nowrap; }   /* column headings stay on one line */
 td.num { white-space: nowrap; }   /* numbers never break (STYLE-GUIDE.md §4) */
 .lanehist td .hp { white-space: nowrap; line-height: 1.5; }
@@ -519,6 +537,8 @@ td.num { white-space: nowrap; }   /* numbers never break (STYLE-GUIDE.md §4) */
 .thsub { font-size: .7rem; font-weight: 400; }
 .thplain { font-weight: 600; display: inline-block; }
 .stickybar { position: sticky; top: var(--topbar-h, 110px); z-index: 15; }
+/* player card: the name (Expedition) or the player picker (Reports) stays at the top while the card scrolls (Daby 12/31) */
+.stickybar.cardhead { background: #232045; margin-left: -16px; margin-right: -16px; padding: 8px 16px; box-shadow: 0 6px 8px -8px rgba(0,0,0,.55); }
 .shots { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .shot { border: 2px solid var(--line); border-radius: 10px; padding: 8px; display: grid; gap: 6px; align-content: start; }
 .shot img { width: 100%; max-height: 160px; object-fit: contain; background: var(--bg); border-radius: 6px; }
@@ -535,19 +555,47 @@ tr.rrow:hover td, tr.rrow.sel td { background: color-mix(in srgb, var(--accent) 
 #roster-table { min-width: 880px; font-size: .88rem; }
 #roster-table td, #roster-table th { padding-left: 5px; padding-right: 5px; }
 #roster-wrap { overflow-x: auto; }
+#roster-edit .rewrap { overflow: auto; max-height: calc(100dvh - var(--topbar-h, 110px) - 16px); }   /* scrolls both ways inside: headings pin to its top, names to its left */
+#roster-edit table { border-collapse: collapse; font-size: 13px; }
+#roster-edit th { font-size: 12px; text-align: left; padding: 6px 5px; white-space: nowrap; vertical-align: bottom; background: var(--bg, #1b1838); position: sticky; top: 0; z-index: 3; }
+#roster-edit thead { z-index: 6; }   /* every thead is its own layer at 2 (line ~487), which tied with the pinned names and lost */
+#roster-edit thead tr:first-child th:first-child { left: 0; z-index: 5; box-shadow: inset -1px 0 0 rgba(255, 255, 255, .14); }
+#roster-edit select.ch { width: 150px; } #roster-edit select.my { width: 140px; } #roster-edit select.gs { width: 52px; } #roster-edit select.gq { width: 76px; }
+#roster-edit td { padding: 3px 4px; white-space: nowrap; vertical-align: middle; }
+#roster-edit table tbody td { border: 0 !important; border-bottom: 1px solid rgba(255, 255, 255, .07) !important; border-radius: 0 !important; }   /* one thin line across each whole row, no gaps */
+#roster-edit td.rn { position: sticky; left: 0; z-index: 2; font-weight: 600; box-shadow: inset -1px 0 0 rgba(255, 255, 255, .14); }   /* its right edge stays with it when the table scrolls */   /* the row gap and rounded corner under the pinned name: solid, so cells scrolled under it don't peek through */
+#roster-edit select, #roster-edit input { height: 30px; font-size: 13px; padding: 0 4px; }
+#roster-edit input.st { width: 44px; } #roster-edit input.lv { width: 52px; } #roster-edit input.pw { width: 64px; }
+#roster-edit .saved { outline: 2px solid var(--good); outline-offset: 1px; transition: outline-color .6s; }
+#roster-edit thead th { background: var(--surface) !important; }
+#roster-edit .rebuild td { background: color-mix(in srgb, var(--accent) 6%, transparent); white-space: normal; }
+#roster-edit th.gh { text-align: center; padding-bottom: 0; vertical-align: bottom; } #roster-edit th.sub { font-size: 11px; padding-top: 0; color: var(--muted); }
+#roster-edit th.stc, #roster-edit th.sub { text-align: center; }
+#roster-edit th.sec, #roster-edit table tbody td.sec { border-left: 1px solid rgba(255, 255, 255, .14) !important; }   /* section edges: power, each character, each gear piece, mystling, runes */
+#roster-edit td.sec:not(.gcell) { padding-left: 8px; } #roster-edit th.sec { padding-left: 8px; }
+#roster-edit td.gcell { padding: 3px 2px; } #roster-edit .gfirst { padding-left: 8px !important; } #roster-edit td.glast { padding-right: 8px; }
+#roster-edit table tbody td.gcell.g-Dragoon { background: color-mix(in srgb, var(--dragoon) 11%, #2f2c52) !important; } #roster-edit table tbody td.gcell.g-Oracle { background: color-mix(in srgb, var(--oracle) 11%, #2f2c52) !important; } #roster-edit table tbody td.gcell.g-Griffin { background: color-mix(in srgb, var(--griffin) 11%, #2f2c52) !important; }
+#roster-edit .rerunes { display: grid; grid-template-areas: "enh be abil"; gap: 10px 22px; align-items: start; padding: 6px 4px 8px; position: sticky; left: 0; width: max-content; }
+#roster-edit .rg-enhancement { grid-area: enh; } #roster-edit .rg-ability { grid-area: abil; } #roster-edit .rstack { grid-area: be; display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 700px) { #roster-edit .rerunes { grid-template-areas: "enh" "abil" "be"; } #roster-edit select.rn { width: 128px; } #roster-edit select.rq { width: 96px; } }   /* max-width is set after drawing: the visible width */
+#roster-edit .rgrp { display: flex; flex-direction: column; gap: 4px; } #roster-edit .rslot { display: flex; gap: 4px; align-items: center; min-height: 30px; }
+#roster-edit select.rn { width: 150px; } #roster-edit select.rq { width: 120px; }
 #roster-table thead { position: relative; z-index: 2; will-change: transform; }
 #roster-table th { white-space: nowrap; line-height: 1.25; vertical-align: bottom; z-index: 2; background: var(--surface); padding: 10px 8px 8px; box-shadow: inset 0 -1px 0 var(--line); border-bottom: 0; }   /* the shadow is the heading's line (it survives the pinned heading); the table's own border doubled it */
 #roster-table th .sortbtn { text-align: inherit; }
 #roster-table td { white-space: nowrap; }
 #roster-table td:nth-child(4) { white-space: normal; min-width: 110px; max-width: 150px; }   /* character + resonances may wrap */
 #roster-table th:first-child, #roster-table td:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; box-shadow: inset -1px 0 0 var(--line); }
-#players-table th:first-child, #players-table td:first-child { box-shadow: inset -1px 0 0 var(--line); }   /* same soft line after Player as the main roster */
+#players-table th:first-child, #players-table td:first-child { position: sticky; left: 0; z-index: 1; box-shadow: inset -1px 0 0 var(--line); }   /* pinned Player column and soft line, like the main roster */
+#players-table thead { position: relative; z-index: 2; }
+#players-table th { white-space: nowrap; vertical-align: bottom; background: var(--surface) !important; box-shadow: inset 0 -1px 0 var(--line); }
+#players-table th:first-child { z-index: 3; box-shadow: inset -1px 0 0 var(--line), inset 0 -1px 0 var(--line); }
 #roster-table th:first-child { z-index: 3; background: var(--surface); box-shadow: inset -1px 0 0 var(--line), inset 0 -1px 0 var(--line); }
-#roster-float { position: fixed; z-index: 19; overflow: hidden; background: var(--surface); box-shadow: 0 4px 8px -6px rgba(0,0,0,.35); }
-#roster-float table { position: absolute; top: 0; left: 0; min-width: 0; border-collapse: collapse; font-size: .88rem; table-layout: fixed; }
-#roster-float th { background: var(--surface); white-space: nowrap; line-height: 1.25; vertical-align: bottom; padding: 10px 5px 8px; box-shadow: inset 0 -1px 0 var(--line); box-sizing: border-box; border-bottom: 0; position: static; transform: none !important; }
-#roster-float-corner th { box-shadow: inset -1px 0 0 var(--line), inset 0 -1px 0 var(--line); }
-#roster-float th .sortbtn { text-align: inherit; }
+.tfloat { position: fixed; z-index: 19; overflow: hidden; background: var(--surface); box-shadow: 0 4px 8px -6px rgba(0,0,0,.35); }
+div.tfloat table { position: absolute; top: 0; left: 0; min-width: 0; border-collapse: collapse; font-size: .88rem; table-layout: fixed; }
+div.tfloat table.lb th { background: var(--surface) !important; white-space: nowrap; line-height: 1.25; vertical-align: bottom; padding: 10px 5px 8px; box-shadow: inset 0 -1px 0 var(--line); box-sizing: border-box; border-bottom: 0; position: static; transform: none !important; }
+div.tfloat table.lb.tfloat-corner th { box-shadow: inset -1px 0 0 var(--line), inset 0 -1px 0 var(--line); }
+div.tfloat th .sortbtn { text-align: inherit; }
 tr.rrow:hover td:first-child, tr.rrow.sel td:first-child { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
 .envbar { display: none; margin: -4px 0 10px; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 13px;
   color: #3b2a00; background: repeating-linear-gradient(-45deg, #ffd54a, #ffd54a 12px, #ffe58a 12px, #ffe58a 24px); }
@@ -575,7 +623,7 @@ nav.tabs a[aria-current="page"] { background: linear-gradient(180deg, #ffd86a, #
 /* row strips use solid colors so the sticky player column can match them */
 table tbody td { background: #2f2c52 !important; }
 table tbody tr:nth-child(even) td { background: #29264a !important; }
-#roster-table th:first-child { background: transparent !important; }
+#roster-table th:first-child { background: var(--surface) !important; z-index: 3; }   /* solid: the other headings slide under it when the table scrolls sideways */
 /* recap ranking, retuned to the image cards */
 .stand { border: 1px solid rgba(255,255,255,.08) !important; border-radius: 12px !important; }
 .stand .splace { font-family: var(--display); font-style: italic; font-size: 1.3rem !important; text-shadow: 0 0 3px rgba(0,0,0,.6), 0 1px 2px rgba(0,0,0,.6); width: 64px !important; }
@@ -591,6 +639,7 @@ table tbody tr:nth-child(even) td { background: #29264a !important; }
 .stand .sstats b { color: #fff !important; }
 /* every heading: uppercase, one size (Daby 12/29) */
 h2, h3 { font-size: 1rem !important; text-transform: uppercase !important; letter-spacing: .03em !important; }
+h2.asis, h3.asis, .asis { text-transform: none !important; }
 @media (max-width: 560px) { h2 { padding: 3px 4px 3px 22px !important; letter-spacing: 0 !important; } h2::before { left: 6px !important; } .titlerow { gap: 6px !important; }
   .titlerow > :not(.ttl) .btn, .titlerow > .btn { padding-left: 10px !important; padding-right: 10px !important; } }   /* phone: buttons give up a little padding so titles keep their words (style guide §2) */
 
@@ -870,6 +919,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         <button type="button" class="btn ghost" id="btn-add-member">Add member</button>
         <button type="button" class="btn ghost" id="btn-vid">Import profile video</button>
         <button type="button" class="btn" id="btn-import">Import preset screenshot</button>
+        <button type="button" class="btn ghost" id="btn-roster-edit">Edit roster</button>
       </div>
       <div class="controls">
         <div class="field" style="flex:1;min-width:180px"><label for="roster-search">Search</label><input type="text" id="roster-search" placeholder="Name, character, gear…"></div>
@@ -888,6 +938,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         </div>
         <span class="small" id="add-msg"></span>
       </div>
+      <div id="roster-edit" hidden></div>
       <div class="tablewrap" id="roster-wrap"><table class="lb" id="roster-table"><thead><tr id="roster-head"></tr></thead><tbody id="roster-body"></tbody></table></div>
     </div>
 
@@ -1837,7 +1888,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     box.append(el("div", { class: "build-head" },
       el("div", {},
         el("h3", { text: mode === "pvp" ? "Suggested PvP (Arena) build" : "Suggested PvE build" }),
-        el("h2", { style: "font-size:1.35rem", text: t.name }),
+        el("h2", { style: "font-size:1.35rem", class: asIsCls(t.name), text: t.name }),
         el("p", { class: "muted small", style: "margin:2px 0 0", text: t.summary })),
       el("div", { style: "text-align:right" },
         el("div", { class: "fit", text: `${fit}`, title: "How well your inventory fits this build, out of 100" }, el("small", { text: " / 100 fit" })),
@@ -2387,10 +2438,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (!db || !myId) return;
     const ev = { at: Date.now(), action, detail: String(detail || "").slice(0, 200), release: RELEASE, src: extra.src || srcFor(action, detail) };
     if (extra.changes && extra.changes.length) ev.changes = extra.changes.slice(0, 30).map(c => String(c).slice(0, 160));
+    if (extra.group) ev.group = extra.group;   // one player's edits within 30 minutes share one entry (Daby 12/30)
     auditQ = auditQ.then(async () => {
       try {
         if (!isEditor) { await memberLog(ev); return; }
-        try { await moveMyAudit(); await appendMonth(`audit/${myId}/months/${monthKey(ev.at)}`, [ev]); return; }
+        try { await moveMyAudit(); await (ev.group ? appendOrMerge : appendMonth)(`audit/${myId}/months/${monthKey(ev.at)}`, ev.group ? ev : [ev]); return; }
         catch { /* the month record was refused: fall back to the single record older pages use */ }
         const ref = db.doc("audit/" + myId);
         const snap = await ref.get();
@@ -2416,6 +2468,18 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   const monthKey = (t) => new Date(t).toISOString().slice(0, 7);
   const evKey = (e) => `${e.mirrorOf || ""}|${e.at}|${e.action}|${e.detail || ""}`;
   // Add entries to a month record (read, add what's new, write). Nothing here ever edits or removes an entry.
+  const LOG_GROUP_MS = 30 * 60 * 1000;
+  async function appendOrMerge(path, ev) {
+    const ref = db.doc(path), snap = await ref.get(), d = snap.exists ? (snap.data() || {}) : {};
+    const prev = Array.isArray(d.events) ? d.events.slice() : [];
+    let k = prev.length - 1; while (k >= 0 && prev[k].group !== ev.group) k--;
+    const last = k >= 0 ? prev[k] : null;
+    if (last && last.action === ev.action && ev.at - (last.lastAt || last.at) <= LOG_GROUP_MS) {
+      const n = (last.edits || 1) + 1, base = String(last.baseDetail || last.detail || "");
+      prev[k] = { ...last, lastAt: ev.at, edits: n, baseDetail: base, detail: `${base} (${n} edits)`.slice(0, 200), changes: [...(last.changes || []), ...(ev.changes || [])].slice(-80) };
+    } else prev.push(ev);
+    await ref.set({ month: path.split("/").pop(), events: prev, v: 1 });
+  }
   async function appendMonth(path, list) {
     const ref = db.doc(path), snap = await ref.get(), d = snap.exists ? (snap.data() || {}) : {};
     const prev = Array.isArray(d.events) ? d.events : [], have = new Set(prev.map(evKey));
@@ -3202,6 +3266,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const pct = s.survPct != null ? s.survPct : (s.surv && dur ? Math.min(100, s.surv / dur * 100) : null);
       const dps = s.dmg != null && t ? s.dmg / t : null;
       const med = median((r.stats || []).filter(x => x.lane === s.lane && x.dmg != null && svT(x)).map(x => x.dmg / svT(x)));
+      // the same "÷ the middle of their lane that round" for time alive, damage taken /s and healing /s (Daby 12/31)
+      const lm = (r.stats || []).filter(x => x.lane === s.lane), ratio = (v, m) => v != null && m ? v / m : null;
+      const medPct = median(lm.map(x => x.survPct != null ? x.survPct : (svT(x) && dur ? Math.min(100, svT(x) / dur * 100) : null)));
+      const medTk = median(lm.filter(x => x.taken && svT(x)).map(x => x.taken / svT(x))), medHl = median(lm.filter(x => x.heal != null && svT(x)).map(x => x.heal / svT(x)));
       // time alive vs lane-mates (v12.1, per Daby's durability check 12/19): percentage points above/below the lane's average,
       // so a lost lane doesn't count against anyone; only lanes 8s+ with 4+ players, where it's a steady trait (split-half 0.6)
       let laneAlive = null;   // the lane's average time alive (% of the battle), for "x% longer than lane-mates"
@@ -3212,6 +3280,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       out.push({ week: w.id, laneAlive, date: wkDate(w.id), season: seasonOf(w.id).season, round: r.n, opponent: r.opponent, lane: s.lane, laneRes: r.laneResults?.[s.lane]?.result || null,
         dmg: s.dmg ?? null, heal: s.heal ?? null, taken: s.taken ?? null, t: t || null, pct, end: pct != null ? pct >= 99.5 : null, dps,
         counts: dps != null && !r.partialStats && !r.noDps && !(r.offSet || []).includes(ign), idx: dps != null && med ? dps / med : null,
+        aliveIdx: ratio(pct, medPct), takenIdx: ratio(s.taken && t ? s.taken / t : null, medTk), healIdx: ratio(s.heal != null && t ? s.heal / t : null, medHl),
         anchor: r.our?.[s.lane]?.anchor === ign, rdate: r.date || null, off: (r.offSet || []).includes(ign), snap: gearSnapDb[`${w.id}-r${r.n}`]?.gear?.[ign] || null });
     }
     return out;
@@ -3349,7 +3418,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const pcts = rows.filter(x => x.pct != null), tk = rows.filter(x => x.taken && x.t), hl = rows.filter(x => x.heal != null && x.t);
     const both = tk.filter(x => x.heal != null && x.dmg != null), tkSum = sum(both, x => x.taken);
     const best = c.length ? c.reduce((a, x) => x.dps > a.dps ? x : a) : null;
-    return { n: rows.length, counted: c.length, avg: meanOf(c.map(x => x.dps)), best, idx: meanOf(c.map(x => x.idx).filter(v => v != null)),
+    const ix = c.map(x => x.idx).filter(v => v != null), l6 = c.slice(-6);
+    return { n: rows.length, counted: c.length, avg: meanOf(c.map(x => x.dps)), best, idx: ix.length ? median(ix) : null, last6: meanOf(l6.map(x => x.dps)), last6N: l6.length,
       alive: meanOf(pcts.map(x => x.pct)), end: pcts.filter(x => x.end).length, endN: pcts.length,
       // their total time alive ÷ their lane-mates' over the same battles (a ratio of totals, so one short lane can't blow it up)
       ...(() => { const q = rows.filter(x => x.laneAlive); const lane = q.reduce((a, x) => a + x.laneAlive, 0);
@@ -3851,14 +3921,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     window.__seasonReset = seasonReset; window.__tierOf = (p) => tierOf(p).name; }   // tests only
 
   // ----- player report card (everyone; a member starts on their own card) -----
-  function renderPlayerCard(box) {
+  // one player card for Reports and the Expedition tab (Daby 12/31). fixed: { m } = Expedition tab: that player, all rounds, no pickers
+  function renderPlayerCard(box, fixed) {
     const act = allMembers().filter(m => (m.status || "active") === "active").sort((a, z) => a.ign.localeCompare(z.ign, undefined, { sensitivity: "base" }));
-    if (!act.length) { box.append(el("h2", { text: "Player performance" }), el("p", { class: "small muted", text: "No players yet." })); return; }
-    if (!repPlayer || !act.some(m => m.id === repPlayer)) { const me = myMember(); repPlayer = (me && act.some(m => m.id === me.id) ? me : [...act].sort((a, z) => (z.power?.m ?? 0) - (a.power?.m ?? 0))[0]).id; }
-    const m = act.find(x => x.id === repPlayer), seasons = seasonIds(), all = playerRounds(m.ign);
+    const pre = fixed ? "exp-card" : "rep-card";   // element ids, so the two cards never clash
+    if (!fixed && !act.length) { box.append(el("h2", { text: "Player performance" }), el("p", { class: "small muted", text: "No players yet." })); return; }
+    if (!fixed && (!repPlayer || !act.some(m => m.id === repPlayer))) { const me = myMember(); repPlayer = (me && act.some(m => m.id === me.id) ? me : [...act].sort((a, z) => (z.power?.m ?? 0) - (a.power?.m ?? 0))[0]).id; }
+    const m = fixed ? fixed.m : act.find(x => x.id === repPlayer), seasons = seasonIds(), all = playerRounds(m.ign);
     // every season is pickable (Daby 12/30); "season" (the default) = the newest season this player has rounds in, so a
     // new season with no rounds yet doesn't open on an empty card
-    const sn = repScope === "all" ? null : /^s\d+$/.test(repScope) ? Number(repScope.slice(1)) : (seasons.find(n => all.some(x => x.season === n)) ?? seasons[0]);
+    const sn = fixed || repScope === "all" ? null : /^s\d+$/.test(repScope) ? Number(repScope.slice(1)) : (seasons.find(n => all.some(x => x.season === n)) ?? seasons[0]);
     const scopeFn = sn != null ? (x) => x.season === sn : () => true, scopeTxt = sn != null ? `Season ${sn}` : "All seasons";
     const rows = all.filter(scopeFn), S = cardStats(rows), G = guildMedians(scopeFn);
     const pick = el("select", { id: "rep-player", "aria-label": "Player" }, ...act.map(x => el("option", { value: x.id, text: x.ign })));
@@ -3872,49 +3944,58 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const v = Math.round(S.aliveRel * 100), nb = `${S.aliveRelN} battle${S.aliveRelN === 1 ? "" : "s"}`;   // wording per Daby 12/19 (% of the battle, not "% longer", which would overstate it)
       return v > 0 ? `${v}% longer than lane-mates (${nb})` : v < 0 ? `${-v}% shorter than lane-mates (${nb})` : `Same as lane-mates (${nb})`; })();   // no "Alive": the tile already says Time alive (Daby 12/19)
     const tiles = [
-      { label: "Avg DPS", value: fmtK(S.avg), sub: [S.idx != null ? `${S.idx.toFixed(1)}× their lane's median` : "", gm(G.avg, fmtRate)].filter(Boolean).join(" · ") || `${S.counted} rounds counted`, id: "rep-card-avg",
+      { label: "Avg DPS", value: fmtK(S.avg), two: [[fmtK(S.avg), sn != null ? `Season ${sn}` : "All time"], [S.last6 != null ? fmtK(S.last6) : "—", `Last ${S.last6N || 6}`]],
+        sub: [S.idx != null ? `${S.idx.toFixed(1)}× their lane's median` : "", gm(G.avg, fmtRate), `${S.counted} of ${S.n} rounds counted`].filter(Boolean).join(" · "), id: pre + "-avg",
         extra: prevS && S.avg != null ? `Season ${sn - 1}: ${fmtRate(prevS.avg)} (${vsPrev(S.avg, prevS.avg)} now)` : "", extraTitle: prevS ? `Season ${sn - 1}: ${prevS.n} counted round${prevS.n === 1 ? "" : "s"}` : "" },
-      { label: "Best round", value: S.best ? fmtK(S.best.dps) : "—", sub: S.best ? `${S.best.date} R${S.best.round} vs ${S.best.opponent}` : "" },
+      { label: "Best round DPS", value: S.best ? fmtK(S.best.dps) : "—", sub: S.best ? `${S.best.date} R${S.best.round} vs ${S.best.opponent}` : "" },
       { label: "Lanes won", value: S.lanesN ? `${S.lanesWon} of ${S.lanesN}` : "—", sub: S.anchored ? `anchored ${S.anchored}` : "" },
-      { label: "Time alive", value: pctOr(S.alive), sub: S.endN ? `lasted to the end ${S.end} of ${S.endN}${G.alive != null ? ` · ${gm(G.alive, pctOr)}` : ""}` : "", id: "rep-card-alive", extra: aliveRelTxt,
+      { label: "Time alive", value: pctOr(S.alive), sub: S.endN ? `lasted to the end ${S.end} of ${S.endN}${G.alive != null ? ` · ${gm(G.alive, pctOr)}` : ""}` : "", id: pre + "-alive", extra: aliveRelTxt,
         extraTitle: aliveRelTxt ? `Over ${S.aliveRelN} battles: how long they stayed alive compared with the others in their lane. Example: lane-mates lasted 60% of the battle on average and they lasted 77%, that's 28% longer. Comparing within the lane means a lost lane doesn't count against anyone. Only battles of 8+ seconds with 4+ players count.` : "" },
       { label: "Damage taken / s", value: S.takenPs != null ? fmtK(S.takenPs) : "—", sub: gm(G.takenPs, fmtK) },
       { label: "Healing / s", value: S.healPs != null ? fmtK(S.healPs) : "—", sub: gm(G.healPs, fmtK) },
       { label: "Sustain", value: fmtX(S.sustain), sub: ["healing ÷ damage taken", gm(G.sustain, (v) => v.toFixed(2))].filter(Boolean).join(" · ") },
       { label: "Trade ratio", value: S.trade != null ? S.trade.toFixed(1) + "×" : "—", sub: ["damage dealt ÷ taken", gm(G.trade, (v) => v.toFixed(1) + "×")].filter(Boolean).join(" · ") }];
-    const kpis = el("div", { class: "kpis", id: "rep-card-kpis" }, ...tiles.map(t => { const n = stat2(t.label, t.value, t.sub, t.id);
-      if (t.extra) n.append(el("span", { class: "small prevs", title: t.extraTitle || null, text: t.extra })); return n; }));
+    const subLines = (t) => el("span", { class: "small muted subls" }, ...String(t.sub || "").split(" · ").filter(Boolean).map(x => el("span", { text: x })),
+      t.extra ? el("span", { title: t.extraTitle || null, text: t.extra }) : null);   // one bulleted note per line, the extra one (last season, vs lane-mates) included
+    const kpis = el("div", { class: "kpis", id: pre + "-kpis" }, ...tiles.map(t => { const n = el("div", { class: "kpi", ...(t.id ? { id: t.id } : {}) }, el("span", { class: "small muted", text: t.label }),
+        t.two ? el("div", { class: "kpi2" }, ...t.two.map(([v, cap]) => el("span", {}, el("b", { text: v }), el("span", { class: "small muted", text: cap })))) : el("b", { text: t.value }), subLines(t));
+      return n; }));
     const chartPts = rows.filter(x => x.dps != null).map(x => ({ label: `${x.date} R${x.round}`.replace(/^(\w+ \d+) R1$/, "$1"), v: x.dps, hollow: !x.counts, tip: `${x.date} · Round ${x.round} vs ${x.opponent}: ${fmtRate(x.dps)}${x.counts ? "" : " (not in the average)"}` }));
     const rdCell = (x) => el("td", {}, el("b", { text: `${x.date} R${x.round}` }), el("div", { class: "small muted", text: "vs " + x.opponent }));
     const laneCell = (x) => el("td", { class: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "err" : "", title: `${LANE_LABEL[x.lane]} lane${x.laneRes ? ", " + x.laneRes : ""}${x.anchor ? ", anchor" : ""}`, text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane] });
-    const tb = el("tbody"), tbS = el("tbody");
+    const tb = el("tbody"), xl = (v) => v != null ? v.toFixed(1) + "×" : "—";
     for (const x of [...rows].reverse()) {
-      tb.append(el("tr", {}, rdCell(x), laneCell(x), el("td", { text: x.dmg != null ? fmtK(x.dmg) : "—" }),
-        el("td", { text: x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—" }), el("td", { text: x.idx != null ? x.idx.toFixed(1) + "×" : "—" })));
-      tbS.append(el("tr", {}, rdCell(x), el("td", { text: x.t != null ? Math.round(x.t) + "s" : "—" }), el("td", { class: x.end ? "good" : "", text: pctOr(x.pct) }),
-        el("td", { text: x.taken && x.t ? fmtK(x.taken / x.t) : "—" }), el("td", { text: x.heal != null && x.t ? fmtK(x.heal / x.t) : "—" }), el("td", { text: x.taken && x.heal != null ? (x.heal / x.taken).toFixed(2) : "—" })));
+      const alive = el("td", { class: x.end ? "good" : "", title: x.t != null ? `${Math.round(x.t)} seconds alive` : null }, pctOr(x.pct), x.t != null ? el("div", { class: "small muted", text: Math.round(x.t) + "s" }) : null);
+      tb.append(el("tr", { class: x === S.best ? "bestrow" : null, title: x === S.best ? "Best round" : null }, rdCell(x), laneCell(x), el("td", { text: x.dmg != null ? fmtK(x.dmg) : "—" }),
+        el("td", {}, x === S.best ? el("b", { text: fmtK(x.dps) }) : (x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—")), el("td", { class: "lx", text: xl(x.idx) }),
+        el("td", { text: x.taken && x.t ? fmtK(x.taken / x.t) : "—" }), el("td", { class: "lx", text: xl(x.takenIdx) }), el("td", { text: x.heal != null && x.t ? fmtK(x.heal / x.t) : "—" }), el("td", { class: "lx", text: xl(x.healIdx) }),
+        alive, el("td", { class: "lx", text: xl(x.aliveIdx) })));
     }
+    const tips = playerTips(m.ign);
     const won = allMvps().filter(W => W.final && (sn == null || seasonOf(W.week).season === sn)).flatMap(W => W.top.filter(p => p.ign === m.ign).map(p => ({ ...p, week: W.week, label: W.label })));
     const mvpCnt = [1, 2, 3].map(n => [n, won.filter(p => p.place === n).length]).filter(([, c]) => c).map(([n, c]) => `${c} ${["gold", "silver", "bronze"][n - 1]}`).join(" · ");
-    const head = `${m.ign}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`;
-    const spec = () => ({ title: `${m.ign}: Expedition report card`, subtitle: `${scopeTxt} · ${S.n} round${S.n === 1 ? "" : "s"}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`, w: 760,
+    const gx = gearMix(m), gearNow = gx.mixed ? "mixed gear: " + gx.text : weaponSet(m) ? weaponSet(m) + " gear" : "";
+    const head = [fixed ? "" : m.ign, m.power?.m != null ? `${m.power.m.toFixed(2)}M power` : "", m.preset?.chars?.[0]?.name || "", gearNow].filter(Boolean).join(" · ");
+    const spec = () => ({ title: `${m.ign}: Expedition report card`, subtitle: `${scopeTxt} · ${S.n} round${S.n === 1 ? "" : "s"}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`, w: 960,
       // Daby 12/29: the screen top to bottom: MVP badges, the eight tiles, the DPS chart, Damage by round, Survivability by round
       sections: [
         won.length ? { heading: `Weekly MVP (${mvpCnt} · ${scopeTxt})`, table: { columns: [{ label: "", w: 0.45 }, { label: "Week", w: 1.3 }, { label: "Place", w: 1 }, { label: "How", w: 3.2 }],
           rows: won.map(p => [{ badge: p.place }, wkDate(p.week), `${MVP_PLACE[p.place - 1]} · ${p.pts} pts`, p.how]) } } : null,
         ...(rows.length ? [
-          { kpis: tiles.slice(0, 4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
-          { kpis: tiles.slice(4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
+          { kpis: tiles.slice(0, 4).map(t => ({ label: t.label, value: t.two ? t.two[0][0] : t.value, sub: [t.two ? `${t.two[0][1]} · ${t.two[1][1]}: ${t.two[1][0]}` : "", t.sub, t.extra].filter(Boolean).join(" · ").split(" · ").map(x => "• " + x).join("\n") })) },
+          { kpis: tiles.slice(4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ").split(" · ").map(x => "• " + x).join("\n") })) },
+          tips.length ? { heading: "What stands out" + (sn != null ? " (all rounds)" : ""), bullets: tips } : null,
           chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: GV.has ? "DPS and gear" : "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)], bands: GV.bands, marks: GV.marks, times: GV.times, tBands: GV.tBands },
             notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.mixed ? ", teal = mixed (pieces from more than one set)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` : "", GV.has && GV.marks.length ? "Dashed lines = gear swaps, numbered to match Gear changes below" : ""].filter(Boolean) }; })() : null,
           GV.has ? { heading: "Gear changes", bullets: [...[...GV.items].reverse().map(c => `${c.n ? "(" + c.n + ") " : ""}${ghDay(c.date)}: ${c.groups.map(g => `${g.label} ${g.from ? gearQ(g.from) + " → " : ""}${gearQ(g.to)}`).join("; ")} · ${c.cmp.t}${c.cmp.lbl ? c.cmp.lbl + " · " + c.cmp.n : ""}`),
               GV.start ? `${ghDay(GV.start.date)}: ${GV.start.late ? "gear record starts with" : "started on"} ${GV.start.groups.map(g => g.label + " " + gearQ(g.to)).join("; ")}${GV.start.full ? ` · full set first recorded ${ghDay(GV.start.full)}` : ""}${GV.start.unrec ? ` · ${GV.start.unrec} round${GV.start.unrec > 1 ? "s" : ""} before ${ghDay(GV.start.date)} ${GV.start.unrec > 1 ? "have" : "has"} no gear on record` : ""}` : ""].filter(Boolean),
             notes: ["Before Dec 29, dates are when the roster was updated, which can be after the gear changed."] } : null,
-          { heading: "Damage by round", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Lane", w: 0.6 }, { label: "Damage", align: "right" }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.7 }],
-            rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, { text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane], color: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "bad" : null }, x.dmg != null ? fmtK(x.dmg) : "—", x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—"]) } },
-          { heading: "Survivability by round", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Alive", align: "right", w: 0.7 }, { label: "% fight", align: "right", w: 0.8 }, { label: "Taken", align: "right" }, { label: "Heal", align: "right" }, { label: "Sust.", align: "right", w: 0.7 }],
-            rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, x.t != null ? Math.round(x.t) + "s" : "—", { text: pctOr(x.pct), color: x.end ? "good" : null }, x.taken && x.t ? fmtK(x.taken / x.t) : "—", x.heal != null && x.t ? fmtK(x.heal / x.t) : "—", x.taken && x.heal != null ? (x.heal / x.taken).toFixed(2) : "—"]) },
-            notes: ["% fight green = lasted to the end", "Taken and Heal are per second · Sust. = healing ÷ damage taken", "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it.", "Guild median = the middle active player on that stat."] }] : [])
+          { heading: "Rounds", table: { columns: [{ label: "Round", w: 3 }, { label: "Lane", w: 0.6, sep: true }, { label: "Damage", align: "right", sep: true }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.85 }, { label: "Dmg taken", align: "right", w: 1.15, sep: true }, { label: "×lane", align: "right", w: 0.85 }, { label: "Healed", align: "right", sep: true }, { label: "×lane", align: "right", w: 0.85 }, { label: "Time alive", align: "right", w: 1.15, sep: true }, { label: "×lane", align: "right", w: 0.85 }],
+            rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, { text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane], color: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "bad" : null }, x.dmg != null ? fmtK(x.dmg) : "—",
+              x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") + (x === S.best ? " ★" : "") : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—",
+              x.taken && x.t ? fmtK(x.taken / x.t) : "—", x.takenIdx != null ? x.takenIdx.toFixed(1) + "×" : "—", x.heal != null && x.t ? fmtK(x.heal / x.t) : "—", x.healIdx != null ? x.healIdx.toFixed(1) + "×" : "—",
+              { text: pctOr(x.pct), color: x.end ? "good" : null }, x.aliveIdx != null ? x.aliveIdx.toFixed(1) + "×" : "—"]) },
+            notes: ["* = left out of the averages (other gear set, partial stats or a round an officer left out) · ★ = best round", "Damage taken and Healed are per second · Time alive = % of the battle, green = lasted to the end", "×lane = their number ÷ the middle of their lane that round (above 1× for damage taken = took more hits than most)", "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it.", "Guild median = the middle active player on that stat."] }] : [])
         ].filter(Boolean) });
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-${m.ign.replace(/[^\w-]+/g, "_")}-report-card.xlsx`, makeXlsx([
@@ -3925,23 +4006,25 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         ["Trade ratio (damage ÷ taken)", S.trade != null ? +S.trade.toFixed(2) : "", G.trade != null ? +G.trade.toFixed(2) : ""]] },
       { name: "Rounds", rows: [["Week", "Round", "Opponent", "Lane", "Anchor", "Lane result", "Damage", "Seconds alive", "Alive %", "DPS", "In average", "× lane median", "Damage taken", "Healing"],
         ...rows.map(x => [x.date, x.round, x.opponent, LANE_LABEL[x.lane], x.anchor ? "yes" : "", x.laneRes || "", x.dmg ?? "", x.t ?? "", x.pct != null ? +x.pct.toFixed(1) : "", x.dps != null ? Math.round(x.dps) : "", x.counts ? "yes" : "no", x.idx != null ? +x.idx.toFixed(2) : "", x.taken ?? "", x.heal ?? ""])] }]), xlsxBtn));
-    box.append(titleRow("h2", "Player performance", copyMenu([{ label: "Copy image", image: spec }], "rep-card-copy"), scopeTxt),
-      el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, el("div", { class: "field", style: "flex:2 1 160px;min-width:0" }, el("label", { for: "rep-player", text: "Player" }), pick),
+    if (fixed) box.append(titleRow("h2", m.ign, copyMenu([{ label: "Copy image", image: spec }], pre + "-copy"), "All rounds", { class: "titlewrap stickybar cardhead", id: pre + "-name" }),
+      el("p", { class: "small muted", style: "margin:0", id: pre + "-head", text: head }), el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, xlsxBtn));
+    else box.append(titleRow("h2", "Player performance", copyMenu([{ label: "Copy image", image: spec }], pre + "-copy"), scopeTxt),
+      el("div", { class: "row noprint stickybar cardhead", id: pre + "-name", style: "gap:8px;flex-wrap:wrap" }, el("div", { class: "field", style: "flex:2 1 160px;min-width:0" }, el("label", { for: "rep-player", text: "Player" }), pick),
         el("div", { class: "field", style: "flex:1 1 120px;min-width:0" }, el("label", { for: "rep-scope", text: "Rounds" }), scope)),
-      el("p", { class: "small muted", style: "margin:0", text: head }),
+      el("p", { class: "small muted", style: "margin:0", id: pre + "-head", text: head }),
       el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, xlsxBtn));
     // weekly MVP badges (Daby 12/20): one target per week won in this scope, newest first; tap one for the week and points
     { if (won.length) {
-        const cnt = [1, 2, 3].map(n => won.filter(p => p.place === n).length), detail = el("div", { class: "small muted", id: "rep-card-mvp-detail", "aria-live": "polite" });
+        const cnt = [1, 2, 3].map(n => won.filter(p => p.place === n).length), detail = el("div", { class: "small muted", id: pre + "-mvp-detail", "aria-live": "polite" });
         const strip = el("div", { class: "mvpstrip" }, ...won.map(p => { const b = el("button", { type: "button", "aria-pressed": "false", "aria-label": `${p.label}: ${MVP_PLACE[p.place - 1]}, ${p.pts} points` }, mvpBadge(p.place, 30), el("span", { text: wkDate(p.week) }));
           b.addEventListener("click", () => { const on = b.getAttribute("aria-pressed") !== "true"; strip.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", String(on));
             detail.textContent = on ? `${p.label}: ${MVP_PLACE[p.place - 1]} with ${p.pts} pts (${p.how})` : ""; }); return b; }));
-        box.append(el("div", { id: "rep-card-mvp" }, el("div", { class: "row", style: "gap:8px;align-items:baseline;flex-wrap:wrap" }, el("h3", { style: "margin:6px 0 0", text: "Weekly MVP" }),
+        box.append(el("div", { id: pre + "-mvp" }, el("div", { class: "row", style: "gap:8px;align-items:baseline;flex-wrap:wrap" }, el("h3", { style: "margin:6px 0 0", text: "Weekly MVP" }),
           el("span", { class: "small muted", text: [cnt[0] ? `${cnt[0]} gold` : "", cnt[1] ? `${cnt[1]} silver` : "", cnt[2] ? `${cnt[2]} bronze` : ""].filter(Boolean).join(" · ") + ` · ${scopeTxt}` })), strip, detail));
       } }
-    if (!rows.length) { box.append(el("p", { class: "small", id: "rep-card-empty" }, el("b", { text: `No rounds for ${m.ign} ${sn != null ? "in Season " + sn : "yet"}.` }), sn != null ? " Try another season or All seasons." : " Rounds show up once results with their stats are saved.")); return; }
+    if (!rows.length) { box.append(el("p", { class: "small", id: pre + "-empty" }, el("b", { text: `No rounds for ${m.ign} ${sn != null ? "in Season " + sn : "yet"}.` }), sn != null ? " Try another season or All seasons." : " Rounds show up once results with their stats are saved.")); return; }
     const GV = gearView(m, rows);
-    const ghEl = el("div", { class: "gearhist", id: "rep-card-gear" },
+    const ghEl = el("div", { class: "gearhist", id: pre + "-gear" },
       ...[...GV.items].reverse().map(c => el("div", { class: "gh" }, el("span", { class: "ghd" }, c.n ? el("span", { class: "ghn", text: String(c.n) }) : null, ghDay(c.date)),
         el("div", {}, ...c.groups.map(g => el("div", { class: "ghl" }, el("span", { class: "muted", text: g.label }), g.from ? gearChip(g.from) : null, g.from ? el("span", { class: "muted", text: "→" }) : null, gearChip(g.to))),
           el("div", { class: "small muted" }, c.cmp.t, c.cmp.lbl ? el("b", { class: c.cmp.cls, text: c.cmp.lbl }) : null, c.cmp.lbl ? " · " + c.cmp.n : ""),
@@ -3951,22 +4034,22 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           GV.start.full ? el("div", { class: "small muted", text: `full set first recorded ${ghDay(GV.start.full)}` }) : null,
           GV.start.unrec ? el("div", { class: "small muted", text: `${GV.start.unrec} round${GV.start.unrec > 1 ? "s" : ""} before ${ghDay(GV.start.date)} ${GV.start.unrec > 1 ? "have" : "has"} no gear on record` }) : null)) : null);
     box.append(kpis,
-      el("h3", { text: GV.has ? "DPS and gear" : "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart", bands: GV.bands, marks: GV.marks, times: GV.times, tBands: GV.tBands }),
+      el("h3", { text: GV.has ? "DPS and gear" : "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: pre + "-chart", bands: GV.bands, marks: GV.marks, times: GV.times, tBands: GV.tBands }),
       el("p", { class: "small muted", style: "margin:0", text: "Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out)." }),
       ...(GV.has ? [
-        el("div", { id: "rep-card-gear-key" }, el("p", { class: "small muted", style: "margin:0", text: `Shading = gear set on record${GV.mixed ? ", teal = mixed (pieces from more than one set)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` }),
+        el("div", { id: pre + "-gear-key" }, el("p", { class: "small muted", style: "margin:0", text: `Shading = gear set on record${GV.mixed ? ", teal = mixed (pieces from more than one set)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` }),
           GV.marks.length ? el("p", { class: "small muted", style: "margin:0", text: "Dashed lines = gear swaps, numbered to match the list below" }) : null),
-        GV.items.length ? null : el("p", { class: "small muted", style: "margin:4px 0 0", id: "rep-card-gear-none", text: `No gear changes on record since ${ghDay(GV.start.date)}.` }),
+        GV.items.length ? null : el("p", { class: "small muted", style: "margin:4px 0 0", id: pre + "-gear-none", text: `No gear changes on record since ${ghDay(GV.start.date)}.` }),
         ghEl,
         el("p", { class: "small muted", style: "margin:0", text: "Before Dec 29, dates are when the roster was updated, which can be after the gear changed. Avg DPS compares counted rounds with gear on record." })].filter(Boolean)
-      : [el("p", { class: "small muted", style: "margin:0", id: "rep-card-gear-none", text: `Gear history starts with the next round ${m.ign} is deployed in.` })]),
-      el("h3", { text: "Damage by round" }),
-      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-card-table" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col")),
-        el("thead", {}, el("tr", {}, ...[["Round"], ["Lane", "L / M / R lane: green = lane won, red = lost, ⚓ = anchor"], ["Damage"], ["DPS"], ["×lane", "DPS ÷ their lane's median"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)),
-      el("h3", { text: "Survivability by round" }),
-      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable", id: "rep-card-surv" }, el("colgroup", {}, el("col", { class: "pcol" }), el("col"), el("col"), el("col"), el("col"), el("col")),
-        el("thead", {}, el("tr", {}, ...[["Round"], ["Alive", "Seconds alive"], ["% fight", "Time alive, % of the fight (green = lasted to the end)"], ["Taken", "Damage taken per second"], ["Heal", "Healing per second"], ["Sust.", "Sustain: healing ÷ damage taken"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tbS)),
-      el("p", { class: "small muted", text: "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it. Guild median = the middle active player on that stat." }));
+      : [el("p", { class: "small muted", style: "margin:0", id: pre + "-gear-none", text: `Gear history starts with the next round ${m.ign} is deployed in.` })]),
+      tips.length ? el("div", { id: pre + "-tips" }, el("h3", { text: "What stands out" + (sn != null ? " (all rounds)" : "") }), el("ul", { class: "tips" }, ...tips.map(t => el("li", { class: "small", text: t })))) : null,
+      el("h3", { text: "Rounds" }),
+      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable cardrounds", id: pre + "-table" }, el("colgroup", {}, el("col", { class: "pcol" }), ...Array.from({ length: 10 }, () => el("col"))),
+        el("thead", {}, el("tr", {}, ...[["Round"], ["Lane", "L / M / R lane: green = lane won, red = lost, ⚓ = anchor"], ["Damage"], ["DPS", "Bold = best round · * = left out of the averages"], ["×lane", "DPS ÷ the middle DPS of their lane that round"],
+          ["Damage taken", "Damage taken per second"], ["×lane", "Damage taken /s ÷ the middle of their lane that round (above 1× = took more than most)"], ["Healed", "Healing per second"], ["×lane", "Healing /s ÷ the middle of their lane that round"],
+          ["Time alive", "Time alive, % of the battle (green = lasted to the end)"], ["×lane", "Time alive ÷ the middle time alive of their lane that round"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)),
+      noteList(["* = left out of the averages (other gear set, partial stats or a round an officer left out). Bold DPS = best round.", "×lane = their number ÷ the middle number of the players in their lane that round, for DPS, time alive, damage taken and healing (above 1× for damage taken = took more hits than most).", "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it. Guild median = the middle active player on that stat."]));
   }
 
   // short notes, one idea per line (Daby 12/19: no big text blobs)
@@ -4535,43 +4618,43 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     for (const sb of document.querySelectorAll(".stickybar")) if (sb.offsetParent) bar = Math.max(bar, sb.getBoundingClientRect().bottom);
     // Each heading cell is shifted on its own (not the whole thead): iPhone Safari drops a sticky cell inside a
     // transformed row, which hid the roster's Player heading. The roster's Player heading also follows the side-scroll.
-    syncRosterFloat(bar);
+    syncRosterFloat(bar); syncRosterFloat(bar, "players");
     for (const t of document.querySelectorAll("table")) {
-      if (!t.tHead || t.id === "roster-table" || t.id === "roster-float-table" || t.closest("#roster-float")) continue;
+      if (!t.tHead || t.id === "roster-table" || t.id === "players-table" || t.id === "re-table" || t.closest(".tfloat")) continue;   // the edit table pins its own headings (CSS sticky in its scroll box)
       const ths = t.tHead.querySelectorAll("th");
       const set = (shift, fx) => { ths.forEach((th, i) => { const x = i === 0 && fx ? fx : 0; const v = shift || x ? `translate(${x}px, ${shift}px)` : ""; if (th.style.transform !== v) th.style.transform = v; }); t.tHead.classList.toggle("floating", shift > 0); };
       if (!t.offsetParent) { if (t.tHead.classList.contains("floating") || (ths[0] && ths[0].style.transform)) set(0, 0); continue; }
       const r = t.getBoundingClientRect(), hh = t.tHead.offsetHeight;
       const shift = Math.max(0, Math.min(bar - r.top, r.height - hh * 2));
-      set(shift, t.classList.contains("signgrid") && t.parentElement ? Math.max(0, t.parentElement.scrollLeft) : 0);   // its Player heading follows the side-scroll (not iPhone's rubber-band pull past the edge, which reads as a negative scroll)
+      set(shift, (t.classList.contains("signgrid") || t.classList.contains("cardrounds")) && t.parentElement ? Math.max(0, t.parentElement.scrollLeft) : 0);   // its Player heading follows the side-scroll (not iPhone's rubber-band pull past the edge, which reads as a negative scroll)
     }
   }
   // Main roster: a separate floating copy of the heading row (fixed under the top bar) instead of moving the real one.
   // iPhone Safari kept dropping the pinned Player heading when the real heading cells were moved over the frozen column.
-  function buildRosterFloat() {
-    const t = $("roster-table"); if (!t || !t.tHead) return;
-    let f = $("roster-float"); if (f) f.remove();
-    f = el("div", { id: "roster-float", hidden: true, "aria-hidden": "true" });
+  function buildRosterFloat(p = "roster") {   // p: "roster" (main) or "players" (Expedition): <p>-table in <p>-wrap, floating copy <p>-float
+    const t = $(p + "-table"); if (!t || !t.tHead) return;
+    let f = $(p + "-float"); if (f) f.remove();
+    f = el("div", { id: p + "-float", class: "tfloat", hidden: true, "aria-hidden": "true" });
     const head = t.tHead.cloneNode(true); head.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
     head.querySelectorAll("th").forEach((th, i) => { th.dataset.idx = i; th.removeAttribute("aria-sort"); });
-    const body = el("table", { class: "lb", id: "roster-float-table" }); body.append(head);
+    const body = el("table", { class: "lb tfloat-table", id: p + "-float-table" }); body.append(head);
     const cornerHead = el("thead", {}, el("tr", {}, (() => { const c = head.querySelector("th").cloneNode(true); return c; })()));
-    const corner = el("table", { class: "lb", id: "roster-float-corner" }); corner.append(cornerHead);
+    const corner = el("table", { class: "lb tfloat-corner", id: p + "-float-corner" }); corner.append(cornerHead);
     f.append(body, corner);
     f.addEventListener("click", (e) => { const th = e.target.closest("th"); if (!th) return; const real = t.tHead.querySelectorAll("th")[+th.dataset.idx]; const b = real && real.querySelector("button"); if (b) b.click(); });
     document.body.append(f);
     queueHeads();
   }
-  function syncRosterFloat(bar) {
-    const f = $("roster-float"), t = $("roster-table"), wrap = $("roster-wrap");
-    if (!f || !t || !wrap) return;
-    if (!t.offsetParent) { f.hidden = true; return; }
+  function syncRosterFloat(bar, p = "roster") {
+    const f = $(p + "-float"), t = $(p + "-table"), wrap = $(p + "-wrap");
+    if (!f) return;
+    if (!t || !wrap || !t.isConnected || !t.offsetParent) { f.hidden = true; return; }   // table gone (a player card took its place) or hidden: no floating heading
     const r = t.getBoundingClientRect(), hh = t.tHead.offsetHeight;
     const show = bar > r.top && r.bottom - hh * 2 > bar;
     f.hidden = !show; if (!show) return;
     const wr = wrap.getBoundingClientRect(), real = t.tHead.querySelectorAll("th");
     f.style.top = bar + "px"; f.style.left = wr.left + "px"; f.style.width = wrap.clientWidth + "px"; f.style.height = hh + "px";
-    const body = $("roster-float-table"), corner = $("roster-float-corner");
+    const body = $(p + "-float-table"), corner = $(p + "-float-corner");
     body.style.width = t.offsetWidth + "px"; body.style.transform = `translateX(${-wrap.scrollLeft}px)`;
     body.querySelectorAll("th").forEach((th, i) => { const w = real[i] ? real[i].getBoundingClientRect().width : 0; th.style.width = th.style.minWidth = th.style.maxWidth = w + "px"; th.style.height = hh + "px"; if (real[i] && !th.dataset.pad) { th.style.padding = getComputedStyle(real[i]).padding; th.dataset.pad = 1; } });
     const w0 = real[0] ? real[0].getBoundingClientRect().width : 0, c = corner.querySelector("th");
@@ -4774,7 +4857,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       isDefault ? el("span", { class: "muted", text: " · tap a column heading to sort by it" }) : el("button", { type: "button", class: "linkbtn", style: "margin-left:6px", text: "Reset to power", onclick: () => { sortStack = [{ key: "power", dir: -1 }]; renderRoster(); } }));
     closeGearPop();
     const anchors = topAnchors(all);
-    const tb = $("roster-body"); tb.replaceChildren();
+    const tb = $("roster-body"); rosterOrder = rows.map(m => m.id);
+    if (rosterEdit) { renderRosterEdit(rows); return; }
+    tb.replaceChildren();
     for (const m of rows) {
       const tr = el("tr", { class: "rrow" + (m.id === openMemberId ? " sel" : ""), tabindex: "0" });
       const open = () => openMember(m.id);
@@ -4810,11 +4895,117 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   $("roster-missing").addEventListener("change", renderRoster);
 
   // ----- member profile -----
-  async function openMember(id) {
-    openMemberId = id; editing = false; cardKind = "exp"; cardEdit = null; cardShots = false; delete SHOT_MSG.mp;
-    renderRoster(); await renderMemberPanel();
-    scrollToPanel($("member-panel"));
+  // Roster edit mode (Daby 12/30): the table turns into inline controls; each field saves as you change it
+  let rosterEdit = false, rosterEditForce = null, rosterEditKind = "exp", rosterEditRunes = null, rosterEditHeld = false, rosterEditQ = Promise.resolve();
+  function rosterEditSave(m, change, what, cell) {
+    const msg = $("re-msg");
+    rosterEditQ = rosterEditQ.then(async () => {
+      const cur = memberById(m.id) || m, nm = clone(cur), exp = rosterEditKind === "exp";
+      if (exp) nm.preset = clone(nm.preset || {}); else nm.mainBuild = clone(nm.mainBuild || {});
+      change(nm, exp ? nm.preset : nm.mainBuild);
+      if (exp) nm.presetDate = dbDate(Date.now()); else nm.mainBuild.updatedAt = Date.now();
+      if (msg) { msg.className = "small muted"; msg.textContent = `Saving ${m.ign}…`; }
+      try { await saveMember(nm, "edited roster", `${m.ign}: ${exp ? "Expedition preset" : "main build"} ${what}`);
+        if (msg) { msg.className = "small ok-msg"; msg.textContent = `Saved · ${m.ign} ${what}`; }
+        if (cell) { cell.classList.add("saved"); setTimeout(() => cell.classList.remove("saved"), 1200); }
+      } catch { if (msg) { msg.className = "small err"; msg.textContent = `Couldn't save ${m.ign}'s change. Try again.`; } }
+    });
+    return rosterEditQ;
   }
+  function renderRosterEdit(rows) {
+    const box = $("roster-edit"), focus = document.activeElement && box.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName);
+    // after a rune pick, redraw now (and again when the saved data lands) so its quality box shows, but only while focus is still on that rune
+    const fz = rosterEditForce, refocus = fz && Date.now() < fz.until && (!focus || document.activeElement.getAttribute("aria-label") === fz.label) ? fz.label : null;
+    if (focus && !refocus) { rosterEditHeld = true; return; }   // someone's typing: redraw once they leave the field
+    rosterEditHeld = false;
+    const exp = rosterEditKind === "exp", B = (m) => (exp ? m.preset : m.mainBuild) || {};
+    const kindSel = el("select", { id: "re-kind", "aria-label": "Which build" }, el("option", { value: "exp", text: "Expedition preset" }), el("option", { value: "main", text: "Main build" }));
+    kindSel.value = rosterEditKind; kindSel.addEventListener("change", () => { rosterEditKind = kindSel.value; rosterEditRunes = null; renderRoster(); });
+    const sel = (label, opts, val, onChange, cls) => { const x = el("select", { "aria-label": label, class: cls || null }); for (const [v, t] of opts) x.append(el("option", { value: v, text: t })); x.value = val ?? ""; x.addEventListener("change", () => onChange(x.value, x)); down(x); return x; };
+    // Enter moves down the column (a dropdown that's open handles Enter itself, so this only fires on a closed one)
+    const down = (x) => x.addEventListener("keydown", (e) => { if (e.key !== "Enter" || e.altKey || e.shiftKey) return; const td = x.closest("td"), tr = td && td.parentElement; if (!tr || !tr.dataset.id) return; e.preventDefault();
+      let nx = tr.nextElementSibling; while (nx && !nx.dataset.id) nx = nx.nextElementSibling; const t = nx && nx.cells[td.cellIndex] && nx.cells[td.cellIndex].querySelector("input,select"); if (t) t.focus(); });
+    const num = (label, val, cls, onChange, max) => { const x = el("input", { type: "text", inputmode: "decimal", class: cls, "aria-label": label, value: val ?? "" }); x.addEventListener("change", () => onChange(x.value.trim(), x)); down(x); return x; };
+    const intOr = (v, lo, hi) => v === "" ? null : (Number.isInteger(Number(v)) && Number(v) >= lo && Number(v) <= hi ? Number(v) : undefined);
+    const th2 = (t, a) => el("th", { rowspan: "2", ...(a || {}), text: t });
+    const head = [el("tr", {}, th2("Player"), th2("Power", { class: "sec" }), ...["Deployed character", "Resonance 1 character", "Resonance 2 character"].flatMap(t => [th2(t, { class: "sec" }), th2("★", { class: "stc" })]),
+        ...D.gearSlots.map(g => el("th", { colspan: "3", class: "gh gfirst sec", text: g.label })), th2("Mystling", { class: "sec" }), th2("★", { class: "stc" }), th2("Runes", { class: "sec" })),
+      el("tr", {}, ...D.gearSlots.flatMap(() => ["Set", "Tier", "Lvl"].map((t, i) => el("th", { class: "sub" + (i === 0 ? " gfirst sec" : ""), text: t }))))];
+    const tb = el("tbody");
+    for (const m of rows) {
+      const b = B(m), chars = b.chars || [], g = b.gear || {}, tr = el("tr", { "data-id": m.id });
+      tr.append(el("td", { class: "rn", text: m.ign }));
+      { const c = el("td", { class: "sec" }); c.append(num(`${m.ign} power in millions`, m.power?.m != null ? m.power.m.toFixed(2) : "", "pw", (v, x) => { const n = v === "" ? null : Number(v.replace(/m$/i, "")); if (n != null && !(n > 0 && n < 100)) { x.value = m.power?.m != null ? m.power.m.toFixed(2) : ""; return; }
+        rosterEditSave(m, (nm) => { nm.power = { ...(nm.power || {}), m: n }; }, `power ${n == null ? "cleared" : n.toFixed(2) + "M"}`, x); })); tr.append(c); }
+      [0, 1, 2].forEach(i => { const c = chars[i], others = new Set(chars.filter((x, j) => x && j !== i).map(x => x.name)), td = el("td", { class: "sec" }), td2 = el("td");
+        td.append(sel(`${m.ign} ${["deployed", "resonance 1", "resonance 2"][i]}`, [["", "— empty —"], ...D.characters.filter(x => !others.has(x.name) || (c && c.name === x.name)).map(x => [x.name, x.name])], c && c.name, (v, x) =>
+          rosterEditSave(m, (nm, nb) => { const cs = [0, 1, 2].map(j => (nb.chars || [])[j] || null); cs[i] = v ? { name: v, star: c && c.name === v ? c.star ?? null : null } : null; nb.chars = cs; }, `${["deployed", "resonance 1", "resonance 2"][i]} ${c ? c.name : "empty"} → ${v || "empty"}`, x), "ch"));
+        td2.append(num(`${m.ign} ${["deployed", "resonance 1", "resonance 2"][i]} stars`, c && Number.isInteger(c.star) ? c.star : "", "st", (v, x) => { const n = intOr(v, 0, 8), now = ((B(memberById(m.id) || m).chars) || [])[i];   // the character picked a moment ago counts, before any redraw
+          if (n === undefined || !now) { x.value = now && Number.isInteger(now.star) ? now.star : ""; return; }
+          rosterEditSave(m, (nm, nb) => { const cs = [0, 1, 2].map(j => (nb.chars || [])[j] || null); if (cs[i]) cs[i] = { ...cs[i], star: n }; nb.chars = cs; }, `${now.name} stars ${Number.isInteger(now.star) ? "★" + now.star : "?"} → ${n == null ? "?" : "★" + n}`, x); }));
+        tr.append(td, td2); });
+      for (const sl of D.gearSlots) { const x = g[sl.id] || {}, tint = "gcell" + (x.set ? " g-" + x.set : "");
+        const parts = [sel(`${m.ign} ${sl.label} set`, [["", "?"], ...SETS.map(st => [st, st[0]])], x.set, (v, s1) => rosterEditSave(m, (nm, nb) => { nb.gear = { ...(nb.gear || {}) }; nb.gear[sl.id] = { ...(nb.gear[sl.id] || {}), set: v || "" }; nb.gearAssumed = (nb.gearAssumed || []).filter(k => k !== sl.id); }, `${sl.label} set ${x.set || "?"} → ${v || "?"}`, s1), "gs"),
+          sel(`${m.ign} ${sl.label} tier`, [["", "?"], ...D.gearQualities.map(q => [q, qShort(q)])], x.q, (v, s2) => rosterEditSave(m, (nm, nb) => { nb.gear = { ...(nb.gear || {}) }; nb.gear[sl.id] = { ...(nb.gear[sl.id] || {}), q: v || "" }; nb.gearAssumed = (nb.gearAssumed || []).filter(k => k !== sl.id); }, `${sl.label} tier ${x.q || "?"} → ${v || "?"}`, s2), "gq"),
+          num(`${m.ign} ${sl.label} level`, Number.isInteger(x.lv) ? x.lv : "", "lv", (v, inp) => { const n = intOr(v, 1, GEAR_LV_MAX); if (n === undefined) { inp.value = Number.isInteger(x.lv) ? x.lv : ""; return; }
+            rosterEditSave(m, (nm, nb) => { nb.gear = { ...(nb.gear || {}) }; const y = { ...(nb.gear[sl.id] || {}) }; if (n == null) delete y.lv; else y.lv = n; nb.gear[sl.id] = y; }, `${sl.label} level ${Number.isInteger(x.lv) ? x.lv : "?"} → ${n ?? "?"}`, inp); })];
+        tr.append(...parts.map((p, j) => el("td", { class: tint + [" gfirst sec", "", " glast"][j] }, p))); }
+      { const my = b.mystling, td = el("td", { class: "sec" }), td2 = el("td");
+        td.append(sel(`${m.ign} mystling`, [["", "— none —"], ...D.mystlings.map(x => [x.name, x.name])], my && my.name, (v, x) => rosterEditSave(m, (nm, nb) => { nb.mystling = v ? { name: v, stars: my && my.name === v ? my.stars ?? null : null } : null; }, `mystling ${my ? my.name : "none"} → ${v || "none"}`, x), "my"));
+        td2.append(num(`${m.ign} mystling stars`, my && Number.isInteger(my.stars) ? my.stars : "", "st", (v, x) => { const n = intOr(v, 0, D.mystlingMaxStars), now = B(memberById(m.id) || m).mystling;
+            if (n === undefined || !now) { x.value = now && Number.isInteger(now.stars) ? now.stars : ""; return; }
+            rosterEditSave(m, (nm, nb) => { nb.mystling = { ...(nb.mystling || now), stars: n }; }, `${now.name} stars ${Number.isInteger(now.stars) ? "★" + now.stars : "?"} → ${n == null ? "?" : "★" + n}`, x); }));
+        tr.append(td, td2); }
+      { const td = el("td", { class: "sec" }), open = rosterEditRunes === m.id;
+        td.append(el("button", { type: "button", class: "btn ghost small", "aria-expanded": open ? "true" : "false", text: `${runeCount({ preset: b })}/13 ${open ? "▴" : "▾"}`, title: open ? "Close the runes" : "Edit runes", onclick: () => { rosterEditRunes = open ? null : m.id; renderRoster(); } }));
+        tr.append(td); }
+      tb.append(tr);
+      if (rosterEditRunes === m.id) {   // runes only, as dropdowns (13 slots don't fit as columns); each slot saves as you change it
+        const R = (b.runes || {}), e3 = etched3(m), groups = el("div", { class: "rerunes", id: "re-card" }), stack = el("div", { class: "rstack" });
+        for (const t of ["enhancement", "blessing", "etched", "ability"]) {
+          const list = (R[t] || []).filter(x => x && x.name), cap = RSLOTS[t] - (t === "etched" && e3.locked ? 1 : 0), g = el("div", { class: "rgrp rg-" + t }, el("div", { class: "bk", text: `${RLABEL[t]} · ${list.length}/${cap}` }));
+          for (let k = 0; k < RSLOTS[t]; k++) {
+            const r = list[k] || null, row = el("div", { class: "rslot" });
+            if (t === "etched" && k === 2 && !r && e3.locked) { row.append(el("span", { class: "small muted", text: "🔒 3rd slot locked" })); g.append(row); continue; }
+            if (k > list.length) break;   // slots fill in order: just the next empty one
+            const used = new Set(list.filter((x, j2) => j2 !== k).map(x => x.name));
+            const nS = sel(`${m.ign} ${RLABEL[t]} rune ${k + 1}`, [["", "— empty —"], ...D.runes[t].filter(x => !used.has(x.name)).map(x => [x.name, x.name])], r && r.name, (v, x) =>
+              rosterEditSave(m, (nm, nb) => { const L = ((nb.runes || {})[t] || []).filter(y => y && y.name); const nr = v ? { name: v, q: r && r.q || "" } : null;
+                if (k < L.length) L[k] = nr; else if (nr) L.push(nr); nb.runes = { ...(nb.runes || {}), [t]: L.filter(Boolean) }; }, `${RLABEL[t]} ${r ? r.name : "empty"} → ${v || "empty"}`, x).then(() => { rosterEditForce = { label: x.getAttribute("aria-label"), until: Date.now() + 2500 }; renderRoster(); }), "rn");
+            row.append(nS);
+            if (r) row.append(sel(`${m.ign} ${r.name} quality`, [["", "quality?"], ...D.runeQualities.map(q => [q, q])], r.q, (v, x) =>
+              rosterEditSave(m, (nm, nb) => { const L = [...((nb.runes || {})[t] || [])]; const j2 = L.findIndex(y => y && y.name === r.name); if (j2 >= 0) L[j2] = { ...L[j2], q: v }; nb.runes = { ...(nb.runes || {}), [t]: L }; }, `${r.name} ${r.q || "?"} → ${v || "?"}`, x), "rq"));
+            g.append(row);
+          }
+          (t === "blessing" || t === "etched" ? stack : groups).append(g);
+          if (t === "etched") groups.append(stack);
+        }
+        tb.append(el("tr", { class: "rebuild" }, el("td", { colspan: String(2 + 6 + D.gearSlots.length * 3 + 3) }, groups)));
+      }
+    }
+    const oldWrap = box.querySelector(".rewrap"), sx = oldWrap ? oldWrap.scrollLeft : 0, sy = oldWrap ? oldWrap.scrollTop : 0;
+    box.replaceChildren(
+      el("div", { class: "row", style: "gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0" }, el("strong", { text: "Editing the roster" }), kindSel,
+        el("span", { class: "small muted", id: "re-msg", text: "Each change saves as you make it." }),
+        el("button", { type: "button", class: "btn", id: "re-done", style: "margin-left:auto", text: "Done editing", onclick: () => setRosterEdit(false) })),
+      el("div", { class: "rewrap" }, el("table", { class: "lb", id: "re-table" }, el("thead", {}, ...head), tb)));
+    { const nw = box.querySelector(".rewrap"); if (sx) nw.scrollLeft = sx; if (sy) nw.scrollTop = sy; }   // redraws keep both scroll positions
+    { const rr = box.querySelector(".rerunes"), wrap = box.querySelector(".rewrap"), rn = box.querySelector("td.rn");
+      if (rr && wrap) { const w = rn ? rn.offsetWidth : 0; rr.style.maxWidth = Math.max(280, wrap.clientWidth - w - 12) + "px";
+        rr.style.left = (matchMedia("(max-width: 700px)").matches ? w : Math.max(w, wrap.clientWidth - rr.offsetWidth - 8)) + "px"; }   // computers: against the right edge; phones: just right of the names
+      const h1 = box.querySelector("#re-table thead tr"); if (h1) box.querySelectorAll("#re-table thead tr:nth-child(2) th").forEach(th => th.style.top = h1.offsetHeight + "px"); }
+    if (refocus) { const f = [...box.querySelectorAll("select,input")].find(x => x.getAttribute("aria-label") === refocus); if (f) f.focus({ preventScroll: true }); }
+  }
+  document.addEventListener("focusout", (e) => { const box = $("roster-edit"); if (box && rosterEditHeld && box.contains(e.target)) setTimeout(() => { if (!box.contains(document.activeElement)) renderRoster(); }, 60); });
+  function setRosterEdit(on) { rosterEdit = !!on && isEditor; rosterEditRunes = null; cardEdit = null; $("roster-edit").hidden = !rosterEdit; $("roster-wrap").hidden = rosterEdit; $("btn-roster-edit").textContent = rosterEdit ? "Stop editing" : "Edit roster"; renderRoster(); }
+  let rosterOrder = [];   // the Roster's rows as shown (sort and search), for Previous / Next player
+  async function openMember(id, keep) {
+    openMemberId = id; editing = false; if (!keep) cardKind = "exp"; cardEdit = null; cardShots = false; delete SHOT_MSG.mp;
+    renderRoster(); await renderMemberPanel();
+    if (keep) { const h = $("mp-buildcard"); if (h) scrollToPanel(h); else scrollToPanel($("member-panel")); } else scrollToPanel($("member-panel"));
+  }
+  // bulk edits (Daby 12/30): step through the Roster in its shown order, staying on the same build; every edit saves as you go
+  function stepMember(d) { const i = rosterOrder.indexOf(openMemberId), j = i + d; if (i < 0 || j < 0 || j >= rosterOrder.length) return; openMember(rosterOrder[j], true); }
   // scrollIntoView put the panel under the pinned title bar, and a smooth scroll that started before the panel finished
   // drawing stopped short or overshot. Scroll to the panel's final spot below the bar, then correct once if it moved.
   function scrollToPanel(p) {
@@ -4988,6 +5179,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       }, true).el);
     }
     wrap.append(el("span", { class: "small", id: "mp-card-msg" }));
+    { const i = rosterOrder.indexOf(m.id), prev = i > 0 ? memberById(rosterOrder[i - 1]) : null, next = i >= 0 && i < rosterOrder.length - 1 ? memberById(rosterOrder[i + 1]) : null;   // done with this build? straight on to the next (or back to the last) player
+      if (prev || next) wrap.append(el("div", { class: "row", style: "justify-content:space-between;margin-top:8px;gap:8px" },
+        prev ? el("button", { type: "button", class: "btn ghost", id: "mp-prev2", text: `← ${prev.ign}`, onclick: () => stepMember(-1) }) : el("span"),
+        next ? el("button", { type: "button", class: "btn", id: "mp-next2", text: `${next.ign} →`, onclick: () => stepMember(1) }) : el("span"))); }
     return wrap;
   }
   // Save one change from the player-details card. change(nb) edits a copy of the shown build; what = the Activity log wording.
@@ -5014,12 +5209,17 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     box.hidden = false; box.replaceChildren();
     const linkNames = linkedTo(m) ? await names([linkedTo(m)]) : {};
     const head = el("div", { class: "row", style: "justify-content:space-between" },
-      el("div", {}, el("h2", { text: m.ign }), el("div", { class: "small muted", text: [m.rank, MSTATUS[m.status || "active"], linkedTo(m) ? `linked to ${(linkNames[linkedTo(m)] || {}).name || "a Claude account"}` : "no account linked"].filter(Boolean).join(" · ") })),
+      el("div", {}, el("h2", { class: asIsCls(m.ign), text: m.ign }), el("div", { class: "small muted", text: [m.rank, MSTATUS[m.status || "active"], linkedTo(m) ? `linked to ${(linkNames[linkedTo(m)] || {}).name || "a Claude account"}` : "no account linked"].filter(Boolean).join(" · ") })),
       el("div", { class: "row" },
         isEditor ? el("button", { type: "button", class: "btn", text: "Edit stats", onclick: () => { editing = true; renderMemberEdit(m); } }) : null,   // builds: edited in place on the card
 
         el("button", { type: "button", class: "btn ghost", text: "Close", onclick: () => { openMemberId = null; box.hidden = true; renderRoster(); } })));
     box.append(head);
+    { const i = rosterOrder.indexOf(m.id), prev = i > 0 ? memberById(rosterOrder[i - 1]) : null, next = i >= 0 && i < rosterOrder.length - 1 ? memberById(rosterOrder[i + 1]) : null;
+      if (i >= 0 && rosterOrder.length > 1) box.append(el("div", { class: "row", id: "mp-step", style: "justify-content:space-between;gap:8px" },
+        el("button", { type: "button", class: "btn ghost", id: "mp-prev", disabled: prev ? null : "", text: prev ? `← ${prev.ign}` : "← First player", onclick: () => stepMember(-1) }),
+        el("span", { class: "small muted", text: `${i + 1} of ${rosterOrder.length}` }),
+        el("button", { type: "button", class: "btn", id: "mp-next", disabled: next ? null : "", text: next ? `${next.ign} →` : "Last player", onclick: () => stepMember(1) }))); }
     // linking: one roster profile per Claude account. Officers' links are shared (everyone sees "linked");
     // members' links are kept in their own private profile (only Editors can write shared data).
     if (myId && canSave) {
@@ -5063,7 +5263,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     else if (old.status === "left" && doc.status !== "left") { delete doc.leftAfter; doc.guildHistory = [...gh, { event: "rejoined", date: day, at: now }]; }
     const before = old ? clone(old) : {}; delete before.id;
     await db.doc("roster/" + m.id).set(doc);
-    logEvent(action, detail, { changes: diffObj(before, doc).filter(c => !/^(linkedUser\.at|presetDate):/.test(c)) });
+    logEvent(action, detail, { changes: diffObj(before, doc).filter(c => !/^(linkedUser\.at|presetDate):/.test(c)), group: action === "edited roster" ? "roster:" + m.id : null });
     recordMainBuild(m.id, doc.ign, old && old.mainBuild, doc.mainBuild, doc.mainBuild && doc.mainBuild.src || (/video/i.test(detail || "") ? "profile video" : "roster edit")).catch(() => {});
     recordGearSwaps(m.id, doc.ign, old && old.preset, doc.preset, /video/i.test(detail || "") ? "preset video" : /screenshot/i.test(detail || "") ? "preset screenshot" : "roster edit").catch(() => {});
   }
@@ -5256,6 +5456,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
 
   // ----- add member -----
+  $("btn-roster-edit").addEventListener("click", () => setRosterEdit(!rosterEdit));
   $("btn-add-member").addEventListener("click", () => { $("add-member-box").hidden = false; $("new-ign").focus(); });
   $("btn-add-cancel").addEventListener("click", () => { $("add-member-box").hidden = true; });
   $("btn-add-confirm").addEventListener("click", async () => {
@@ -7073,6 +7274,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   let expDb = {}, oppDb = {}, expWeekId = null, expWeekPicked = false, expRoundN = null, expRoundPicked = false, expSub = "rounds", expEditing = null, expPlayer = null, expSuggest = null;
   let expBack = null;   // where a player page was opened from: { sub } (an Expedition view) or { tab } (another tab), plus scroll position
   const openPlayer = (ign, from) => { expBack = { ...from, y: window.scrollY }; expSub = "players"; expPlayer = ign; };
+  // after the card is drawn: put the card at the top of the screen, just under the top bar and the round buttons (not the top of the page)
+  const showPlayerCard = () => requestAnimationFrame(() => { const box = $("exp-players"); if (!box) return;
+    let bar = document.querySelector(".topbar").getBoundingClientRect().bottom; for (const sb of document.querySelectorAll(".stickybar")) if (sb.offsetParent && !box.contains(sb)) bar = Math.max(bar, sb.getBoundingClientRect().bottom);
+    window.scrollTo({ top: Math.max(0, box.getBoundingClientRect().top + window.scrollY - bar - 8) }); });
   const LANES = ["left", "middle", "right"];
   const LANE_LABEL = { left: "Left", middle: "Middle", right: "Right" };
   const oppId = (name) => "o-" + [...new TextEncoder().encode(name)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -7484,7 +7689,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   function playerLink(ign) {
     return el("button", { type: "button", class: "linkbtn plink", text: ign, title: `${ign}: round-by-round history`,
-      onclick: (e) => { e.stopPropagation(); openPlayer(ign, { sub: expSub, round: expRoundN }); renderExpedition(); window.scrollTo({ top: 0 }); } });
+      onclick: (e) => { e.stopPropagation(); openPlayer(ign, { sub: expSub, round: expRoundN }); renderExpedition(); showPlayerCard(); } });
   }
   // read-only round details
   function roundDetails(w, r) {
@@ -8347,7 +8552,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const tb = el("tbody");
     for (const r of rows) {
       const tr = el("tr", { class: "rrow", tabindex: "0" });
-      const open = () => { openPlayer(r.m.ign, { sub: "players" }); renderExpedition(); window.scrollTo({ top: 0 }); };
+      const open = () => { openPlayer(r.m.ign, { sub: "players" }); renderExpedition(); showPlayerCard(); };
       tr.addEventListener("click", open); tr.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
       tr.append(...PCOLS.map(c => c.cell(r, anchors)));
       tb.append(tr);
@@ -8376,13 +8581,14 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         ["DPS history", "their last 6 played rounds on their own scale, newest on the right. Hollow dots are rounds on another gear set or with partial stats, not in the average."]
       ].map(([k, v]) => el("li", { class: "small" }, el("b", { text: k + ": " }), v)))),
       el("div", { class: "row" }, el("div", { class: "field", style: "flex:1;min-width:180px;max-width:360px" }, el("label", { for: "players-search", text: "Search" }), searchBox)),
-      sortLine, el("div", { class: "tablewrap" }, t), rows.length ? null : el("p", { class: "small muted", text: `No players match "${pSearch}".` }),
+      sortLine, el("div", { class: "tablewrap", id: "players-wrap" }, t), rows.length ? null : el("p", { class: "small muted", text: `No players match "${pSearch}".` }),
       el("details", {}, el("summary", { class: "small", text: "How notes are picked" }), el("ul", { class: "tips" },
         ...["Only big changes get a note here, at most one per player; smaller ones show on the player's own page.",
             "⇄ gear switch: DPS at least doubled (or halved) since changing gear set.",
             "▲/▼ last round: in the latest round, 75%+ above or 50%+ below their own earlier average (4+ rounds).",
             "★ personal best: in the latest round, beat their old best by 25%+.",
             "↗/↘ trending: last 3 rounds average 50%+ above or 40%+ below their earlier rounds (5+ rounds)."].map(x => el("li", { class: "small", text: x }))))));
+    buildRosterFloat("players");   // the same floating heading row as the main roster
   }
   // Performance graph: a player's last 6 played rounds on their own scale, newest at the right, latest K/s after it.
   let perfTip = null;
@@ -8406,30 +8612,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     });
     return el("span", { class: "perf" }, svg, el("span", { class: "perflast", text: fmtK(vals[vals.length - 1]) }));
   }
-  function playerDetail(ign) {
-    const m = memberByName(ign);
-    const ms = playerMatches(ign), c = ms.filter(x => x.counts), a = dpsAvg5(ign);
-    const panel = el("div", { class: "panel stack" });
-    const detailSpec = () => ({ title: `${ign}: Expedition history`, subtitle: `Avg DPS ${a ? fmtRate(a.avg) : "—"} · ${c.length} of ${ms.length} rounds counted · gear ${m ? (weaponSet(m) || "—") : "—"}`,
-      sections: [tipsForImage.length ? { heading: "What stands out", bullets: tipsForImage } : null,
-        { table: { columns: [{ label: "Round", w: 2 }, { label: "Lane" }, { label: "Damage", align: "right" }, { label: "Survived", align: "right" }, { label: "DPS", align: "right" }, { label: "vs lane", align: "right" }],
-          rows: [...ms].reverse().map(x => [`${x.weekLabel} R${x.round} vs ${x.opponent}`, LANE_LABEL[x.lane] + (x.anchor ? " ⚓" : ""), fmtK(x.dmg), x.surv ? x.surv + "s" : "—", { text: x.dps != null ? fmtK(x.dps) + (x.counts ? "" : " *") : "—", bold: x.counts }, x.index != null ? x.index.toFixed(2) + "×" : "—"]) } },
-        ms.some(x => !x.counts && x.dps != null) ? { text: "* not counted in averages (different gear set, partial round, or a round left out by an officer)." } : null].filter(Boolean) });
-    const tipsForImage = [];
-    const back = expBack || { sub: "players" };
-    const backLabel = back.tab === "roster" ? "Back to Roster" : back.sub === "rounds" ? "Back to Rounds" : back.sub === "opponents" ? "Back to Opponents" : back.sub === "results" ? "Back to Week results" : "Back to Expedition roster";
-    const goBack = () => {
-      const y = back.y || 0; expPlayer = null; expBack = null;
-      if (back.tab) { goTo(back.tab); } else { expSub = back.sub || "players"; if (back.round != null) { expRoundN = back.round; expRoundPicked = true; } renderExpedition(); }
-      requestAnimationFrame(() => window.scrollTo({ top: y }));
-    };
-    panel.append(el("div", { class: "row" }, el("button", { type: "button", class: "btn ghost", id: "player-back", text: "← " + backLabel, onclick: goBack })));
-    panel.append(titleRow("h2", ign, copyMenu([{ label: "Copy image", image: detailSpec }], "player-copy")));
-    const stat = (k, v) => el("div", { class: "stat" }, el("div", { class: "k", text: k }), el("div", { class: "v", style: "font-size:1.15rem", text: v }));
-    panel.append(el("div", { class: "stats" }, stat("Avg DPS", a ? fmtK(a.avg) : "—"), stat("Rounds counted", `${c.length} of ${ms.length}`),
-      stat("Best DPS", c.length ? fmtK(Math.max(...c.map(x => x.dps))) : "—"), stat("vs lane median", c.length ? median(c.map(x => x.index)).toFixed(2) + "×" : "—"),
-      stat("Gear now", m ? (gearMix(m).mixed ? "Mixed: " + gearMix(m).text : (weaponSet(m) || "—")) : "—"), stat("Character now", m?.preset?.chars?.[0]?.name || "—")));
-    // insights (rules, plain language)
+  // "What stands out": plain-language notes from all of a player's rounds (shared by both player cards)
+  function playerTips(ign) {
+    const m = memberByName(ign), ms = playerMatches(ign), c = ms.filter(x => x.counts);
     const tips = [];
     if (m && weaponSet(m) === "Oracle" && c.length) tips.push("On Oracle: across 10+ logged fights Dragoon players deal ~4-6x the DPS of Oracle players. A Dragoon switch is the biggest known lever.");
     if (c.length >= 3) { const last = c.slice(-3).map(x => x.dps), first = c.slice(0, -3).map(x => x.dps); if (first.length) { const ch = (last.reduce((s, x) => s + x, 0) / 3) / (first.reduce((s, x) => s + x, 0) / first.length); if (ch >= 1.3) tips.push(`Trending up: last 3 rounds average ${Math.round((ch - 1) * 100)}% above earlier rounds.`); else if (ch <= 0.75) tips.push(`Trending down: last 3 rounds average ${Math.round((1 - ch) * 100)}% below earlier rounds. Check preset changes and lane conditions.`); } }
@@ -8444,18 +8629,22 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const off = ms.filter(x => x.offSet).length; if (off && !(offIx.length && c.length)) tips.push(`${off} round${off > 1 ? "s" : ""} on a different gear set ${off > 1 ? "are" : "is"} shown below but not averaged.`);
     // with fewer than 3 counted rounds the lane note above already says it; skip the duplicate ⚑ line
     for (const s of standouts(ign)) if (!tips.some(t => t === s.why) && !(c.length < 3 && s.text.startsWith("⚑"))) tips.unshift(`${s.text}: ${s.why}`);
-    tipsForImage.push(...tips);
-    if (tips.length) panel.append(el("div", {}, el("h3", { text: "What stands out" }), el("ul", { class: "tips" }, ...tips.map(t => el("li", { class: "small", text: t })))));
-    const t = el("table", { class: "lb" }, el("thead", {}, el("tr", {}, el("th", { text: "Round" }), el("th", { text: "Lane" }), el("th", { class: "num", text: "Damage" }), el("th", { class: "num", text: "Survived" }),
-      el("th", { class: "num", text: "DPS" }), el("th", { class: "num", text: "Lane median" }), el("th", { class: "num", text: "vs lane" }), el("th", { class: "num", text: "Healing" }), el("th", { text: "" }))));
-    const tb = el("tbody");
-    for (const x of [...ms].reverse()) tb.append(el("tr", {}, el("td", { class: "small" }, el("b", { text: `${x.weekLabel} R${x.round}` }), el("div", { class: "muted", text: `vs ${x.opponent}` })),
-      el("td", { text: LANE_LABEL[x.lane] + (x.anchor ? " ⚓" : "") }), el("td", { class: "num", text: fmtK(x.dmg) }), el("td", { class: "num", text: x.surv ? x.surv + "s" + (x.alive ? " ✓" : "") : "—" }),
-      el("td", { class: "num", text: x.dps != null ? fmtK(x.dps) : "—" }), el("td", { class: "num", text: x.laneMedian ? fmtK(x.laneMedian) : "—" }),
-      el("td", { class: "num", text: x.index != null ? x.index.toFixed(2) + "×" : "—" }), el("td", { class: "num", text: x.heal != null ? fmtK(x.heal) : "—" }),
-      el("td", { class: "small muted", text: x.offSet ? "other gear set, not averaged" : x.partial ? "partial round, not averaged" : x.leftOut ? "round left out of averages" : "" })));
-    t.append(tb);
-    panel.append(el("div", { class: "tablewrap" }, t), el("p", { class: "small muted", style: "margin:0", text: "✓ = alive at the end of the fight." }));
+    return tips;
+  }
+  // Expedition tab: the same player card as Reports, all rounds, with a Back button (Daby 12/31)
+  function playerDetail(ign) {
+    const m = memberByName(ign);
+    const panel = el("div", { class: "panel stack" });
+    const back = expBack || { sub: "players" };
+    const backLabel = back.tab === "roster" ? "Back to Roster" : back.sub === "rounds" ? "Back to Rounds" : back.sub === "opponents" ? "Back to Opponents" : back.sub === "results" ? "Back to Week results" : "Back to Expedition roster";
+    const goBack = () => {
+      const y = back.y || 0; expPlayer = null; expBack = null;
+      if (back.tab) { goTo(back.tab); } else { expSub = back.sub || "players"; if (back.round != null) { expRoundN = back.round; expRoundPicked = true; } renderExpedition(); }
+      requestAnimationFrame(() => window.scrollTo({ top: y }));
+    };
+    panel.append(el("div", { class: "row" }, el("button", { type: "button", class: "btn ghost", id: "player-back", text: "← " + backLabel, onclick: goBack })));
+    if (!m) { panel.append(el("h2", { class: asIsCls(ign), text: ign }), el("p", { class: "small muted", text: "Not on the roster any more." })); return panel; }
+    renderPlayerCard(panel, { m });
     return panel;
   }
 
@@ -9512,6 +9701,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           });
           c.textAlign = "left";
         }, rowH));
+        // section lines (Daby 12/31): a column with sep: true gets a line down its left edge, heading to last row, like the screen
+        if (cols.some(cl => cl.sep)) { const h0 = y - ty0; push((c, yy) => { c.strokeStyle = G ? "rgba(255,255,255,.16)" : C.line; c.lineWidth = 1;
+          cols.forEach((cl, i) => { if (!cl.sep) return; const xx = Math.round(xs[i]) + 0.5; c.beginPath(); c.moveTo(xx, yy - h0 + 2); c.lineTo(xx, yy - 2); c.stroke(); }); }, 0); }
         tb.h = y - ty0;
         if (G) y += 6;
         if (s.note) { measure.font = font(12); y += 4; for (const ln of noteSplit(s.note).flatMap(t => wrapText(measure, t, inner))) bare.push([P, yBase + y, inner, 17]), push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(ln, P, yy + 13); }, 17); }
@@ -9637,8 +9829,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return wrap;
   }
   // A title row (STYLE-GUIDE.md §4, §9): the title cut off with "…" when it's too long, the copy button at the right end, an optional gray line under it.
+  // a name with letters outside the Latin alphabet is shown as typed: uppercasing it can change what it says (Daby 12/31: MHAЯU)
+  const asIs = (name) => /[^\P{L}\p{Script=Latin}]/u.test(String(name || ""));
+  const asIsCls = (name) => asIs(name) ? "asis" : null;
   function titleRow(tag, title, copy, sub, attrs) {
-    const t = typeof title === "string" ? el(tag, { class: "ttl", text: title, title }) : (title.classList.add("ttl"), title);
+    const t = typeof title === "string" ? el(tag, { class: "ttl" + (asIs(title) ? " asis" : ""), text: title, title }) : (title.classList.add("ttl"), title);
     return el("div", { class: "titlewrap", ...(attrs || {}) }, el("div", { class: "titlerow" }, t, copy || null), sub ? el("div", { class: "small muted dl" }, ...dlParts(sub)) : null);
   }
   // Delimited text only breaks at a delimiter (STYLE-GUIDE.md §4): each piece between " · " stays whole.

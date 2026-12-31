@@ -85,6 +85,7 @@ remove them from this list.
 - **v12.5.0:** same for `dashboard/releases/v12.5.0/` (`index.html`, `changelog.json`).
 - **v12.6.0:** same for `dashboard/releases/v12.6.0/` (`index.html`, `changelog.json`, `build-data.json`).
 - **v12.7.0:** same for `dashboard/releases/v12.7.0/` (`index.html`, `changelog.json`).
+- **v12.8.0:** same for `dashboard/releases/v12.8.0/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -179,7 +180,44 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.7.0 — 2026-12-30 — live
+### v12.8.0 — 2026-12-31 — live
+- **Type:** minor (per Daby: "push this live as a minor version"). Branches `feature/card-prev-next`, `fix/card-prev-bottom`,
+  `fix/log-group-30m`, `feature/roster-edit-mode`, `feature/shared-player-card` (and the mirror-notes doc commit) →
+  `staging`; their 19 commits cherry-picked onto `release/v12.8.0`, cut from `main` (held `fix/result-name-snap` stays out) → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.7.0 (platform version `1798682153-158a`; index.html, changelog.json and
+  build-data.json matched v12.7.0's fingerprints).
+- **Headless test before publish:** full suite (`tests/run_all.sh`) on `release/v12.8.0`, 44 files (new `rosteredit.py`,
+  `sharedcard.py`): 1,183 of 1,184 counted checks passed; the one miss is run.py's "no JS errors" check, which fails
+  offline as expected. Two test files (`reports.py`, `img.py`) had been stopping part way since the shared card (a Python
+  `upper()` in page JS, the old Expedition card's copy button id); fixed before publishing, both run to the end.
+- **Changes:**
+  - Roster edit mode (officers): Edit roster turns the table into inline controls for power, characters and stars, gear
+    set/tier/level per slot, mystling and stars, and a runes-only row under the player; each change saves as you go, for
+    the Expedition preset or the main build. Two-row headings, section lines, own scroll box (headings and names pin
+    with the browser's sticky; the page scrolls on at the box's edge), Enter moves down a column, redraws wait while typing.
+  - Player card (Roster): Previous / Next player at the top and the foot of the build, in the Roster's order.
+  - Activity log: one player's Roster edits within 30 minutes join one entry (edit count, every change kept).
+  - One player card for Reports and the Expedition tab (`renderPlayerCard(box, { m })`): Avg DPS shows the scope's
+    average and its last 6 counted rounds (Expedition card = all rounds); lane comparison is the median of per-round
+    ratios (Reports used the mean before); Best round DPS; one Rounds table (damage, DPS, damage taken, healed, time alive,
+    each with ×lane = ÷ the middle of their lane that round; best round highlighted; Round column pinned; section lines on
+    screen and in Copy image); What stands out (`playerTips`); power/character/gear line; bulleted tile notes; the name
+    (Expedition) or the player picker (Reports) pinned while scrolling; the card opens at the top of the screen.
+  - Expedition roster: the main roster's floating heading row (`buildRosterFloat("players")`) and pinned Player column;
+    pinned headings on every table solid; floating headings bottom-aligned and hidden when their table is replaced.
+  - Names with letters outside the Latin alphabet keep their own case in headings (`.asis`).
+  - Copy image tables can draw section lines (`sep: true` on a column).
+- **Platform version:** `1798713017-45e5`
+- **Files** (23; 2 changed):
+  - `index.html` · 984274 bytes · `9e840288a4e87b2c21b8adbfc9c351ba380e48335a2648a19017178d32a9c924`
+  - `changelog.json` · 63484 bytes · `43eb786cf2092c3a4946e8a0df2706d31e5f6d5ea261f7de01fa6ce12e941981`
+  - the other 21 unchanged from v12.7.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Data:** none needed.
+- **Archive:** GitHub `main`, release branch `release/v12.8.0`.
+
+### v12.7.0 — 2026-12-30
 - **Type:** minor (expands gear history and the player card; per Daby). Branches `fix/card-season-picker`,
   `feature/numbered-swaps`, `fix/swap-badges-stack`, `feature/gear-calendar-mixed`, `fix/mixed-any-piece`,
   `fix/gear-fills-mint`, `fix/fill-before-first`, `feature/join-leave`, `fix/gear-record-wording`, `fix/backfill-all`,
