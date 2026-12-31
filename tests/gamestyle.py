@@ -49,11 +49,11 @@ async def main():
             if v: await pg.select_option("#rep-player", v); await pg.wait_for_timeout(700)
         spec, _ = await img(pg, "#rep-card-copy")
         by = {s.get("heading"): s for s in (spec or {}).get("sections", []) if s}
-        ch, dm, sv = by.get("DPS by round"), by.get("Damage by round"), by.get("Survivability by round")
-        check("card image: no lane key under the chart or Damage by round (Daby 12/29: not needed)", dm and not dm.get("notes") and not (ch and any("Lane:" in n for n in ch.get("notes", []))), str(dm and dm.get("notes")))
-        check("card image: survivability notes are separate lines", sv and len(sv.get("notes", [])) >= 4, str(sv and sv.get("notes")))
+        ch, dm = by.get("DPS by round"), by.get("Rounds")
+        check("card image: no lane key under the chart or the Rounds table (Daby 12/29: not needed)", dm and not any(n.startswith("Lane:") for n in dm.get("notes", [])) and not (ch and any("Lane:" in n for n in ch.get("notes", []))), str(dm and dm.get("notes")))
+        check("card image: the Rounds notes are separate lines", dm and len(dm.get("notes", [])) >= 4, str(dm and dm.get("notes")))
         lane_p = await pg.evaluate("(()=>{const t=document.getElementById('rep-card-table'); const w=t&&t.closest('.tablewrap'); const n=w&&w.nextElementSibling; return n?n.textContent:''})()")
-        check("card screen: no lane key under the Damage by round table", not lane_p.startswith("Lane:"), lane_p[:60])
+        check("card screen: no lane key under the Rounds table", not lane_p.startswith("Lane:"), lane_p[:60])
         # trends: MVP notes split; sign-ups: notes as lines
         await pg.click("#rep-sub button[data-rep=trends]"); await pg.wait_for_timeout(700)
         spec, _ = await img(pg, "#rep-trend-copy")
