@@ -76,11 +76,11 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 .kpi { background: var(--surface2, rgba(127,127,127,.08)); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .kpi b { font-size: 1.15rem; }
 .kpi2 { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: flex-end; } .kpi2 > span { display: flex; flex-direction: column; line-height: 1.15; }
-.kpi2 > span + span { border-left: 1px solid rgba(242,194,74,.4); padding-left: 14px; } .kpi2 > span + span b { color: #f2c24a; }   /* last 6: set apart, in gold */
-.kpi .subls > span { display: block; }   /* Avg DPS: two figures, each with its caption */
+.kpi2 > span + span { border-left: 1px solid rgba(242,194,74,.4); padding-left: 14px; }   /* last 6: set apart by the divider */
+.kpi .subls > span { display: block; padding-left: .9em; text-indent: -.9em; } .kpi .subls > span::before { content: "•"; display: inline-block; width: .9em; text-indent: 0; }   /* one bulleted note per line */   /* Avg DPS: two figures, each with its caption */
 table.lb tbody tr.bestrow td { background: color-mix(in srgb, #f2c24a 13%, #2f2c52) !important; }
 /* the player card's round table: wide enough to read on a phone (it side-scrolls), Round column pinned */
-table.lb.reptable.cardrounds { min-width: 560px; } table.lb.reptable.cardrounds col.pcol { width: 150px; }
+table.lb.reptable.cardrounds { min-width: 760px; } table.lb.reptable.cardrounds td.lx { color: var(--muted); } table.lb.reptable.cardrounds col.pcol { width: 150px; }
 table.lb.reptable.cardrounds td:first-child .small { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }   /* "vs <guild>" wraps instead of widening the column */ table.lb.reptable.cardrounds td, table.lb.reptable.cardrounds th { white-space: nowrap; overflow-wrap: normal; }   /* beats the report-table rules further down */
 table.lb.cardrounds thead { position: relative; z-index: 5; } table.lb.cardrounds thead th { position: relative; z-index: 3; background: var(--surface) !important; }
 table.lb.cardrounds td:first-child { position: sticky; left: 0; z-index: 2; box-shadow: inset -1px 0 0 var(--line); }
@@ -171,7 +171,7 @@ table.signgrid th:nth-child(2), table.signgrid td:nth-child(2) { padding-left: 6
 table.heatgrid td.hc { text-align: center; font-variant-numeric: tabular-nums; font-size: .8rem; }
 table.heatgrid td.hc.nc { color: var(--muted); }
 table.heatgrid th:nth-child(3), table.heatgrid td:nth-child(3) { border-right: 1px solid var(--line); }
-.kpi .prevs { color: var(--muted); display: block; margin-top: 2px; border-top: 1px dashed var(--line); padding-top: 2px; }
+.kpi .prevs::before { content: "• "; } .kpi .prevs { color: var(--muted); display: block; margin-top: 2px; border-top: 1px dashed var(--line); padding-top: 2px; }
 table.heatgrid .prevs { display: block; white-space: nowrap; font-size: .66rem; color: var(--muted); line-height: 1.1; }
 th.th2 span { display: block; white-space: nowrap; }
 .heatkeys { display: flex; flex-direction: column; gap: 3px; margin: 0; }
@@ -3256,6 +3256,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const pct = s.survPct != null ? s.survPct : (s.surv && dur ? Math.min(100, s.surv / dur * 100) : null);
       const dps = s.dmg != null && t ? s.dmg / t : null;
       const med = median((r.stats || []).filter(x => x.lane === s.lane && x.dmg != null && svT(x)).map(x => x.dmg / svT(x)));
+      // the same "÷ the middle of their lane that round" for time alive, damage taken /s and healing /s (Daby 12/31)
+      const lm = (r.stats || []).filter(x => x.lane === s.lane), ratio = (v, m) => v != null && m ? v / m : null;
+      const medPct = median(lm.map(x => x.survPct != null ? x.survPct : (svT(x) && dur ? Math.min(100, svT(x) / dur * 100) : null)));
+      const medTk = median(lm.filter(x => x.taken && svT(x)).map(x => x.taken / svT(x))), medHl = median(lm.filter(x => x.heal != null && svT(x)).map(x => x.heal / svT(x)));
       // time alive vs lane-mates (v12.1, per Daby's durability check 12/19): percentage points above/below the lane's average,
       // so a lost lane doesn't count against anyone; only lanes 8s+ with 4+ players, where it's a steady trait (split-half 0.6)
       let laneAlive = null;   // the lane's average time alive (% of the battle), for "x% longer than lane-mates"
@@ -3266,6 +3270,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       out.push({ week: w.id, laneAlive, date: wkDate(w.id), season: seasonOf(w.id).season, round: r.n, opponent: r.opponent, lane: s.lane, laneRes: r.laneResults?.[s.lane]?.result || null,
         dmg: s.dmg ?? null, heal: s.heal ?? null, taken: s.taken ?? null, t: t || null, pct, end: pct != null ? pct >= 99.5 : null, dps,
         counts: dps != null && !r.partialStats && !r.noDps && !(r.offSet || []).includes(ign), idx: dps != null && med ? dps / med : null,
+        aliveIdx: ratio(pct, medPct), takenIdx: ratio(s.taken && t ? s.taken / t : null, medTk), healIdx: ratio(s.heal != null && t ? s.heal / t : null, medHl),
         anchor: r.our?.[s.lane]?.anchor === ign, rdate: r.date || null, off: (r.offSet || []).includes(ign), snap: gearSnapDb[`${w.id}-r${r.n}`]?.gear?.[ign] || null });
     }
     return out;
@@ -3947,36 +3952,37 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const chartPts = rows.filter(x => x.dps != null).map(x => ({ label: `${x.date} R${x.round}`.replace(/^(\w+ \d+) R1$/, "$1"), v: x.dps, hollow: !x.counts, tip: `${x.date} · Round ${x.round} vs ${x.opponent}: ${fmtRate(x.dps)}${x.counts ? "" : " (not in the average)"}` }));
     const rdCell = (x) => el("td", {}, el("b", { text: `${x.date} R${x.round}` }), el("div", { class: "small muted", text: "vs " + x.opponent }));
     const laneCell = (x) => el("td", { class: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "err" : "", title: `${LANE_LABEL[x.lane]} lane${x.laneRes ? ", " + x.laneRes : ""}${x.anchor ? ", anchor" : ""}`, text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane] });
-    const tb = el("tbody");
+    const tb = el("tbody"), xl = (v) => v != null ? v.toFixed(1) + "×" : "—";
     for (const x of [...rows].reverse()) {
       const alive = el("td", { class: x.end ? "good" : "", title: x.t != null ? `${Math.round(x.t)} seconds alive` : null }, pctOr(x.pct), x.t != null ? el("div", { class: "small muted", text: Math.round(x.t) + "s" }) : null);
       tb.append(el("tr", { class: x === S.best ? "bestrow" : null, title: x === S.best ? "Best round" : null }, rdCell(x), laneCell(x), el("td", { text: x.dmg != null ? fmtK(x.dmg) : "—" }),
-        el("td", {}, x === S.best ? el("b", { text: fmtK(x.dps) }) : (x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—")), el("td", { text: x.idx != null ? x.idx.toFixed(1) + "×" : "—" }), alive,
-        el("td", { text: x.taken && x.t ? fmtK(x.taken / x.t) : "—" }), el("td", { text: x.heal != null && x.t ? fmtK(x.heal / x.t) : "—" })));
+        el("td", {}, x === S.best ? el("b", { text: fmtK(x.dps) }) : (x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—")), el("td", { class: "lx", text: xl(x.idx) }), alive, el("td", { class: "lx", text: xl(x.aliveIdx) }),
+        el("td", { text: x.taken && x.t ? fmtK(x.taken / x.t) : "—" }), el("td", { class: "lx", text: xl(x.takenIdx) }), el("td", { text: x.heal != null && x.t ? fmtK(x.heal / x.t) : "—" }), el("td", { class: "lx", text: xl(x.healIdx) })));
     }
     const tips = playerTips(m.ign);
     const won = allMvps().filter(W => W.final && (sn == null || seasonOf(W.week).season === sn)).flatMap(W => W.top.filter(p => p.ign === m.ign).map(p => ({ ...p, week: W.week, label: W.label })));
     const mvpCnt = [1, 2, 3].map(n => [n, won.filter(p => p.place === n).length]).filter(([, c]) => c).map(([n, c]) => `${c} ${["gold", "silver", "bronze"][n - 1]}`).join(" · ");
     const gx = gearMix(m), gearNow = gx.mixed ? "mixed gear: " + gx.text : weaponSet(m) ? weaponSet(m) + " gear" : "";
     const head = [fixed ? "" : m.ign, m.power?.m != null ? `${m.power.m.toFixed(2)}M power` : "", m.preset?.chars?.[0]?.name || "", gearNow].filter(Boolean).join(" · ");
-    const spec = () => ({ title: `${m.ign}: Expedition report card`, subtitle: `${scopeTxt} · ${S.n} round${S.n === 1 ? "" : "s"}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`, w: 760,
+    const spec = () => ({ title: `${m.ign}: Expedition report card`, subtitle: `${scopeTxt} · ${S.n} round${S.n === 1 ? "" : "s"}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`, w: 960,
       // Daby 12/29: the screen top to bottom: MVP badges, the eight tiles, the DPS chart, Damage by round, Survivability by round
       sections: [
         won.length ? { heading: `Weekly MVP (${mvpCnt} · ${scopeTxt})`, table: { columns: [{ label: "", w: 0.45 }, { label: "Week", w: 1.3 }, { label: "Place", w: 1 }, { label: "How", w: 3.2 }],
           rows: won.map(p => [{ badge: p.place }, wkDate(p.week), `${MVP_PLACE[p.place - 1]} · ${p.pts} pts`, p.how]) } } : null,
         ...(rows.length ? [
-          { kpis: tiles.slice(0, 4).map(t => ({ label: t.label, value: t.two ? t.two[0][0] : t.value, sub: [t.two ? `${t.two[0][1]} · ${t.two[1][1]}: ${t.two[1][0]}` : "", t.sub, t.extra].filter(Boolean).join(" · ").split(" · ").join("\n") })) },
-          { kpis: tiles.slice(4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ").split(" · ").join("\n") })) },
+          { kpis: tiles.slice(0, 4).map(t => ({ label: t.label, value: t.two ? t.two[0][0] : t.value, sub: [t.two ? `${t.two[0][1]} · ${t.two[1][1]}: ${t.two[1][0]}` : "", t.sub, t.extra].filter(Boolean).join(" · ").split(" · ").map(x => "• " + x).join("\n") })) },
+          { kpis: tiles.slice(4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ").split(" · ").map(x => "• " + x).join("\n") })) },
           tips.length ? { heading: "What stands out" + (sn != null ? " (all rounds)" : ""), bullets: tips } : null,
           chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: GV.has ? "DPS and gear" : "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)], bands: GV.bands, marks: GV.marks, times: GV.times, tBands: GV.tBands },
             notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.mixed ? ", teal = mixed (pieces from more than one set)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` : "", GV.has && GV.marks.length ? "Dashed lines = gear swaps, numbered to match Gear changes below" : ""].filter(Boolean) }; })() : null,
           GV.has ? { heading: "Gear changes", bullets: [...[...GV.items].reverse().map(c => `${c.n ? "(" + c.n + ") " : ""}${ghDay(c.date)}: ${c.groups.map(g => `${g.label} ${g.from ? gearQ(g.from) + " → " : ""}${gearQ(g.to)}`).join("; ")} · ${c.cmp.t}${c.cmp.lbl ? c.cmp.lbl + " · " + c.cmp.n : ""}`),
               GV.start ? `${ghDay(GV.start.date)}: ${GV.start.late ? "gear record starts with" : "started on"} ${GV.start.groups.map(g => g.label + " " + gearQ(g.to)).join("; ")}${GV.start.full ? ` · full set first recorded ${ghDay(GV.start.full)}` : ""}${GV.start.unrec ? ` · ${GV.start.unrec} round${GV.start.unrec > 1 ? "s" : ""} before ${ghDay(GV.start.date)} ${GV.start.unrec > 1 ? "have" : "has"} no gear on record` : ""}` : ""].filter(Boolean),
             notes: ["Before Dec 29, dates are when the roster was updated, which can be after the gear changed."] } : null,
-          { heading: "Rounds", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Lane", w: 0.6 }, { label: "Damage", align: "right" }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.7 }, { label: "Alive", align: "right", w: 0.8 }, { label: "Taken", align: "right" }, { label: "Heal", align: "right" }],
+          { heading: "Rounds", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Lane", w: 0.6 }, { label: "Damage", align: "right" }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.7 }, { label: "Alive", align: "right", w: 0.8 }, { label: "×lane", align: "right", w: 0.7 }, { label: "Taken", align: "right" }, { label: "×lane", align: "right", w: 0.7 }, { label: "Heal", align: "right" }, { label: "×lane", align: "right", w: 0.7 }],
             rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, { text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane], color: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "bad" : null }, x.dmg != null ? fmtK(x.dmg) : "—",
-              x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") + (x === S.best ? " ★" : "") : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—", { text: pctOr(x.pct), color: x.end ? "good" : null }, x.taken && x.t ? fmtK(x.taken / x.t) : "—", x.heal != null && x.t ? fmtK(x.heal / x.t) : "—"]) },
-            notes: ["* = left out of the averages (other gear set, partial stats or a round an officer left out) · ★ = best round", "Alive = % of the battle, green = lasted to the end · Taken and Heal are per second", "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it.", "Guild median = the middle active player on that stat."] }] : [])
+              x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") + (x === S.best ? " ★" : "") : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—", { text: pctOr(x.pct), color: x.end ? "good" : null }, x.aliveIdx != null ? x.aliveIdx.toFixed(1) + "×" : "—",
+              x.taken && x.t ? fmtK(x.taken / x.t) : "—", x.takenIdx != null ? x.takenIdx.toFixed(1) + "×" : "—", x.heal != null && x.t ? fmtK(x.heal / x.t) : "—", x.healIdx != null ? x.healIdx.toFixed(1) + "×" : "—"]) },
+            notes: ["* = left out of the averages (other gear set, partial stats or a round an officer left out) · ★ = best round", "Alive = % of the battle, green = lasted to the end · Taken and Heal are per second", "×lane = their number ÷ the middle of their lane that round (above 1× for Taken = took more hits than most)", "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it.", "Guild median = the middle active player on that stat."] }] : [])
         ].filter(Boolean) });
     const xlsxBtn = el("button", { type: "button", class: "btn ghost", text: "Download .xlsx" });
     xlsxBtn.addEventListener("click", () => saveFile(`archacademy-${m.ign.replace(/[^\w-]+/g, "_")}-report-card.xlsx`, makeXlsx([
@@ -4026,9 +4032,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       : [el("p", { class: "small muted", style: "margin:0", id: pre + "-gear-none", text: `Gear history starts with the next round ${m.ign} is deployed in.` })]),
       tips.length ? el("div", { id: pre + "-tips" }, el("h3", { text: "What stands out" + (sn != null ? " (all rounds)" : "") }), el("ul", { class: "tips" }, ...tips.map(t => el("li", { class: "small", text: t })))) : null,
       el("h3", { text: "Rounds" }),
-      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable cardrounds", id: pre + "-table" }, el("colgroup", {}, el("col", { class: "pcol" }), ...Array.from({ length: 7 }, () => el("col"))),
-        el("thead", {}, el("tr", {}, ...[["Round"], ["Lane", "L / M / R lane: green = lane won, red = lost, ⚓ = anchor"], ["Damage"], ["DPS", "Bold = best round · * = left out of the averages"], ["×lane", "DPS ÷ the middle DPS of their lane that round"], ["Alive", "Time alive, % of the battle (green = lasted to the end)"], ["Taken", "Damage taken per second"], ["Heal", "Healing per second"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)),
-      noteList(["* = left out of the averages (other gear set, partial stats or a round an officer left out). Bold DPS = best round.", "×lane = their DPS ÷ the middle DPS of the players in their lane that round.", "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it. Guild median = the middle active player on that stat."]));
+      el("div", { class: "tablewrap" }, el("table", { class: "lb reptable cardrounds", id: pre + "-table" }, el("colgroup", {}, el("col", { class: "pcol" }), ...Array.from({ length: 10 }, () => el("col"))),
+        el("thead", {}, el("tr", {}, ...[["Round"], ["Lane", "L / M / R lane: green = lane won, red = lost, ⚓ = anchor"], ["Damage"], ["DPS", "Bold = best round · * = left out of the averages"], ["×lane", "DPS ÷ the middle DPS of their lane that round"], ["Alive", "Time alive, % of the battle (green = lasted to the end)"], ["×lane", "Time alive ÷ the middle time alive of their lane that round"],
+          ["Taken", "Damage taken per second"], ["×lane", "Damage taken /s ÷ the middle of their lane that round (above 1× = took more than most)"], ["Heal", "Healing per second"], ["×lane", "Healing /s ÷ the middle of their lane that round"]].map(([h, t]) => el("th", { text: h, title: t || null })))), tb)),
+      noteList(["* = left out of the averages (other gear set, partial stats or a round an officer left out). Bold DPS = best round.", "×lane = their number ÷ the middle number of the players in their lane that round, for DPS, time alive, damage taken and healing (above 1× for damage taken = took more hits than most).", "Damage taken is recorded from late November on, so taken/s, sustain and trade only use rounds that have it. Guild median = the middle active player on that stat."]));
   }
 
   // short notes, one idea per line (Daby 12/19: no big text blobs)
