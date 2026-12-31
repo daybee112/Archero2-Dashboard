@@ -47,7 +47,7 @@ async def main():
         print("   notes shown:", await pg.eval_on_selector_all("#exp-players .so", "s=>s.map(x=>x.closest('tr').children[0].innerText+': '+x.innerText)"))
         r = await grab(pg, "#players-copy", "/tmp/shots/img-players.png"); check("players image", r in ("overlay","copied"), r)
         await pg.click("#exp-players tbody tr:first-child"); await pg.wait_for_timeout(200)
-        r = await grab(pg, "#player-copy", "/tmp/shots/img-player.png"); check("player detail image", r in ("overlay","copied"), r)
+        r = await grab(pg, "#exp-card-copy", "/tmp/shots/img-player.png"); check("player detail image", r in ("overlay","copied"), r)
         await pg.click("#tab-roster"); await pg.wait_for_timeout(300)
         r = await grab(pg, "#roster-copy", "/tmp/shots/img-roster.png"); check("roster image", r in ("overlay","copied"), r)
         await pg.click("#tab-expedition"); await pg.click("#exp-sub button[data-sub=rounds]"); await pg.wait_for_timeout(200)

@@ -225,7 +225,7 @@ async def main():
         check("…each compared with the guild median", "guild median" in sub, sub)
         nrow = await pc.locator("#rep-card-table tbody tr").count()
         check("player card: a row per round and a DPS chart", nrow >= 3 and await pc.locator("#rep-card-chart circle").count() >= 3, str(nrow))
-        sh = await pc.eval_on_selector_all("#rep-card-table thead th", "t=>t.map(x=>x.innerText.trim().upper())")
+        sh = await pc.eval_on_selector_all("#rep-card-table thead th", "t=>t.map(x=>x.innerText.trim().toUpperCase())")
         check("player card: one round table with damage and survival together (Daby 12/31)", sh == ["ROUND", "LANE", "DAMAGE", "DPS", "×LANE", "DAMAGE TAKEN", "×LANE", "HEALED", "×LANE", "TIME ALIVE", "×LANE"] and await pc.locator("#rep-card-surv").count() == 0, str(sh))
         two = await pc.eval_on_selector_all("#rep-card-avg .kpi2 > span", "l=>l.map(x=>x.innerText.replace(/\\s+/g,' '))")
         check("Avg DPS tile: two bold figures, the scope's average and its last 6 rounds", len(two) == 2 and "Last" in two[1] and await pc.locator("#rep-card-avg .kpi2 b").count() == 2, str(two))
