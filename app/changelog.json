@@ -6,6 +6,16 @@
  },
  "releases": [
   {
+   "id": "v12.9.0",
+   "date": "2026-12-31",
+   "by": "Daby",
+   "title": "Several videos at once, and readers keep your gear tiers",
+   "changes": [
+    "Video reader: pick several videos at once (profiles, lanes and presets, or opponents). They're read in the order they were recorded and joined into one list of screens, so a player who shows up in two videos becomes one card. The button says how many videos it will read, and if one can't be read it says which.",
+    "Readers never lower a gear tier: a profile video read Godforge as Chaotic because it only checked the main build, which still had old Chaotic tiers. Every reader (profile and preset videos, preset screenshots) now keeps the highest tier on file for that set in that slot from either build. A different set is still taken as read, and your own edits still win."
+   ]
+  },
+  {
    "id": "v12.8.0",
    "date": "2026-12-31",
    "by": "Daby",
