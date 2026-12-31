@@ -81,7 +81,8 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 .kpi .subls > span { display: block; padding-left: .9em; text-indent: -.9em; } .kpi .subls > span::before { content: "•"; display: inline-block; width: .9em; text-indent: 0; }   /* one bulleted note per line */   /* Avg DPS: two figures, each with its caption */
 table.lb tbody tr.bestrow td { background: color-mix(in srgb, #f2c24a 13%, #2f2c52) !important; }
 /* the player card's round table: wide enough to read on a phone (it side-scrolls), Round column pinned */
-table.lb.reptable.cardrounds { min-width: 760px; } table.lb.reptable.cardrounds td.lx { color: var(--muted); } table.lb.reptable.cardrounds col.pcol { width: 150px; }
+table.lb.reptable.cardrounds { min-width: 760px; } table.lb.reptable.cardrounds td.lx { color: var(--muted); }
+table.lb.reptable.cardrounds :is(td, th):is(:nth-child(3), :nth-child(6), :nth-child(8), :nth-child(10)) { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .14); }   /* section lines */ table.lb.reptable.cardrounds col.pcol { width: 150px; }
 table.lb.reptable.cardrounds td:first-child .small { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }   /* "vs <guild>" wraps instead of widening the column */ table.lb.reptable.cardrounds td, table.lb.reptable.cardrounds th { white-space: nowrap; overflow-wrap: normal; }   /* beats the report-table rules further down */
 table.lb.cardrounds thead { position: relative; z-index: 5; } table.lb.cardrounds thead th { position: relative; z-index: 3; background: var(--surface) !important; }
 table.lb.cardrounds td:first-child { position: sticky; left: 0; z-index: 2; box-shadow: inset -1px 0 0 var(--line); }
@@ -530,6 +531,8 @@ td.num { white-space: nowrap; }   /* numbers never break (STYLE-GUIDE.md §4) */
 .thsub { font-size: .7rem; font-weight: 400; }
 .thplain { font-weight: 600; display: inline-block; }
 .stickybar { position: sticky; top: var(--topbar-h, 110px); z-index: 15; }
+/* player card: the name (Expedition) or the player picker (Reports) stays at the top while the card scrolls (Daby 12/31) */
+.stickybar.cardhead { background: #232045; margin-left: -16px; margin-right: -16px; padding: 8px 16px; box-shadow: 0 6px 8px -8px rgba(0,0,0,.55); }
 .shots { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .shot { border: 2px solid var(--line); border-radius: 10px; padding: 8px; display: grid; gap: 6px; align-content: start; }
 .shot img { width: 100%; max-height: 160px; object-fit: contain; background: var(--bg); border-radius: 6px; }
@@ -3995,10 +3998,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         ["Trade ratio (damage ÷ taken)", S.trade != null ? +S.trade.toFixed(2) : "", G.trade != null ? +G.trade.toFixed(2) : ""]] },
       { name: "Rounds", rows: [["Week", "Round", "Opponent", "Lane", "Anchor", "Lane result", "Damage", "Seconds alive", "Alive %", "DPS", "In average", "× lane median", "Damage taken", "Healing"],
         ...rows.map(x => [x.date, x.round, x.opponent, LANE_LABEL[x.lane], x.anchor ? "yes" : "", x.laneRes || "", x.dmg ?? "", x.t ?? "", x.pct != null ? +x.pct.toFixed(1) : "", x.dps != null ? Math.round(x.dps) : "", x.counts ? "yes" : "no", x.idx != null ? +x.idx.toFixed(2) : "", x.taken ?? "", x.heal ?? ""])] }]), xlsxBtn));
-    if (fixed) box.append(titleRow("h2", m.ign, copyMenu([{ label: "Copy image", image: spec }], pre + "-copy"), "All rounds"),
+    if (fixed) box.append(titleRow("h2", m.ign, copyMenu([{ label: "Copy image", image: spec }], pre + "-copy"), "All rounds", { class: "titlewrap stickybar cardhead", id: pre + "-name" }),
       el("p", { class: "small muted", style: "margin:0", id: pre + "-head", text: head }), el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, xlsxBtn));
     else box.append(titleRow("h2", "Player performance", copyMenu([{ label: "Copy image", image: spec }], pre + "-copy"), scopeTxt),
-      el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, el("div", { class: "field", style: "flex:2 1 160px;min-width:0" }, el("label", { for: "rep-player", text: "Player" }), pick),
+      el("div", { class: "row noprint stickybar cardhead", id: pre + "-name", style: "gap:8px;flex-wrap:wrap" }, el("div", { class: "field", style: "flex:2 1 160px;min-width:0" }, el("label", { for: "rep-player", text: "Player" }), pick),
         el("div", { class: "field", style: "flex:1 1 120px;min-width:0" }, el("label", { for: "rep-scope", text: "Rounds" }), scope)),
       el("p", { class: "small muted", style: "margin:0", id: pre + "-head", text: head }),
       el("div", { class: "row noprint", style: "gap:8px;flex-wrap:wrap" }, xlsxBtn));
