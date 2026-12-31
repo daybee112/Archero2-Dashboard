@@ -45,6 +45,14 @@ async def main():
         await pg.select_option("#rep-scope", index=0); await pg.wait_for_timeout(500)
         cap = await pg.eval_on_selector_all("#rep-card-avg .kpi2 > span > span", "l=>l.map(x=>x.innerText)")
         check("Reports with a season picked: that season's average and its last rounds", len(cap) == 2 and cap[0].startswith("Season "), str(cap))
+        w = await pg.evaluate("""(()=>{const t=document.getElementById('rep-card-table'), td=t.tBodies[0].rows[0].cells[0], before=Math.round(td.getBoundingClientRect().width);
+            td.querySelector('.small').textContent='vs The Extraordinarily Long Guild Name Of Doom'; const r=t.tBodies[0].rows[1].cells[0].querySelector('.small'); r.textContent='vs 繁華客棧繁華客棧繁華客棧繁華客棧繁華客棧';
+            const wrap=t.closest('.tablewrap'); return {before, after: Math.round(td.getBoundingClientRect().width), over: t.scrollWidth - wrap.clientWidth};})()""")
+        check("Round column stays narrow (about 150px) and long guild names wrap instead of widening it", w["before"] <= 170 and abs(w["after"] - w["before"]) <= 2 and w["over"] <= 1, str(w))
+        tl = await pg.eval_on_selector_all("#rep-card-kpis .kpi .subls", "l=>l.map(x=>x.textContent)")
+        check("tile notes sit on their own lines, without ' · ' between them", tl and all(" · " not in x for x in tl) and await pg.locator("#rep-card-avg .subls > span").count() >= 2, str(tl[:2]))
+        nm = await pg.evaluate("""(()=>{const h=document.createElement('h2'); h.className='asis'; h.textContent='Mhaяu'; document.body.append(h); const a=getComputedStyle(h).textTransform; h.className=''; const b=getComputedStyle(h).textTransform; h.remove(); return [a,b];})()""")
+        check("a name with non-Latin letters keeps its own case in headings; others stay uppercase", nm == ["none", "uppercase"], str(nm))
         check("no page errors", not errs, str(errs[:2]))
         await b.close()
 asyncio.run(main())

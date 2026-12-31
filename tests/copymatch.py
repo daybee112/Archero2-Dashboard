@@ -69,7 +69,7 @@ async def main():
         spec = json.loads(await pg.evaluate("JSON.stringify(window.__lastImgSpec)") or "null")
         if await pg.locator(".imgov").count(): await pg.click(".imgov button")
         t = next((s for s in (spec or {}).get("sections", []) if s.get("heading") == "Rounds"), None)
-        scr = await pg.eval_on_selector_all("#rep-card-kpis > *", "l=>l.map(x=>{const two=x.querySelector('.kpi2'); return [x.children[0].textContent.trim(), two ? [...two.querySelectorAll('b')].map(b=>b.textContent).join(' · ') : x.children[1].textContent.trim()];})")
+        scr = await pg.eval_on_selector_all("#rep-card-kpis > *", "l=>l.map(x=>{const two=x.querySelector('.kpi2'); return [x.children[0].textContent.trim(), two ? two.querySelector('b').textContent : x.children[1].textContent.trim()];})")
         tl = [(k["label"], k["value"]) for s2 in (spec or {}).get("sections", []) for k in (s2.get("kpis") or [])]
         check("card image: the eight tiles, same labels and values as the screen", len(tl) == 8 and [tuple(x) for x in scr] == tl, f"{tl[:2]} vs {scr[:2]}")
         check("card image: DPS by round chart and one Rounds table", any(s2.get("chart") for s2 in spec["sections"]) and not any(s2.get("heading") in ("Damage by round", "Survivability by round") for s2 in spec["sections"]))

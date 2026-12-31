@@ -75,10 +75,13 @@ textarea { width: 100%; min-height: 60px; resize: vertical; }
 @media (min-width: 700px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .kpi { background: var(--surface2, rgba(127,127,127,.08)); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .kpi b { font-size: 1.15rem; }
-.kpi2 { display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: flex-end; } .kpi2 > span { display: flex; flex-direction: column; line-height: 1.15; }   /* Avg DPS: two figures, each with its caption */
+.kpi2 { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: flex-end; } .kpi2 > span { display: flex; flex-direction: column; line-height: 1.15; }
+.kpi2 > span + span { border-left: 1px solid rgba(242,194,74,.4); padding-left: 14px; } .kpi2 > span + span b { color: #f2c24a; }   /* last 6: set apart, in gold */
+.kpi .subls > span { display: block; }   /* Avg DPS: two figures, each with its caption */
 table.lb tbody tr.bestrow td { background: color-mix(in srgb, #f2c24a 13%, #2f2c52) !important; }
 /* the player card's round table: wide enough to read on a phone (it side-scrolls), Round column pinned */
-table.lb.reptable.cardrounds { min-width: 600px; } table.lb.reptable.cardrounds td, table.lb.reptable.cardrounds th { white-space: nowrap; overflow-wrap: normal; }   /* beats the report-table rules further down */
+table.lb.reptable.cardrounds { min-width: 560px; } table.lb.reptable.cardrounds col.pcol { width: 150px; }
+table.lb.reptable.cardrounds td:first-child .small { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }   /* "vs <guild>" wraps instead of widening the column */ table.lb.reptable.cardrounds td, table.lb.reptable.cardrounds th { white-space: nowrap; overflow-wrap: normal; }   /* beats the report-table rules further down */
 table.lb.cardrounds thead { position: relative; z-index: 5; } table.lb.cardrounds thead th { position: relative; z-index: 3; background: var(--surface) !important; }
 table.lb.cardrounds td:first-child { position: sticky; left: 0; z-index: 2; box-shadow: inset -1px 0 0 var(--line); }
 table.lb.cardrounds thead th:first-child { z-index: 4; box-shadow: inset -1px 0 0 var(--line); }   /* the best round's row */
@@ -626,6 +629,7 @@ table tbody tr:nth-child(even) td { background: #29264a !important; }
 .stand .sstats b { color: #fff !important; }
 /* every heading: uppercase, one size (Daby 12/29) */
 h2, h3 { font-size: 1rem !important; text-transform: uppercase !important; letter-spacing: .03em !important; }
+h2.asis, h3.asis, .asis { text-transform: none !important; }
 @media (max-width: 560px) { h2 { padding: 3px 4px 3px 22px !important; letter-spacing: 0 !important; } h2::before { left: 6px !important; } .titlerow { gap: 6px !important; }
   .titlerow > :not(.ttl) .btn, .titlerow > .btn { padding-left: 10px !important; padding-right: 10px !important; } }   /* phone: buttons give up a little padding so titles keep their words (style guide §2) */
 
@@ -1874,7 +1878,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     box.append(el("div", { class: "build-head" },
       el("div", {},
         el("h3", { text: mode === "pvp" ? "Suggested PvP (Arena) build" : "Suggested PvE build" }),
-        el("h2", { style: "font-size:1.35rem", text: t.name }),
+        el("h2", { style: "font-size:1.35rem", class: asIsCls(t.name), text: t.name }),
         el("p", { class: "muted small", style: "margin:2px 0 0", text: t.summary })),
       el("div", { style: "text-align:right" },
         el("div", { class: "fit", text: `${fit}`, title: "How well your inventory fits this build, out of 100" }, el("small", { text: " / 100 fit" })),
@@ -3936,10 +3940,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       { label: "Healing / s", value: S.healPs != null ? fmtK(S.healPs) : "—", sub: gm(G.healPs, fmtK) },
       { label: "Sustain", value: fmtX(S.sustain), sub: ["healing ÷ damage taken", gm(G.sustain, (v) => v.toFixed(2))].filter(Boolean).join(" · ") },
       { label: "Trade ratio", value: S.trade != null ? S.trade.toFixed(1) + "×" : "—", sub: ["damage dealt ÷ taken", gm(G.trade, (v) => v.toFixed(1) + "×")].filter(Boolean).join(" · ") }];
-    const kpis = el("div", { class: "kpis", id: pre + "-kpis" }, ...tiles.map(t => { const n = t.two
-        ? el("div", { class: "kpi", ...(t.id ? { id: t.id.replace("rep-card", pre) } : {}) }, el("span", { class: "small muted", text: t.label }),
-            el("div", { class: "kpi2" }, ...t.two.map(([v, cap]) => el("span", {}, el("b", { text: v }), el("span", { class: "small muted", text: cap })))), el("span", { class: "small muted", text: t.sub || "" }))
-        : stat2(t.label, t.value, t.sub, t.id && t.id.replace("rep-card", pre));
+    const subLines = (t) => el("span", { class: "small muted subls" }, ...String(t.sub || "").split(" · ").filter(Boolean).map(x => el("span", { text: x })));   // one note per line
+    const kpis = el("div", { class: "kpis", id: pre + "-kpis" }, ...tiles.map(t => { const n = el("div", { class: "kpi", ...(t.id ? { id: t.id } : {}) }, el("span", { class: "small muted", text: t.label }),
+        t.two ? el("div", { class: "kpi2" }, ...t.two.map(([v, cap]) => el("span", {}, el("b", { text: v }), el("span", { class: "small muted", text: cap })))) : el("b", { text: t.value }), subLines(t));
       if (t.extra) n.append(el("span", { class: "small prevs", title: t.extraTitle || null, text: t.extra })); return n; }));
     const chartPts = rows.filter(x => x.dps != null).map(x => ({ label: `${x.date} R${x.round}`.replace(/^(\w+ \d+) R1$/, "$1"), v: x.dps, hollow: !x.counts, tip: `${x.date} · Round ${x.round} vs ${x.opponent}: ${fmtRate(x.dps)}${x.counts ? "" : " (not in the average)"}` }));
     const rdCell = (x) => el("td", {}, el("b", { text: `${x.date} R${x.round}` }), el("div", { class: "small muted", text: "vs " + x.opponent }));
@@ -3962,8 +3965,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         won.length ? { heading: `Weekly MVP (${mvpCnt} · ${scopeTxt})`, table: { columns: [{ label: "", w: 0.45 }, { label: "Week", w: 1.3 }, { label: "Place", w: 1 }, { label: "How", w: 3.2 }],
           rows: won.map(p => [{ badge: p.place }, wkDate(p.week), `${MVP_PLACE[p.place - 1]} · ${p.pts} pts`, p.how]) } } : null,
         ...(rows.length ? [
-          { kpis: tiles.slice(0, 4).map(t => ({ label: t.label, value: t.two ? t.two.map(x => x[0]).join(" · ") : t.value, sub: [t.two ? t.two.map(x => x[1]).join(" · ") : "", t.sub, t.extra].filter(Boolean).join(" · ") })) },
-          { kpis: tiles.slice(4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
+          { kpis: tiles.slice(0, 4).map(t => ({ label: t.label, value: t.two ? t.two[0][0] : t.value, sub: [t.two ? `${t.two[0][1]} · ${t.two[1][1]}: ${t.two[1][0]}` : "", t.sub, t.extra].filter(Boolean).join(" · ").split(" · ").join("\n") })) },
+          { kpis: tiles.slice(4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ").split(" · ").join("\n") })) },
           tips.length ? { heading: "What stands out" + (sn != null ? " (all rounds)" : ""), bullets: tips } : null,
           chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: GV.has ? "DPS and gear" : "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)], bands: GV.bands, marks: GV.marks, times: GV.times, tBands: GV.tBands },
             notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.mixed ? ", teal = mixed (pieces from more than one set)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` : "", GV.has && GV.marks.length ? "Dashed lines = gear swaps, numbered to match Gear changes below" : ""].filter(Boolean) }; })() : null,
@@ -5185,7 +5188,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     box.hidden = false; box.replaceChildren();
     const linkNames = linkedTo(m) ? await names([linkedTo(m)]) : {};
     const head = el("div", { class: "row", style: "justify-content:space-between" },
-      el("div", {}, el("h2", { text: m.ign }), el("div", { class: "small muted", text: [m.rank, MSTATUS[m.status || "active"], linkedTo(m) ? `linked to ${(linkNames[linkedTo(m)] || {}).name || "a Claude account"}` : "no account linked"].filter(Boolean).join(" · ") })),
+      el("div", {}, el("h2", { class: asIsCls(m.ign), text: m.ign }), el("div", { class: "small muted", text: [m.rank, MSTATUS[m.status || "active"], linkedTo(m) ? `linked to ${(linkNames[linkedTo(m)] || {}).name || "a Claude account"}` : "no account linked"].filter(Boolean).join(" · ") })),
       el("div", { class: "row" },
         isEditor ? el("button", { type: "button", class: "btn", text: "Edit stats", onclick: () => { editing = true; renderMemberEdit(m); } }) : null,   // builds: edited in place on the card
 
@@ -8650,7 +8653,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       requestAnimationFrame(() => window.scrollTo({ top: y }));
     };
     panel.append(el("div", { class: "row" }, el("button", { type: "button", class: "btn ghost", id: "player-back", text: "← " + backLabel, onclick: goBack })));
-    if (!m) { panel.append(el("h2", { text: ign }), el("p", { class: "small muted", text: "Not on the roster any more." })); return panel; }
+    if (!m) { panel.append(el("h2", { class: asIsCls(ign), text: ign }), el("p", { class: "small muted", text: "Not on the roster any more." })); return panel; }
     renderPlayerCard(panel, { m });
     return panel;
   }
@@ -9834,8 +9837,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return wrap;
   }
   // A title row (STYLE-GUIDE.md §4, §9): the title cut off with "…" when it's too long, the copy button at the right end, an optional gray line under it.
+  // a name with letters outside the Latin alphabet is shown as typed: uppercasing it can change what it says (Daby 12/31: MHAЯU)
+  const asIs = (name) => /[^\P{L}\p{Script=Latin}]/u.test(String(name || ""));
+  const asIsCls = (name) => asIs(name) ? "asis" : null;
   function titleRow(tag, title, copy, sub, attrs) {
-    const t = typeof title === "string" ? el(tag, { class: "ttl", text: title, title }) : (title.classList.add("ttl"), title);
+    const t = typeof title === "string" ? el(tag, { class: "ttl" + (asIs(title) ? " asis" : ""), text: title, title }) : (title.classList.add("ttl"), title);
     return el("div", { class: "titlewrap", ...(attrs || {}) }, el("div", { class: "titlerow" }, t, copy || null), sub ? el("div", { class: "small muted dl" }, ...dlParts(sub)) : null);
   }
   // Delimited text only breaks at a delimiter (STYLE-GUIDE.md §4): each piece between " · " stays whole.
