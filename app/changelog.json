@@ -6,6 +6,22 @@
  },
  "releases": [
   {
+   "id": "v12.8.0",
+   "date": "2026-12-31",
+   "by": "Daby",
+   "title": "Roster edit mode and one player card",
+   "changes": [
+    "Roster: Edit roster (officers) turns the table into an editor for the whole roster: power, characters and stars, each gear slot's set, tier and level, mystling and stars, and runes in a row under the player. Each change saves as you make it, for the Expedition preset or the main build. Enter moves down a column.",
+    "Player card on the Roster: Previous and Next player buttons, at the top and at the foot of the build, in the Roster's order.",
+    "Activity log: one player's Roster edits within 30 minutes join one entry, with the number of edits and every change listed.",
+    "One player card for Reports and the Expedition tab, so the numbers always match. Avg DPS shows two figures: the season (or all time) and the last 6 counted rounds. The Expedition card always shows all rounds.",
+    "Player card: one Rounds table with damage, DPS, damage taken, healing and time alive, each with ×lane (their number ÷ the middle of their lane that round). The best round is highlighted, and lines split the sections on screen and in Copy image.",
+    "Player card: 'What stands out' notes, power, character and gear under the name, bulleted tile notes, and the name (or the player picker on Reports) stays at the top while you scroll. Tapping a player on the Expedition roster opens the card at the top of the screen.",
+    "Expedition roster: pinned headings and Player column like the main Roster. Pinned headings on every table are solid, so rows no longer show through them.",
+    "Names with letters outside the Latin alphabet (like MHAЯU) show as typed in headings instead of uppercased."
+   ]
+  },
+  {
    "id": "v12.7.0",
    "date": "2026-12-30",
    "by": "Daby",
