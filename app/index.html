@@ -1360,11 +1360,18 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   const keepTier = (readG, fileG) => !!(readG && fileG && readG.set && readG.q && readG.set === fileG.set && gq(fileG.q) > gq(readG.q));
   // review cards: apply the rule to the draft for whoever the card is matched to now (redone when the match changes);
   // a slot the officer changed by hand is left alone
-  function keepGearTiers(d, fileGear) {
+  // A piece's tier belongs to the account, not to one build (Daby 12/31: the profile reader dropped Godforge to Chaotic
+  // because the main build still had the old Chaotic), so the floor is the highest tier on file for that set in that slot
+  // across every build passed in (main build and Expedition preset).
+  function tierFloor(id, set, gears) {
+    let best = null; for (const G of gears) { const f = G && G[id]; if (f && f.set && f.set === set && f.q && (!best || gq(f.q) > gq(best.q))) best = f; }
+    return best;
+  }
+  function keepGearTiers(d, ...fileGears) {
     for (const { id } of D.gearSlots) { const g = d.gear[id]; if (!g || g.byHand) continue;
       if (g.readQ === undefined) g.readQ = g.q || "";
       g.q = g.readQ; g.kept = null;
-      const f = fileGear && fileGear[id];
+      const f = tierFloor(id, g.set, fileGears);
       if (keepTier({ set: g.set, q: g.readQ }, f)) { g.q = f.q; g.kept = g.readQ; } }
   }
   // the same for star counts (Daby 12/30): artifact star totals and a mystling's stars only go up in the game, so a lower
@@ -6801,7 +6808,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const sum = el("div", { class: "small row", style: "gap:8px;align-items:center" }, el("span", {}, el("b", { text: title + ": " }), summary + " · ")), lnk = el("a", { href: "#", text: "edit", "data-f": "edit-" + title.toLowerCase() }); sum.append(lnk);
         const show = () => { sum.hidden = true; body.hidden = false; if (!built) { built = true; body.append(el("b", { class: "small", text: title })); build(body); } };
         lnk.addEventListener("click", (e) => { e.preventDefault(); show(); }); box.append(sum, body); body.hidden = true; if (open) show(); return box; };
-      keepGearTiers(d, m && now ? now.gear : null);
+      keepGearTiers(d, m && now ? now.gear : null, m?.mainBuild?.gear || null);
       const gs = vidGearSummary(draftGear(d)), gearIssues = D.gearSlots.some(({ id }) => d.unsure.has("g-" + id)), nKept = D.gearSlots.filter(({ id }) => d.gear[id] && d.gear[id].kept).length;
       const gSwap = (id, f) => !!(m && d.gear[id] && d.gear[id].set && f && f[id] && f[id].set && f[id].set !== d.gear[id].set), nSwap = D.gearSlots.filter(({ id }) => gSwap(id, now && now.gear)).length;
       card.append(fold("Gear", ([gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "not read") + (nKept ? ` · ${nKept} higher tier${nKept > 1 ? "s" : ""} on file kept` : "") + (nSwap ? ` · ${nSwap} set swap${nSwap > 1 ? "s" : ""}` : ""), gearIssues || nSwap > 0, (body) => {
@@ -7069,7 +7076,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         box.append(sum, body); body.hidden = true; if (open) { body.append(el("b", { class: "small", text: title })); show(); }
         return box;
       };
-      keepGearTiers(d, m?.mainBuild?.gear || null);
+      keepGearTiers(d, m?.mainBuild?.gear || null, m?.preset?.gear || null);
       const gs = vidGearSummary(draftGear(d)), gearIssues = D.gearSlots.some(({ id }) => d.unsure.has("g-" + id));
       const mg = m?.mainBuild?.gear || null, gSwapP = (id) => !!(m && d.gear[id] && d.gear[id].set && mg && mg[id] && mg[id].set && mg[id].set !== d.gear[id].set), nSwapP = D.gearSlots.filter(({ id }) => gSwapP(id)).length;
       card.append(fold("Gear", (d.sawGear || Object.values(d.gear).some(g => g.set) ? [gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "shown but not read: fill in the slots" : "not in the video") + (nSwapP ? ` · ${nSwapP} set swap${nSwapP > 1 ? "s" : ""}` : ""), gearIssues || nSwapP > 0, (body) => {
@@ -7223,7 +7230,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       nm.preset.chars = nm.preset.chars || [null, null, null];
       [0, 1, 2].forEach(i => { if (r.chars[i]) nm.preset.chars[i] = r.chars[i]; });
       nm.preset.gear = nm.preset.gear || {};
-      for (const { id } of D.gearSlots) if (r.gear[id]) { const o = nm.preset.gear[id] || {}, ng = { set: r.gear[id].set || o.set || "", q: r.gear[id].q || o.q || "" }; if (keepTier(ng, o)) ng.q = o.q; nm.preset.gear[id] = ng; }   // never lower a tier on file
+      for (const { id } of D.gearSlots) if (r.gear[id]) { const o = nm.preset.gear[id] || {}, ng = { set: r.gear[id].set || o.set || "", q: r.gear[id].q || o.q || "" }; const fl = tierFloor(id, ng.set, [nm.preset.gear, nm.mainBuild?.gear]); if (keepTier(ng, fl)) ng.q = fl.q; nm.preset.gear[id] = ng; }   // never lower a tier on file (either build)
       nm.preset.gearAssumed = (nm.preset.gearAssumed || []).filter(s => !r.gear[s]);
       nm.preset.runes = nm.preset.runes || {};
       for (const t of RTYPES) if (r.runes[t].length) nm.preset.runes[t] = r.runes[t];
