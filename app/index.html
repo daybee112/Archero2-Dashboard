@@ -4991,8 +4991,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       }, true).el);
     }
     wrap.append(el("span", { class: "small", id: "mp-card-msg" }));
-    { const i = rosterOrder.indexOf(m.id), next = i >= 0 && i < rosterOrder.length - 1 ? memberById(rosterOrder[i + 1]) : null;   // done with this build? straight on to the next player
-      if (next) wrap.append(el("div", { class: "row", style: "justify-content:flex-end;margin-top:8px" }, el("button", { type: "button", class: "btn", id: "mp-next2", text: `Next: ${next.ign} →`, onclick: () => stepMember(1) }))); }
+    { const i = rosterOrder.indexOf(m.id), prev = i > 0 ? memberById(rosterOrder[i - 1]) : null, next = i >= 0 && i < rosterOrder.length - 1 ? memberById(rosterOrder[i + 1]) : null;   // done with this build? straight on to the next (or back to the last) player
+      if (prev || next) wrap.append(el("div", { class: "row", style: "justify-content:space-between;margin-top:8px;gap:8px" },
+        prev ? el("button", { type: "button", class: "btn ghost", id: "mp-prev2", text: `← ${prev.ign}`, onclick: () => stepMember(-1) }) : el("span"),
+        next ? el("button", { type: "button", class: "btn", id: "mp-next2", text: `Next: ${next.ign} →`, onclick: () => stepMember(1) }) : el("span"))); }
     return wrap;
   }
   // Save one change from the player-details card. change(nb) edits a copy of the shown build; what = the Activity log wording.
