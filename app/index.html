@@ -4953,7 +4953,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return out;
   }
   function renderBuildCard(m) {
-    const exp = cardKind === "exp", b = (exp ? m.preset : m.mainBuild) || {}, canEdit = canEditMember(m), iv = invForMember(m);
+    const exp = cardKind === "exp", b = (exp ? m.preset : m.mainBuild) || {}, canEdit = canEditMember(m), iv = isEditor ? null : invForMember(m);   // officers pick from every set, tier, rune, character and mystling (Daby 12/30), like the Roster gear chips
     const wrap = el("div", { class: "bcard", id: "mp-buildcard" });
     const pick = el("select", { id: "mp-build", "aria-label": "Which build" }, el("option", { value: "exp", text: "Expedition preset" }), el("option", { value: "main", text: "Main build" }));
     pick.value = cardKind; pick.addEventListener("change", () => { cardKind = pick.value; cardEdit = null; delete SHOT_MSG.mp; renderMemberPanel(); });
