@@ -84,6 +84,7 @@ remove them from this list.
 - **v12.4.3:** same for `dashboard/releases/v12.4.3/` (`index.html`, `changelog.json`).
 - **v12.5.0:** same for `dashboard/releases/v12.5.0/` (`index.html`, `changelog.json`).
 - **v12.6.0:** same for `dashboard/releases/v12.6.0/` (`index.html`, `changelog.json`, `build-data.json`).
+- **v12.7.0:** same for `dashboard/releases/v12.7.0/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -178,7 +179,44 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.6.0 — 2026-12-30 — live
+### v12.7.0 — 2026-12-30 — live
+- **Type:** minor (expands gear history and the player card; per Daby). Branches `fix/card-season-picker`,
+  `feature/numbered-swaps`, `fix/swap-badges-stack`, `feature/gear-calendar-mixed`, `fix/mixed-any-piece`,
+  `fix/gear-fills-mint`, `fix/fill-before-first`, `feature/join-leave`, `fix/gear-record-wording`, `fix/backfill-all`,
+  `fix/unknown-tier-chip`, `fix/utc-dates`, `fix/same-day-swap`, `fix/gear-chips-set-only`, `feature/build-history`,
+  `fix/card-edit-any`, `feature/char-stars` → `staging`; their 17 commits cherry-picked onto `release/v12.7.0`, cut from
+  `main` (held `fix/result-name-snap` stays out) → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.6.0 (platform version `1798623431-b5fe`; index.html, changelog.json and
+  build-data.json matched v12.6.0's fingerprints).
+- **Headless test before publish:** full suite (`tests/run_all.sh`) on `release/v12.7.0`, 42 files: 1,136 of 1,137
+  counted checks passed; the one miss is run.py's "no JS errors" check, which fails offline as expected.
+- **Changes:**
+  - Player performance: season picker lists every season (newest first), opening on the newest with rounds.
+  - DPS and gear: chart spaced by date; swap lines numbered to match the list (stacked when close); two-line key;
+    shading by date with teal Mixed (pieces from more than one set) and gray not recorded; officer fills
+    (`gearhist/<id>.fills`) paint a stretch with a set; rounds before the first record stay in overall averages and
+    leave only the swap comparisons; a swap saved on a round's day counts from the next round; chips and text show the
+    set only (tiers still saved).
+  - Tracking, not shown yet: preset tier changes (flagged `tier`), character star changes (`stars`), main-build history
+    in `buildhist/<member id>` (profile videos, main-build edits, members' own saves via `presets/<user id>.mainSwaps`),
+    and joins/departures/returns (`joinedWeek`, `leftAfter`, dated `guildHistory`).
+  - Dates saved to the database are UTC days (`dbDate`) with a time (`at`) where it matters; gear history shows each
+    record on the viewer's local day.
+  - Player card: officers pick from every set, tier, rune, character and mystling (no inventory limit) and set
+    character stars (★0 to ★8); members editing their own card keep their inventory lists.
+- **Platform version:** `1798682153-158a`
+- **Files** (23; 2 changed):
+  - `index.html` · 957155 bytes · `76b6f4961731454e055c8a7dd4a8d8c2292bfe72b1c55a66b558906de5abebf5`
+  - `changelog.json` · 61737 bytes · `38c8c8f2869cabb7952ac5c628d14691e57b6252ee1ff3a36e4b8702772b7b04`
+  - the other 21 unchanged from v12.6.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Data:** right after publishing, all 50 `gearhist/<member id>` records replaced with the staging copy (fills before
+  each first record, gap fills, Daby's tiers and swap dates for KatieCarmine, Zeuzo, Terminus323, Bazal and Lepimi,
+  saved times for 47 records) and `roster/m-lepimi` preset tiers (all Chaotic Dragoon), logged in the activity log.
+- **Archive:** GitHub `main`, release branch `release/v12.7.0`.
+
+### v12.6.0 — 2026-12-30
 - **Type:** minor (expands the player card and the readers; per Daby). Branches `fix/chart-panel-images`,
   `fix/no-diamonds-images`, `feature/gear-history`, `feature/gilgamesh`, `fix/no-gear-downgrade`, `fix/no-star-downgrade`,
   `feature/swap-flags`, `feature/member-gear-swaps`, `feature/track-char-changes`, `fix/hide-locks` → `staging`; their 10
