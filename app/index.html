@@ -541,14 +541,19 @@ tr.rrow:hover td, tr.rrow.sel td { background: color-mix(in srgb, var(--accent) 
 #roster-edit th:first-child { z-index: 3; }
 #roster-edit select.ch { width: 150px; } #roster-edit select.my { width: 140px; } #roster-edit select.gs { width: 52px; } #roster-edit select.gq { width: 76px; }
 #roster-edit td { padding: 3px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: middle; }
-#roster-edit td.rn { position: sticky; left: 0; z-index: 1; background: var(--panel, var(--bg)); font-weight: 600; }
+#roster-edit td.rn { position: sticky; left: 0; z-index: 1; background: var(--panel, var(--bg)); font-weight: 600; border-bottom-color: var(--surface) !important; border-radius: 0 !important; }   /* the row gap and rounded corner under the pinned name: solid, so cells scrolled under it don't peek through */
 #roster-edit select, #roster-edit input { height: 30px; font-size: 13px; padding: 0 4px; }
 #roster-edit input.st { width: 44px; } #roster-edit input.lv { width: 52px; } #roster-edit input.pw { width: 64px; }
-#roster-edit .gcell { display: inline-flex; gap: 2px; align-items: center; padding: 2px; border-radius: 6px; margin-right: 4px; }
-#roster-edit .gcell.g-Dragoon { background: color-mix(in srgb, var(--dragoon) 18%, transparent); } #roster-edit .gcell.g-Oracle { background: color-mix(in srgb, var(--oracle) 18%, transparent); } #roster-edit .gcell.g-Griffin { background: color-mix(in srgb, var(--griffin) 18%, transparent); }
 #roster-edit .saved { outline: 2px solid var(--good); outline-offset: 1px; transition: outline-color .6s; }
 #roster-edit thead th { background: var(--surface) !important; }
 #roster-edit .rebuild td { background: color-mix(in srgb, var(--accent) 6%, transparent); white-space: normal; }
+#roster-edit th.gh { text-align: center; padding-bottom: 0; border-bottom: 0; } #roster-edit th.sub { font-size: 11px; padding-top: 0; color: var(--muted); }
+#roster-edit th.stc, #roster-edit th.sub { text-align: center; }
+#roster-edit td.gcell { padding: 3px 2px; } #roster-edit .gfirst { padding-left: 8px !important; } #roster-edit td.glast { padding-right: 8px; }
+#roster-edit table tbody td.gcell.g-Dragoon { background: color-mix(in srgb, var(--dragoon) 11%, #2f2c52) !important; } #roster-edit table tbody td.gcell.g-Oracle { background: color-mix(in srgb, var(--oracle) 11%, #2f2c52) !important; } #roster-edit table tbody td.gcell.g-Griffin { background: color-mix(in srgb, var(--griffin) 11%, #2f2c52) !important; }
+#roster-edit .rerunes { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 6px 4px 8px; position: sticky; left: 0; width: max-content; }
+#roster-edit .rgrp { display: flex; flex-direction: column; gap: 4px; } #roster-edit .rslot { display: flex; gap: 4px; align-items: center; min-height: 30px; }
+#roster-edit select.rn { width: 150px; } #roster-edit select.rq { width: 120px; }
 #roster-table thead { position: relative; z-index: 2; will-change: transform; }
 #roster-table th { white-space: nowrap; line-height: 1.25; vertical-align: bottom; z-index: 2; background: var(--surface); padding: 10px 8px 8px; box-shadow: inset 0 -1px 0 var(--line); border-bottom: 0; }   /* the shadow is the heading's line (it survives the pinned heading); the table's own border doubled it */
 #roster-table th .sortbtn { text-align: inherit; }
@@ -4842,7 +4847,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
 
   // ----- member profile -----
   // Roster edit mode (Daby 12/30): the table turns into inline controls; each field saves as you change it
-  let rosterEdit = false, rosterEditKind = "exp", rosterEditRunes = null, rosterEditHeld = false, rosterEditQ = Promise.resolve();
+  let rosterEdit = false, rosterEditForce = null, rosterEditKind = "exp", rosterEditRunes = null, rosterEditHeld = false, rosterEditQ = Promise.resolve();
   function rosterEditSave(m, change, what, cell) {
     const msg = $("re-msg");
     rosterEditQ = rosterEditQ.then(async () => {
@@ -4860,52 +4865,72 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   function renderRosterEdit(rows) {
     const box = $("roster-edit"), focus = document.activeElement && box.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName);
-    if (focus) { rosterEditHeld = true; return; }   // someone's typing: redraw once they leave the field
+    // after a rune pick, redraw now (and again when the saved data lands) so its quality box shows, but only while focus is still on that rune
+    const fz = rosterEditForce, refocus = fz && Date.now() < fz.until && (!focus || document.activeElement.getAttribute("aria-label") === fz.label) ? fz.label : null;
+    if (focus && !refocus) { rosterEditHeld = true; return; }   // someone's typing: redraw once they leave the field
     rosterEditHeld = false;
     const exp = rosterEditKind === "exp", B = (m) => (exp ? m.preset : m.mainBuild) || {};
     const kindSel = el("select", { id: "re-kind", "aria-label": "Which build" }, el("option", { value: "exp", text: "Expedition preset" }), el("option", { value: "main", text: "Main build" }));
     kindSel.value = rosterEditKind; kindSel.addEventListener("change", () => { rosterEditKind = kindSel.value; rosterEditRunes = null; renderRoster(); });
-    const sel = (label, opts, val, onChange, cls) => { const x = el("select", { "aria-label": label, class: cls || null }); for (const [v, t] of opts) x.append(el("option", { value: v, text: t })); x.value = val ?? ""; x.addEventListener("change", () => onChange(x.value, x)); return x; };
-    const num = (label, val, cls, onChange, max) => { const x = el("input", { type: "text", inputmode: "decimal", class: cls, "aria-label": label, value: val ?? "" }); x.addEventListener("change", () => onChange(x.value.trim(), x)); x.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const td = x.closest("td"), tr = td && td.parentElement, i = [...tr.querySelectorAll("input,select")].indexOf(x); let nx = tr.nextElementSibling; while (nx && nx.classList.contains("rebuild")) nx = nx.nextElementSibling; const t = nx && nx.querySelectorAll("input,select")[i]; if (t) t.focus(); } }); return x; };
+    const sel = (label, opts, val, onChange, cls) => { const x = el("select", { "aria-label": label, class: cls || null }); for (const [v, t] of opts) x.append(el("option", { value: v, text: t })); x.value = val ?? ""; x.addEventListener("change", () => onChange(x.value, x)); down(x); return x; };
+    // Enter moves down the column (a dropdown that's open handles Enter itself, so this only fires on a closed one)
+    const down = (x) => x.addEventListener("keydown", (e) => { if (e.key !== "Enter" || e.altKey || e.shiftKey) return; const td = x.closest("td"), tr = td && td.parentElement; if (!tr || !tr.dataset.id) return; e.preventDefault();
+      let nx = tr.nextElementSibling; while (nx && !nx.dataset.id) nx = nx.nextElementSibling; const t = nx && nx.cells[td.cellIndex] && nx.cells[td.cellIndex].querySelector("input,select"); if (t) t.focus(); });
+    const num = (label, val, cls, onChange, max) => { const x = el("input", { type: "text", inputmode: "decimal", class: cls, "aria-label": label, value: val ?? "" }); x.addEventListener("change", () => onChange(x.value.trim(), x)); down(x); return x; };
     const intOr = (v, lo, hi) => v === "" ? null : (Number.isInteger(Number(v)) && Number(v) >= lo && Number(v) <= hi ? Number(v) : undefined);
-    const head = el("tr", {}, ...["Player", "Power", "Deployed · ★", "Resonance 1 · ★", "Resonance 2 · ★", ...D.gearSlots.map(g => g.label + " · set, tier, Lv"), "Mystling · ★", "Runes"].map(t => el("th", { text: t })));
+    const th2 = (t, a) => el("th", { rowspan: "2", ...(a || {}), text: t });
+    const head = [el("tr", {}, th2("Player"), th2("Power"), ...["Deployed", "Resonance 1", "Resonance 2"].flatMap(t => [th2(t), th2("★", { class: "stc" })]),
+        ...D.gearSlots.map(g => el("th", { colspan: "3", class: "gh gfirst", text: g.label })), th2("Mystling"), th2("★", { class: "stc" }), th2("Runes")),
+      el("tr", {}, ...D.gearSlots.flatMap(() => ["Set", "Tier", "Lvl"].map((t, i) => el("th", { class: "sub" + (i === 0 ? " gfirst" : ""), text: t }))))];
     const tb = el("tbody");
     for (const m of rows) {
       const b = B(m), chars = b.chars || [], g = b.gear || {}, tr = el("tr", { "data-id": m.id });
       tr.append(el("td", { class: "rn", text: m.ign }));
       { const c = el("td"); c.append(num(`${m.ign} power in millions`, m.power?.m != null ? m.power.m.toFixed(2) : "", "pw", (v, x) => { const n = v === "" ? null : Number(v.replace(/m$/i, "")); if (n != null && !(n > 0 && n < 100)) { x.value = m.power?.m != null ? m.power.m.toFixed(2) : ""; return; }
         rosterEditSave(m, (nm) => { nm.power = { ...(nm.power || {}), m: n }; }, `power ${n == null ? "cleared" : n.toFixed(2) + "M"}`, x); })); tr.append(c); }
-      [0, 1, 2].forEach(i => { const c = chars[i], others = new Set(chars.filter((x, j) => x && j !== i).map(x => x.name)), td = el("td");
+      [0, 1, 2].forEach(i => { const c = chars[i], others = new Set(chars.filter((x, j) => x && j !== i).map(x => x.name)), td = el("td"), td2 = el("td");
         td.append(sel(`${m.ign} ${["deployed", "resonance 1", "resonance 2"][i]}`, [["", "— empty —"], ...D.characters.filter(x => !others.has(x.name) || (c && c.name === x.name)).map(x => [x.name, x.name])], c && c.name, (v, x) =>
           rosterEditSave(m, (nm, nb) => { const cs = [0, 1, 2].map(j => (nb.chars || [])[j] || null); cs[i] = v ? { name: v, star: c && c.name === v ? c.star ?? null : null } : null; nb.chars = cs; }, `${["deployed", "resonance 1", "resonance 2"][i]} ${c ? c.name : "empty"} → ${v || "empty"}`, x), "ch"));
-        td.append(" ", num(`${m.ign} ${["deployed", "resonance 1", "resonance 2"][i]} stars`, c && Number.isInteger(c.star) ? c.star : "", "st", (v, x) => { const n = intOr(v, 0, 8), now = ((B(memberById(m.id) || m).chars) || [])[i];   // the character picked a moment ago counts, before any redraw
+        td2.append(num(`${m.ign} ${["deployed", "resonance 1", "resonance 2"][i]} stars`, c && Number.isInteger(c.star) ? c.star : "", "st", (v, x) => { const n = intOr(v, 0, 8), now = ((B(memberById(m.id) || m).chars) || [])[i];   // the character picked a moment ago counts, before any redraw
           if (n === undefined || !now) { x.value = now && Number.isInteger(now.star) ? now.star : ""; return; }
           rosterEditSave(m, (nm, nb) => { const cs = [0, 1, 2].map(j => (nb.chars || [])[j] || null); if (cs[i]) cs[i] = { ...cs[i], star: n }; nb.chars = cs; }, `${now.name} stars ${Number.isInteger(now.star) ? "★" + now.star : "?"} → ${n == null ? "?" : "★" + n}`, x); }));
-        tr.append(td); });
-      for (const sl of D.gearSlots) { const x = g[sl.id] || {}, td = el("td"), wrap = el("span", { class: "gcell" + (x.set ? " g-" + x.set : "") });
-        wrap.append(sel(`${m.ign} ${sl.label} set`, [["", "?"], ...SETS.map(st => [st, st[0]])], x.set, (v, s1) => rosterEditSave(m, (nm, nb) => { nb.gear = { ...(nb.gear || {}) }; nb.gear[sl.id] = { ...(nb.gear[sl.id] || {}), set: v || "" }; nb.gearAssumed = (nb.gearAssumed || []).filter(k => k !== sl.id); }, `${sl.label} set ${x.set || "?"} → ${v || "?"}`, wrap), "gs"),
-          sel(`${m.ign} ${sl.label} tier`, [["", "?"], ...D.gearQualities.map(q => [q, qShort(q)])], x.q, (v) => rosterEditSave(m, (nm, nb) => { nb.gear = { ...(nb.gear || {}) }; nb.gear[sl.id] = { ...(nb.gear[sl.id] || {}), q: v || "" }; nb.gearAssumed = (nb.gearAssumed || []).filter(k => k !== sl.id); }, `${sl.label} tier ${x.q || "?"} → ${v || "?"}`, wrap), "gq"),
+        tr.append(td, td2); });
+      for (const sl of D.gearSlots) { const x = g[sl.id] || {}, tint = "gcell" + (x.set ? " g-" + x.set : "");
+        const parts = [sel(`${m.ign} ${sl.label} set`, [["", "?"], ...SETS.map(st => [st, st[0]])], x.set, (v, s1) => rosterEditSave(m, (nm, nb) => { nb.gear = { ...(nb.gear || {}) }; nb.gear[sl.id] = { ...(nb.gear[sl.id] || {}), set: v || "" }; nb.gearAssumed = (nb.gearAssumed || []).filter(k => k !== sl.id); }, `${sl.label} set ${x.set || "?"} → ${v || "?"}`, s1), "gs"),
+          sel(`${m.ign} ${sl.label} tier`, [["", "?"], ...D.gearQualities.map(q => [q, qShort(q)])], x.q, (v, s2) => rosterEditSave(m, (nm, nb) => { nb.gear = { ...(nb.gear || {}) }; nb.gear[sl.id] = { ...(nb.gear[sl.id] || {}), q: v || "" }; nb.gearAssumed = (nb.gearAssumed || []).filter(k => k !== sl.id); }, `${sl.label} tier ${x.q || "?"} → ${v || "?"}`, s2), "gq"),
           num(`${m.ign} ${sl.label} level`, Number.isInteger(x.lv) ? x.lv : "", "lv", (v, inp) => { const n = intOr(v, 1, GEAR_LV_MAX); if (n === undefined) { inp.value = Number.isInteger(x.lv) ? x.lv : ""; return; }
-            rosterEditSave(m, (nm, nb) => { nb.gear = { ...(nb.gear || {}) }; const y = { ...(nb.gear[sl.id] || {}) }; if (n == null) delete y.lv; else y.lv = n; nb.gear[sl.id] = y; }, `${sl.label} level ${Number.isInteger(x.lv) ? x.lv : "?"} → ${n ?? "?"}`, wrap); }));
-        td.append(wrap); tr.append(td); }
-      { const my = b.mystling, td = el("td");
-        td.append(sel(`${m.ign} mystling`, [["", "— none —"], ...D.mystlings.map(x => [x.name, x.name])], my && my.name, (v, x) => rosterEditSave(m, (nm, nb) => { nb.mystling = v ? { name: v, stars: my && my.name === v ? my.stars ?? null : null } : null; }, `mystling ${my ? my.name : "none"} → ${v || "none"}`, x), "my"),
-          " ", num(`${m.ign} mystling stars`, my && Number.isInteger(my.stars) ? my.stars : "", "st", (v, x) => { const n = intOr(v, 0, D.mystlingMaxStars), now = B(memberById(m.id) || m).mystling;
+            rosterEditSave(m, (nm, nb) => { nb.gear = { ...(nb.gear || {}) }; const y = { ...(nb.gear[sl.id] || {}) }; if (n == null) delete y.lv; else y.lv = n; nb.gear[sl.id] = y; }, `${sl.label} level ${Number.isInteger(x.lv) ? x.lv : "?"} → ${n ?? "?"}`, inp); })];
+        tr.append(...parts.map((p, j) => el("td", { class: tint + ["  gfirst", "", " glast"][j] }, p))); }
+      { const my = b.mystling, td = el("td"), td2 = el("td");
+        td.append(sel(`${m.ign} mystling`, [["", "— none —"], ...D.mystlings.map(x => [x.name, x.name])], my && my.name, (v, x) => rosterEditSave(m, (nm, nb) => { nb.mystling = v ? { name: v, stars: my && my.name === v ? my.stars ?? null : null } : null; }, `mystling ${my ? my.name : "none"} → ${v || "none"}`, x), "my"));
+        td2.append(num(`${m.ign} mystling stars`, my && Number.isInteger(my.stars) ? my.stars : "", "st", (v, x) => { const n = intOr(v, 0, D.mystlingMaxStars), now = B(memberById(m.id) || m).mystling;
             if (n === undefined || !now) { x.value = now && Number.isInteger(now.stars) ? now.stars : ""; return; }
             rosterEditSave(m, (nm, nb) => { nb.mystling = { ...(nb.mystling || now), stars: n }; }, `${now.name} stars ${Number.isInteger(now.stars) ? "★" + now.stars : "?"} → ${n == null ? "?" : "★" + n}`, x); }));
-        tr.append(td); }
+        tr.append(td, td2); }
       { const td = el("td"), open = rosterEditRunes === m.id;
-        td.append(el("button", { type: "button", class: "btn ghost small", "aria-expanded": open ? "true" : "false", text: `${runeCount({ preset: b })}/13 · ${open ? "close" : "edit"}`, onclick: () => { rosterEditRunes = open ? null : m.id; cardEdit = null; renderRoster(); } }));
+        td.append(el("button", { type: "button", class: "btn ghost small", "aria-expanded": open ? "true" : "false", text: `${runeCount({ preset: b })}/13 ${open ? "▴" : "▾"}`, title: open ? "Close the runes" : "Edit runes", onclick: () => { rosterEditRunes = open ? null : m.id; renderRoster(); } }));
         tr.append(td); }
       tb.append(tr);
-      if (rosterEditRunes === m.id) {   // the player's whole build card under the row, for runes (13 slots don't fit as columns)
-        const cardBox = el("div", { class: "bcard", id: "re-card" });
-        const draw = () => { const mm = memberById(m.id) || m, bb = ((rosterEditKind === "exp" ? mm.preset : mm.mainBuild) || {}), e3 = etched3(mm);
-          cardBox.replaceChildren(...buildCardBody({ b: bb, exp, canEdit: true, iv: null, ns: "re-" + rosterEditKind + "-" + m.id, redraw: draw,
-            save: (k, change, what) => rosterEditSave(mm, (nm, nb) => change(nb), what).then(() => { cardFlash = { key: k, at: Date.now() }; draw(); }),
-            e3locked: e3.locked && !(((bb.runes || {}).etched || []).filter(x => x && x.name).length >= 3), charsNote: exp ? "empty" : "not on profile" })); };
-        draw();
-        tb.append(el("tr", { class: "rebuild" }, el("td", { colspan: String(5 + D.gearSlots.length + 2) }, cardBox)));
+      if (rosterEditRunes === m.id) {   // runes only, as dropdowns (13 slots don't fit as columns); each slot saves as you change it
+        const R = (b.runes || {}), e3 = etched3(m), groups = el("div", { class: "rerunes", id: "re-card" });
+        for (const t of ["enhancement", "blessing", "etched", "ability"]) {
+          const list = (R[t] || []).filter(x => x && x.name), cap = RSLOTS[t] - (t === "etched" && e3.locked ? 1 : 0), g = el("div", { class: "rgrp" }, el("div", { class: "bk", text: `${RLABEL[t]} · ${list.length}/${cap}` }));
+          for (let k = 0; k < RSLOTS[t]; k++) {
+            const r = list[k] || null, row = el("div", { class: "rslot" });
+            if (t === "etched" && k === 2 && !r && e3.locked) { row.append(el("span", { class: "small muted", text: "🔒 3rd slot locked" })); g.append(row); continue; }
+            if (k > list.length) break;   // slots fill in order: just the next empty one
+            const used = new Set(list.filter((x, j2) => j2 !== k).map(x => x.name));
+            const nS = sel(`${m.ign} ${RLABEL[t]} rune ${k + 1}`, [["", "— empty —"], ...D.runes[t].filter(x => !used.has(x.name)).map(x => [x.name, x.name])], r && r.name, (v, x) =>
+              rosterEditSave(m, (nm, nb) => { const L = ((nb.runes || {})[t] || []).filter(y => y && y.name); const nr = v ? { name: v, q: r && r.q || "" } : null;
+                if (k < L.length) L[k] = nr; else if (nr) L.push(nr); nb.runes = { ...(nb.runes || {}), [t]: L.filter(Boolean) }; }, `${RLABEL[t]} ${r ? r.name : "empty"} → ${v || "empty"}`, x).then(() => { rosterEditForce = { label: x.getAttribute("aria-label"), until: Date.now() + 2500 }; renderRoster(); }), "rn");
+            row.append(nS);
+            if (r) row.append(sel(`${m.ign} ${r.name} quality`, [["", "quality?"], ...D.runeQualities.map(q => [q, q])], r.q, (v, x) =>
+              rosterEditSave(m, (nm, nb) => { const L = [...((nb.runes || {})[t] || [])]; const j2 = L.findIndex(y => y && y.name === r.name); if (j2 >= 0) L[j2] = { ...L[j2], q: v }; nb.runes = { ...(nb.runes || {}), [t]: L }; }, `${r.name} ${r.q || "?"} → ${v || "?"}`, x), "rq"));
+            g.append(row);
+          }
+          groups.append(g);
+        }
+        tb.append(el("tr", { class: "rebuild" }, el("td", { colspan: String(2 + 6 + D.gearSlots.length * 3 + 3) }, groups)));
       }
     }
     const oldWrap = box.querySelector(".rewrap"), sx = oldWrap ? oldWrap.scrollLeft : 0;
@@ -4913,8 +4938,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       el("div", { class: "row", style: "gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0" }, el("strong", { text: "Editing the roster" }), kindSel,
         el("span", { class: "small muted", id: "re-msg", text: "Each change saves as you make it." }),
         el("button", { type: "button", class: "btn", id: "re-done", style: "margin-left:auto", text: "Done editing", onclick: () => setRosterEdit(false) })),
-      el("div", { class: "rewrap" }, el("table", { class: "lb", id: "re-table" }, el("thead", {}, head), tb)));
+      el("div", { class: "rewrap" }, el("table", { class: "lb", id: "re-table" }, el("thead", {}, ...head), tb)));
     if (sx) box.querySelector(".rewrap").scrollLeft = sx;   // redraws keep the side-scroll where it was
+    if (refocus) { const f = [...box.querySelectorAll("select,input")].find(x => x.getAttribute("aria-label") === refocus); if (f) f.focus({ preventScroll: true }); }
   }
   document.addEventListener("focusout", (e) => { const box = $("roster-edit"); if (box && rosterEditHeld && box.contains(e.target)) setTimeout(() => { if (!box.contains(document.activeElement)) renderRoster(); }, 60); });
   function setRosterEdit(on) { rosterEdit = !!on && isEditor; rosterEditRunes = null; cardEdit = null; $("roster-edit").hidden = !rosterEdit; $("roster-wrap").hidden = rosterEdit; $("btn-roster-edit").textContent = rosterEdit ? "Stop editing" : "Edit roster"; renderRoster(); }
