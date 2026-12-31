@@ -2387,10 +2387,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (!db || !myId) return;
     const ev = { at: Date.now(), action, detail: String(detail || "").slice(0, 200), release: RELEASE, src: extra.src || srcFor(action, detail) };
     if (extra.changes && extra.changes.length) ev.changes = extra.changes.slice(0, 30).map(c => String(c).slice(0, 160));
+    if (extra.group) ev.group = extra.group;   // one player's edits within 30 minutes share one entry (Daby 12/30)
     auditQ = auditQ.then(async () => {
       try {
         if (!isEditor) { await memberLog(ev); return; }
-        try { await moveMyAudit(); await appendMonth(`audit/${myId}/months/${monthKey(ev.at)}`, [ev]); return; }
+        try { await moveMyAudit(); await (ev.group ? appendOrMerge : appendMonth)(`audit/${myId}/months/${monthKey(ev.at)}`, ev.group ? ev : [ev]); return; }
         catch { /* the month record was refused: fall back to the single record older pages use */ }
         const ref = db.doc("audit/" + myId);
         const snap = await ref.get();
@@ -2416,6 +2417,18 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   const monthKey = (t) => new Date(t).toISOString().slice(0, 7);
   const evKey = (e) => `${e.mirrorOf || ""}|${e.at}|${e.action}|${e.detail || ""}`;
   // Add entries to a month record (read, add what's new, write). Nothing here ever edits or removes an entry.
+  const LOG_GROUP_MS = 30 * 60 * 1000;
+  async function appendOrMerge(path, ev) {
+    const ref = db.doc(path), snap = await ref.get(), d = snap.exists ? (snap.data() || {}) : {};
+    const prev = Array.isArray(d.events) ? d.events.slice() : [];
+    let k = prev.length - 1; while (k >= 0 && prev[k].group !== ev.group) k--;
+    const last = k >= 0 ? prev[k] : null;
+    if (last && last.action === ev.action && ev.at - (last.lastAt || last.at) <= LOG_GROUP_MS) {
+      const n = (last.edits || 1) + 1, base = String(last.baseDetail || last.detail || "");
+      prev[k] = { ...last, lastAt: ev.at, edits: n, baseDetail: base, detail: `${base} (${n} edits)`.slice(0, 200), changes: [...(last.changes || []), ...(ev.changes || [])].slice(-80) };
+    } else prev.push(ev);
+    await ref.set({ month: path.split("/").pop(), events: prev, v: 1 });
+  }
   async function appendMonth(path, list) {
     const ref = db.doc(path), snap = await ref.get(), d = snap.exists ? (snap.data() || {}) : {};
     const prev = Array.isArray(d.events) ? d.events : [], have = new Set(prev.map(evKey));
@@ -4994,7 +5007,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     { const i = rosterOrder.indexOf(m.id), prev = i > 0 ? memberById(rosterOrder[i - 1]) : null, next = i >= 0 && i < rosterOrder.length - 1 ? memberById(rosterOrder[i + 1]) : null;   // done with this build? straight on to the next (or back to the last) player
       if (prev || next) wrap.append(el("div", { class: "row", style: "justify-content:space-between;margin-top:8px;gap:8px" },
         prev ? el("button", { type: "button", class: "btn ghost", id: "mp-prev2", text: `← ${prev.ign}`, onclick: () => stepMember(-1) }) : el("span"),
-        next ? el("button", { type: "button", class: "btn", id: "mp-next2", text: `Next: ${next.ign} →`, onclick: () => stepMember(1) }) : el("span"))); }
+        next ? el("button", { type: "button", class: "btn", id: "mp-next2", text: `${next.ign} →`, onclick: () => stepMember(1) }) : el("span"))); }
     return wrap;
   }
   // Save one change from the player-details card. change(nb) edits a copy of the shown build; what = the Activity log wording.
@@ -5075,7 +5088,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     else if (old.status === "left" && doc.status !== "left") { delete doc.leftAfter; doc.guildHistory = [...gh, { event: "rejoined", date: day, at: now }]; }
     const before = old ? clone(old) : {}; delete before.id;
     await db.doc("roster/" + m.id).set(doc);
-    logEvent(action, detail, { changes: diffObj(before, doc).filter(c => !/^(linkedUser\.at|presetDate):/.test(c)) });
+    logEvent(action, detail, { changes: diffObj(before, doc).filter(c => !/^(linkedUser\.at|presetDate):/.test(c)), group: action === "edited roster" ? "roster:" + m.id : null });
     recordMainBuild(m.id, doc.ign, old && old.mainBuild, doc.mainBuild, doc.mainBuild && doc.mainBuild.src || (/video/i.test(detail || "") ? "profile video" : "roster edit")).catch(() => {});
     recordGearSwaps(m.id, doc.ign, old && old.preset, doc.preset, /video/i.test(detail || "") ? "preset video" : /screenshot/i.test(detail || "") ? "preset screenshot" : "roster edit").catch(() => {});
   }
