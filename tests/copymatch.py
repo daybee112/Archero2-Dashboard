@@ -73,7 +73,7 @@ async def main():
         tl = [(k["label"], k["value"]) for s2 in (spec or {}).get("sections", []) for k in (s2.get("kpis") or [])]
         check("card image: the eight tiles, same labels and values as the screen", len(tl) == 8 and [tuple(x) for x in scr] == tl, f"{tl[:2]} vs {scr[:2]}")
         check("card image: DPS by round chart and one Rounds table", any(s2.get("chart") for s2 in spec["sections"]) and not any(s2.get("heading") in ("Damage by round", "Survivability by round") for s2 in spec["sections"]))
-        check("card image: Rounds table, same columns and rows as the screen", t and [c["label"] for c in t["table"]["columns"]] == ["Round", "Lane", "Damage", "DPS", "×lane", "Alive", "Taken", "Heal"] and len(t["table"]["rows"]) == n, f"{n} rows on screen")
+        check("card image: Rounds table, same columns and rows as the screen", t and [c["label"] for c in t["table"]["columns"]] == ["Round", "Lane", "Damage", "DPS", "×lane", "Alive", "×lane", "Taken", "×lane", "Heal", "×lane"] and len(t["table"]["rows"]) == n, f"{n} rows on screen")
         # a played round: results text = the Round results card
         await pg.goto("http://127.0.0.1:8799/index.html#expedition"); await pg.wait_for_timeout(2000)
         await pg.click("#exp-sub button[data-sub=rounds]"); await pg.wait_for_timeout(500)
