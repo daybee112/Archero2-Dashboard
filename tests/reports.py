@@ -228,6 +228,13 @@ async def main():
         sh = await pc.eval_on_selector_all("#rep-card-surv thead th", "t=>t.map(x=>x.innerText)")
         check("player card: survivability-by-round table under the damage table", await pc.locator("#rep-card-surv tbody tr").count() == nrow and (lambda v: [str(_).upper() for _ in v])(sh[:3]) == (lambda v: [str(_).upper() for _ in v])(["Round", "Alive", "% fight"]), str(sh))
         check("no sign-up note on the card", await pc.locator("#rep-card-signups").count() == 0)
+        # every season is pickable, newest first, plus All seasons; it opens on a season with rounds (Daby 12/30)
+        opts = await pc.eval_on_selector("#rep-scope", "s => [...s.options].map(o => o.value)")
+        check("season picker lists every season, newest first, then All seasons", len(opts) >= 2 and opts[-1] == "all" and all(o.startswith("s") for o in opts[:-1]) and [int(o[1:]) for o in opts[:-1]] == sorted([int(o[1:]) for o in opts[:-1]], reverse=True), str(opts))
+        check("opens on a season the player has rounds in", (await pc.input_value("#rep-scope")).startswith("s") and await pc.locator("#rep-card-empty").count() == 0, await pc.input_value("#rep-scope"))
+        if len(opts) > 2:
+            await pc.select_option("#rep-scope", opts[1]); await pc.wait_for_timeout(300)
+            check("an older season can be picked", await pc.input_value("#rep-scope") == opts[1] and f"Season {opts[1][1:]}" in await pc.inner_text("#rep-body"))
         await pc.select_option("#rep-scope", "all"); await pc.wait_for_timeout(300)
         check("scope switch to all seasons", await pc.input_value("#rep-scope") == "all" and await pc.locator("#rep-card-table tbody tr").count() >= nrow)
         others = await pc.eval_on_selector_all("#rep-player option", "o=>o.map(x=>x.value)")

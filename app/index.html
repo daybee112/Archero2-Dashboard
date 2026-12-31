@@ -13,7 +13,7 @@
 :root {   /* one dark theme, the copy images' navy-purple and gold (Daby 12/29); a light mode option is on What's next */
   --bg: #161430; --surface: #221f42; --ink: #eceaf7; --muted: #a7a2c9; --line: #36315f;
   --accent: #f2c24a; --accent-ink: #2a1a06;
-  --dragoon: #ff6b5e; --oracle: #6f9dff; --griffin: #e6b84a;
+  --dragoon: #ff6b5e; --oracle: #6f9dff; --griffin: #e6b84a; --mixed: #38cfa6;
   --good: #5fd08a; --warn: #e9a83a; --bad: #ff7b7b; --hyp: #b28cff;
   --display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
   --body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -174,10 +174,10 @@ table.signgrid .locol { background: color-mix(in srgb, var(--muted, #888) 10%, t
 table.signgrid td.muted { color: var(--muted); }
 svg.linechart { width: 100%; max-width: 640px; height: auto; display: block; overflow: visible; }
 .gband.gb-Dragoon { fill: color-mix(in srgb, var(--dragoon) 16%, transparent); } .gband.gb-Oracle { fill: color-mix(in srgb, var(--oracle) 16%, transparent); }
-.gband.gb-Griffin { fill: color-mix(in srgb, var(--griffin) 16%, transparent); } .gband.gb-unk { fill: rgba(255,255,255,.05); }
-.gbl.gb-Dragoon { fill: var(--dragoon); } .gbl.gb-Oracle { fill: var(--oracle); } .gbl.gb-Griffin { fill: var(--griffin); } .gbl.gb-unk { fill: var(--muted); }
-.gearhist { display: grid; gap: 0; margin-top: 6px; } .gearhist .gh { display: grid; grid-template-columns: 52px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: .9rem; }
-.gearhist .gh:first-child { border-top: 0; } .gearhist .ghd { color: var(--accent); font-weight: 700; } .gearhist .ghl { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }
+.gband.gb-Griffin { fill: color-mix(in srgb, var(--griffin) 16%, transparent); } .gband.gb-Mixed { fill: color-mix(in srgb, var(--mixed) 16%, transparent); } .gband.gb-unk { fill: rgba(255,255,255,.05); }
+.gbl.gb-Dragoon { fill: var(--dragoon); } .gbl.gb-Oracle { fill: var(--oracle); } .gbl.gb-Griffin { fill: var(--griffin); } .gbl.gb-Mixed { fill: var(--mixed); } .gbl.gb-unk { fill: var(--muted); }
+.gearhist { display: grid; gap: 0; margin-top: 6px; } .gearhist .gh { display: grid; grid-template-columns: 78px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: .9rem; }
+.gearhist .gh:first-child { border-top: 0; } .gearhist .ghd { color: var(--accent); font-weight: 700; white-space: nowrap; } .gearhist .ghn { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 11px; margin-right: 6px; vertical-align: 1px; } .gearhist .ghl { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }
 .gearhist .gchip { font-size: .78rem; } .gearhist .gchip b { margin-right: 1px; }
 .standings { display: flex; flex-direction: column; gap: 6px; }
 .stand { display: flex; align-items: stretch; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
@@ -2865,6 +2865,22 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   // officers' dashboards copy players' own gear swaps into gear history once (keyed), so all build history lives in one place
   const swapCopying = new Set();
+  function mirrorPlayerMain() {
+    if (!db || !isEditor || !buildHistLoaded || !rosterSeen) return;
+    for (const m of allMembers()) {
+      const h = buildHistDb[m.id], have = new Set(((h && h.events) || []).map(e => e.key).filter(Boolean)), todo = [];
+      for (const [uidV, sb] of Object.entries(presetSubs)) {
+        if (!sb || sb.memberId !== m.id || sb.linked === false || (linkedTo(m) && linkedTo(m) !== uidV)) continue;
+        for (const e of Array.isArray(sb.mainSwaps) ? sb.mainSwaps : []) if (e && e.at && Array.isArray(e.changes)) { const key = `p:${uidV}:${e.at}`; if (!have.has(key) && !swapCopying.has("b" + key)) todo.push({ ...e, key }); }
+      }
+      if (!todo.length) continue;
+      todo.forEach(e => swapCopying.add("b" + e.key));
+      const nh = h ? clone(h) : { ign: m.ign, start: { date: todo[0].date, at: todo[0].at, gear: Object.fromEntries((todo[0].changes || []).map(c => [c.slot, c.from])), note: "first record" }, events: [], v: 1 };
+      nh.events = [...(nh.events || []), ...todo.map(e => ({ date: e.date, at: e.at, src: e.src || "player's own edit", changes: e.changes, ...(e.chars ? { chars: e.chars } : {}), ...(e.stars ? { stars: e.stars } : {}), key: e.key }))]; nh.updatedAt = Date.now(); nh.updatedBy = myId;
+      db.doc("buildhist/" + m.id).set(nh).catch(() => todo.forEach(e => swapCopying.delete("b" + e.key)));
+      return;
+    }
+  }
   function mirrorPlayerSwaps() {
     if (!db || !isEditor || !gearHistLoaded || !rosterSeen) return;
     for (const m of allMembers()) {
@@ -2872,7 +2888,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const todo = playerSwaps(m).filter(e => !have.has(e.key) && !swapCopying.has(e.key)); if (!todo.length) continue;
       todo.forEach(e => swapCopying.add(e.key));
       const nh = h ? clone(h) : { ign: m.ign, start: { date: todo[0].date, gear: Object.fromEntries((todo[0].changes || []).map(c => [c.slot, c.from])), note: "first record" }, events: [], v: 1 };
-      nh.events = [...(nh.events || []), ...todo.map(e => ({ date: e.date, at: e.at, src: e.src || "player's own edit", changes: e.changes, ...(e.chars ? { chars: e.chars } : {}), key: e.key }))]; nh.updatedAt = Date.now(); nh.updatedBy = myId;
+      nh.events = [...(nh.events || []), ...todo.map(e => ({ date: e.date, at: e.at, src: e.src || "player's own edit", changes: e.changes, ...(e.chars ? { chars: e.chars } : {}), ...(e.stars ? { stars: e.stars } : {}), key: e.key }))]; nh.updatedAt = Date.now(); nh.updatedBy = myId;
       db.doc("gearhist/" + m.id).set(nh).catch(() => todo.forEach(e => swapCopying.delete(e.key)));
       return;   // one player at a time; the gear history update brings the next
     }
@@ -3206,12 +3222,13 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // roster changes in the activity log. A log date is when the roster was updated, which can be after the gear changed, so a
   // round more than a week after the last record, with a change still to come, counts as "not recorded".
   const GSLOTS = ["weapon", "amulet", "ring", "helmet", "armor", "boots"], GSLOT_NAME = { weapon: "Weapon", amulet: "Amulet", ring: "Ring", helmet: "Helmet", armor: "Armor", boots: "Boots" };
-  let gearHistDb = {}, gearSnapDb = {}, gearHistLoaded = false;
+  let gearHistDb = {}, gearSnapDb = {}, gearHistLoaded = false, buildHistDb = {}, buildHistLoaded = false;   // buildhist = main builds (profile), never used for Expedition
   const isoT = (d) => Date.parse(d + "T12:00:00Z"), DAY = 864e5, GEAR_STALE = 7;
   const sameGear = (a, b) => (a?.set || "") === (b?.set || "") && (a?.q || "") === (b?.q || "");
-  function mainSet(g) {   // the set most slots are in; the weapon breaks ties
-    const c = {}; for (const k of GSLOTS) { const st = g?.[k]?.set; if (st) c[st] = (c[st] || 0) + 1; }
+  function mainSet(g) {   // the set of the pieces on record; "Mixed" = pieces from more than one set (Daby 12/30, same rule as the Roster tab)
+    const c = {}; let known = 0; for (const k of GSLOTS) { const st = g?.[k]?.set; if (st) { c[st] = (c[st] || 0) + 1; known++; } }
     const top = Math.max(0, ...Object.values(c)); if (!top) return "";
+    if (Object.keys(c).length > 1) return "Mixed";
     return g?.weapon?.set && c[g.weapon.set] === top ? g.weapon.set : Object.keys(c).find(k => c[k] === top);
   }
   // a player's own gear swaps (presets/<user id>.gearSwaps), keyed so an officer's copy in gear history isn't counted twice
@@ -3230,10 +3247,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const events = [...((h && h.events) || []), ...mine].sort((a, z) => a.date < z.date ? -1 : a.date > z.date ? 1 : (a.at || 0) - (z.at || 0));
     const start = h && h.start ? h.start : mine.some(e => e.changes.length) ? { date: mine[0].date, gear: Object.fromEntries(mine.find(e => e.changes.length).changes.map(c => [c.slot, c.from])), note: "first record" } : null;
     if (!start) return [];
-    let g = clone(start.gear || {}); const out = [{ date: start.date, gear: clone(g), kind: "start", src: start.note || "", changes: [] }];
+    const shown = (e) => e.at ? localDate(e.at) : e.date;
+    let g = clone(start.gear || {}); const out = [{ date: shown(start), gear: clone(g), kind: "start", src: start.note || "", changes: [] }];
     for (const e of events) { const real = (e.changes || []).filter(c => !c.corr); if (!real.length) continue;
       for (const c of real) { if (c.to) g[c.slot] = c.to; else delete g[c.slot]; }
-      out.push({ date: e.date, gear: clone(g), kind: real.every(c => c.first) ? "first" : "change", src: e.src || "", changes: real.filter(c => !c.first) }); }
+      out.push({ date: shown(e), gear: clone(g), kind: real.every(c => c.first) ? "first" : "change", anyFirst: real.some(c => c.first), src: e.src || "", atRound: !!e.atRound, changes: real.filter(c => !c.first) }); }
+    out.fills = ((h && h.fills) || []).filter(f => f && f.from && f.to && f.set);
     return out;
   }
   // gear for one round row: { gear, set, known (all slots on record), setKnown, src }; null with no history at all
@@ -3241,11 +3260,15 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (x.snap) return { gear: x.snap, set: mainSet(x.snap), known: true, setKnown: true, src: "round" };
     if (!tl.length || !x.rdate) return null;
     const t = isoT(x.rdate); let i = -1;
-    tl.forEach((r, k) => { if (isoT(r.date) <= t) i = k; });
+    tl.forEach((r, k) => { const d = isoT(r.date); if (d < t || (d === t && (r.kind !== "change" || r.atRound))) i = k; });   // a swap logged on a round's day counts from the next round, like its line
+    if (i < 0 && !(tl[0] && tl[0].date && ghDay(tl[0].date) === ghDay(x.rdate))) { const f0 = !x.off && (tl.fills || []).find(f => x.rdate >= f.from && x.rdate < f.to);
+      return f0 ? { gear: null, set: f0.set, known: false, setKnown: true, src: "fill" } : { gear: null, set: "", known: false, setKnown: false, src: "none" }; }   // played before any gear was on record
     const cur = tl[Math.max(i, 0)], next = tl.slice(i + 1).find(r => r.kind === "change");
     const stale = i >= 0 && !!next && (t - isoT(tl[i].date)) > GEAR_STALE * DAY;
     const setMoves = !!next && mainSet(next.gear) !== mainSet(cur.gear);
     const setKnown = !x.off && !(stale && setMoves), known = !x.off && !stale;
+    const fill = !setKnown && !x.off && (tl.fills || []).find(f => x.rdate >= f.from && x.rdate < f.to);
+    if (fill) return { gear: cur.gear, set: fill.set, known: false, setKnown: true, src: "fill" };
     return { gear: cur.gear, set: setKnown ? mainSet(cur.gear) : "", known, setKnown, src: "record" };
   }
   // the weapon set a player had on a round's date, from the gear history (null when it isn't on record)
@@ -3254,12 +3277,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const g = roundGear({ rdate: r.date, off: (r.offSet || []).includes(ign), snap: null }, gearTimeline(m));
     return g && g.setKnown && g.gear && g.gear.weapon && g.gear.weapon.set ? g.gear.weapon.set : null;
   }
-  const gearQ = (g) => g ? [g.set, g.q].filter(Boolean).join(" ") || "?" : "not recorded";
-  function gearChip(g) { return g && g.set ? el("span", { class: "gchip g-" + g.set }, el("b", { text: g.set[0] }), " " + (g.q || "quality ?")) : el("span", { class: "gchip", text: g && g.q ? "? " + g.q : "not recorded" }); }
+  const gearQ = (g) => g ? g.set || "set ?" : "not recorded";   // gear history shows sets only (Daby 12/30); tiers are still saved
+  function gearChip(g) { return g && g.set ? el("span", { class: "gchip g-" + g.set, text: g.set }) : el("span", { class: "gchip", text: g ? "set ?" : "not recorded" }); }   // set name only
   // the changes to list and mark on the chart: logged ones (kind change) plus ones seen between rounds saved at lane lock
   function gearChanges(rows, tl) {
     const swap = (c) => !c.from || !c.to || (c.from.set || "") !== (c.to.set || "");   // gear swaps only, not tier upgrades (Daby 12/30)
-    const out = tl.filter(r => r.kind === "change" && r.changes.some(swap)).map(r => ({ date: r.date, src: r.src, changes: r.changes.filter(swap), logged: true }));
+    const out = tl.filter(r => r.kind === "change" && r.changes.some(swap)).map(r => ({ date: r.date, src: r.src, changes: r.changes.filter(swap), logged: true, atRound: r.atRound }));
     let prev = null;
     for (const x of rows) { if (!x.snap) continue;
       if (prev && prev.rdate && x.rdate) { const ch = GSLOTS.filter(k => (prev.snap[k]?.set || "") !== (x.snap[k]?.set || "")).map(k => ({ slot: k, from: prev.snap[k] || null, to: x.snap[k] || null }));
@@ -3282,7 +3305,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const pct = Math.round((r - 1) * 100), lbl = r >= 1.5 ? `▲ ${r.toFixed(1)}×` : r <= 1 / 1.5 ? `▼ ${(1 / r).toFixed(1)}× lower` : pct > 0 ? `▲ ${pct}%` : pct < 0 ? `▼ ${-pct}%` : "±0%";
     return { t: `${fmtK(c.b)} → ${fmtK(c.a)} avg DPS · `, lbl, cls: Math.abs(pct) < 5 ? "" : pct > 0 ? "good" : "err", n };
   }
-  function gearGroups(changes) {   // "Weapon, helmet: D Chaotic → D Godforge ★5"; all six → "All 6"
+  function gearGroups(changes) {   // "Weapon, helmet: Oracle → Dragoon"; all six → "All 6"
     const g = [];
     for (const c of changes) { const k = gearQ(c.from) + "|" + gearQ(c.to), f = g.find(x => x.k === k); if (f) f.slots.push(c.slot); else g.push({ k, slots: [c.slot], from: c.from, to: c.to }); }
     return g.map(x => ({ ...x, label: x.slots.length === 6 ? "All 6" : x.slots.map((sl, i) => i ? GSLOT_NAME[sl].toLowerCase() : GSLOT_NAME[sl]).join(", ") }));
@@ -3295,11 +3318,29 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (has) cRows.forEach((x, i) => { const k = gsC[i] ? gsC[i].set : ""; const b = bands[bands.length - 1]; if (b && b.set === k) b.i1 = i; else bands.push({ i0: i, i1: i, set: k }); });
     const first = rows.find(x => x.rdate)?.rdate, last = [...rows].reverse().find(x => x.rdate)?.rdate;
     const all = has ? gearChanges(rows, tl) : [], shown = all.filter(c => (!first || c.date >= first) && (!last || c.date <= last));
-    const marks = shown.map(c => ({ i: cRows.findIndex(x => x.rdate && (c.atRound ? x.rdate >= c.date : x.rdate > c.date)), date: c.date })).filter(k => k.i > 0);
-    const items = shown.map(c => ({ ...c, groups: gearGroups(c.changes), cmp: gearCmpText(gearCompare(rows, gsAll, all, all.indexOf(c))) }));
-    const st = tl[0] || null, full = tl.find(r => r.kind === "first");
-    return { has, tl, bands: has ? bands : null, marks, items, start: st && { date: st.date, groups: gearGroups(GSLOTS.filter(k => st.gear[k]).map(k => ({ slot: k, from: null, to: st.gear[k] }))), full: full && full.date },
-      unknown: gsC.some(g => g && !g.setKnown) };
+    const marks = shown.map(c => ({ t: isoT(c.date) + (c.atRound ? 0 : DAY / 2), i: cRows.findIndex(x => x.rdate && (c.atRound ? x.rdate >= c.date : x.rdate > c.date)), date: c.date, c })).filter(k => k.i > 0).map((k, j) => ({ i: k.i, t: k.t, date: k.date, n: j + 1, c: k.c }));
+    const numOf = (c) => (marks.find(k => k.c === c) || {}).n || null;
+    const items = shown.map(c => ({ ...c, n: numOf(c), groups: gearGroups(c.changes), cmp: gearCmpText(gearCompare(rows, gsAll, all, all.indexOf(c))) }));
+    const st = tl[0] || null, full = st && GSLOTS.some(k => !(st.gear && st.gear[k] && st.gear[k].set)) ? tl.find(r => r.anyFirst) : null;   // only when the record started with some pieces missing
+    return { has, tl, bands: has ? bands : null, marks, items, start: st && { date: st.date, late: cRows.some(x => x.rdate && x.rdate < st.date), unrec: cRows.filter((x, i) => x.rdate && x.rdate < st.date && !(gsC[i] && gsC[i].set)).length, groups: gearGroups(GSLOTS.filter(k => st.gear[k]).map(k => ({ slot: k, from: null, to: st.gear[k] }))), full: full && full.date },
+      unknown: !has || (timeBands(tl, cRows) || bands).some(b => !b.set), mixed: (timeBands(tl, cRows) || bands).some(b => b.set === "Mixed"), times: cRows.map(x => x.rdate ? isoT(x.rdate) : NaN), tBands: has ? timeBands(tl, cRows) : null };
+  }
+  // gear set shading by date for calendar-spaced charts (Daby 12/30): gray before the first record and where a set change
+  // was only found later than GEAR_STALE days, the set's color (teal = Mixed) everywhere else, rounds or not
+  function timeBands(tl, cRows) {
+    const ts = cRows.map(x => x.rdate ? isoT(x.rdate) : NaN).filter(Number.isFinite); if (!tl.length || ts.length < 2) return null;
+    const T0 = Math.min(...ts), T1 = Math.max(...ts), out = [];
+    const put = (a, b, set) => { a = Math.max(a, T0); b = Math.min(b, T1); if (b <= a) return; const l = out[out.length - 1]; if (l && l.set === set && Math.abs(l.t1 - a) < DAY) l.t1 = b; else out.push({ t0: a, t1: b, set }); };
+    put(T0, isoT(tl[0].date), "");
+    const at0 = (r) => isoT(r.date) + (r.kind === "change" && !r.atRound ? DAY / 2 : 0);   // a swap logged on a day takes effect after that day's rounds
+    tl.forEach((r, k) => { const a = at0(r), b = k + 1 < tl.length ? at0(tl[k + 1]) : T1 + DAY, set = mainSet(r.gear), nx = tl.slice(k + 1).find(q => q.kind === "change");
+      if (nx && mainSet(nx.gear) !== set && b - a > GEAR_STALE * DAY) { put(a, a + GEAR_STALE * DAY, set); put(a + GEAR_STALE * DAY, b, ""); } else put(a, b, set); });
+    let res = out;
+    for (const f of tl.fills || []) { const f0 = isoT(f.from), f1 = isoT(f.to), nx = [];
+      for (const q of res) { if (q.set || q.t1 <= f0 || q.t0 >= f1) { nx.push(q); continue; }
+        if (q.t0 < f0) nx.push({ t0: q.t0, t1: f0, set: "" }); nx.push({ t0: Math.max(q.t0, f0), t1: Math.min(q.t1, f1), set: f.set }); if (q.t1 > f1) nx.push({ t0: f1, t1: q.t1, set: "" }); }
+      res = nx.reduce((acc, q) => { const l = acc[acc.length - 1]; if (l && l.set === q.set && Math.abs(l.t1 - q.t0) < DAY) l.t1 = q.t1; else acc.push({ ...q }); return acc; }, []); }
+    return res;
   }
   const GEAR_SRC = { "player's own edit": "the player's own edit", "preset screenshot": "preset screenshot", "preset video": "preset video", "roster edit": "roster edit", "Builds tab": "Builds tab", "added to roster": "added to roster", "not logged": "found later, not logged", "lane lock": "saved at lane lock", "first full record": "first full record" };
   // survivability (per Daby): time alive, lasted to the end, damage taken and healing per second, sustain = healing ÷ taken, trade = damage ÷ taken
@@ -3378,23 +3419,27 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   };
 
   // a simple line chart (SVG, scales to the box): points [{label, v, hollow, tip}]
-  function lineChart(pts, { fmt = fmtK, h = 150, id, bands, marks } = {}) {
+  function lineChart(pts, { fmt = fmtK, h = 150, id, bands, marks, times, tBands } = {}) {
     const NS = "http://www.w3.org/2000/svg", W = 380, H = h, pl = 40, pr = 10, pt = 10, pb = 22;
     const vals = pts.map(p => p.v).filter(v => v != null);
     const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "linechart"); if (id) svg.id = id;
     svg.setAttribute("role", "img"); svg.setAttribute("aria-label", pts.map(p => `${p.label}: ${p.v == null ? "no data" : fmt(p.v)}`).join(", "));
     if (!vals.length) return svg;
     const mx = Math.max(...vals) * 1.08, mn = Math.min(0, Math.min(...vals));
-    const x = (i) => pts.length === 1 ? (pl + W - pr) / 2 : pl + i * (W - pl - pr) / (pts.length - 1), y = (v) => H - pb - (v - mn) / (mx - mn || 1) * (H - pt - pb);
+    const cal = times && times.length === pts.length && pts.length > 1 && times.every(Number.isFinite) && times[times.length - 1] > times[0];
+    const xT = (t) => pl + (t - times[0]) / (times[times.length - 1] - times[0]) * (W - pl - pr);
+    const x = (i) => pts.length === 1 ? (pl + W - pr) / 2 : cal ? xT(times[i]) : pl + i * (W - pl - pr) / (pts.length - 1), y = (v) => H - pb - (v - mn) / (mx - mn || 1) * (H - pt - pb);
     const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); svg.append(e); return e; };
     const top = Math.max(...vals);
+    const markX = (k) => { if (k.i <= 0) return pl; const a = x(k.i - 1), b = x(k.i), mid = (a + b) / 2; return cal && b - a > 12 && Number.isFinite(k.t) ? Math.min(b - 6, Math.max(a + 6, xT(k.t))) : mid; };
     if (bands && bands.length) {   // gear set shading behind the line (Daby 12/29): set color, gray = not recorded
-      const edge = (i) => i <= 0 ? pl : i >= pts.length ? W - pr : (x(i - 1) + x(i)) / 2;
-      for (const b of bands) { const x0 = edge(b.i0), x1 = edge(b.i1 + 1);
+      const edge = (i) => { if (i <= 0) return pl; if (i >= pts.length) return W - pr; const mk0 = (marks || []).filter(k => k.i === i); return mk0.length ? markX(mk0[mk0.length - 1]) : (x(i - 1) + x(i)) / 2; };
+      const cl = (t) => Math.min(W - pr, Math.max(pl, xT(t)));
+      for (const b of (cal && tBands ? tBands.map(q => ({ set: q.set, x0: cl(q.t0), x1: cl(q.t1) })) : bands.map(q => ({ set: q.set, x0: edge(q.i0), x1: edge(q.i1 + 1) })))) { const x0 = b.x0, x1 = b.x1;
         mk("rect", { x: x0, y: pt - 6, width: Math.max(0, x1 - x0), height: H - pb - pt + 6, rx: 3, class: "gband " + (b.set ? "gb-" + b.set : "gb-unk") });
         const name = b.set || "not recorded";
-        if (x1 - x0 > name.length * 5.4 + 8) mk("text", { x: x0 + 4, y: pt + 4, "font-size": 9, "font-weight": 700, class: "gbl " + (b.set ? "gb-" + b.set : "gb-unk") }).textContent = name; } }
-    if (marks) for (const k of marks) { const xm = k.i <= 0 ? pl : (x(k.i - 1) + x(k.i)) / 2;
+        if (x1 - x0 > name.length * 5.4 + 8) mk("text", { x: x0 + 7, y: pt + 4, "font-size": 9, "font-weight": 700, class: "gbl " + (b.set ? "gb-" + b.set : "gb-unk") }).textContent = name; } }
+    if (marks) for (const k of marks) { const xm = markX(k);
       mk("line", { x1: xm, x2: xm, y1: pt - 6, y2: H - pb, class: "gmark", stroke: "var(--accent)", "stroke-width": 1.5, "stroke-dasharray": "4 3" }); }
     for (const v of [mn, (mn + top) / 2, top]) { mk("line", { x1: pl, x2: W - pr, y1: y(v), y2: y(v), stroke: "var(--line)", "stroke-width": 1 });
       mk("text", { x: pl - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 10, fill: "var(--muted)" }).textContent = fmt(v); }
@@ -3416,6 +3461,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const t = document.createElementNS(NS, "title"); t.textContent = p.tip || `${p.label}: ${fmt(p.v)}`; c.append(t); }
       if (showLbl(i)) mk("text", { x: i === last && pts.length > 1 ? W - pr : x(i), y: H - 8, "text-anchor": i === last && pts.length > 1 ? "end" : "middle", "font-size": 10, fill: "var(--muted)", class: "xlbl" }).textContent = p.label;
     });
+    if (marks) for (const k of marks) { if (!k.n) continue; const xm = markX(k), cy = H - pb - 9 - 16 * marks.filter(o => o.n && o.n < k.n && Math.abs(markX(o) - xm) < 14).length;
+      mk("circle", { cx: xm, cy, r: 7, fill: "var(--accent)", class: "gnum" });
+      mk("text", { x: xm, y: cy + 3.5, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "var(--accent-ink)", class: "gnumt" }).textContent = k.n; }
     return svg;
   }
   const stat2 = (k, v, sub, id) => el("div", { class: "kpi", ...(id ? { id } : {}) }, el("span", { class: "small muted", text: k }), el("b", { text: v }), el("span", { class: "small muted", text: sub || "" }));
@@ -3807,15 +3855,18 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const act = allMembers().filter(m => (m.status || "active") === "active").sort((a, z) => a.ign.localeCompare(z.ign, undefined, { sensitivity: "base" }));
     if (!act.length) { box.append(el("h2", { text: "Player performance" }), el("p", { class: "small muted", text: "No players yet." })); return; }
     if (!repPlayer || !act.some(m => m.id === repPlayer)) { const me = myMember(); repPlayer = (me && act.some(m => m.id === me.id) ? me : [...act].sort((a, z) => (z.power?.m ?? 0) - (a.power?.m ?? 0))[0]).id; }
-    const m = act.find(x => x.id === repPlayer), seasons = seasonIds(), sn = seasons[0];
-    const scopeFn = repScope === "season" ? (x) => x.season === sn : () => true, scopeTxt = repScope === "season" ? `Season ${sn}` : "All seasons";
-    const all = playerRounds(m.ign), rows = all.filter(scopeFn), S = cardStats(rows), G = guildMedians(scopeFn);
+    const m = act.find(x => x.id === repPlayer), seasons = seasonIds(), all = playerRounds(m.ign);
+    // every season is pickable (Daby 12/30); "season" (the default) = the newest season this player has rounds in, so a
+    // new season with no rounds yet doesn't open on an empty card
+    const sn = repScope === "all" ? null : /^s\d+$/.test(repScope) ? Number(repScope.slice(1)) : (seasons.find(n => all.some(x => x.season === n)) ?? seasons[0]);
+    const scopeFn = sn != null ? (x) => x.season === sn : () => true, scopeTxt = sn != null ? `Season ${sn}` : "All seasons";
+    const rows = all.filter(scopeFn), S = cardStats(rows), G = guildMedians(scopeFn);
     const pick = el("select", { id: "rep-player", "aria-label": "Player" }, ...act.map(x => el("option", { value: x.id, text: x.ign })));
     pick.value = m.id; pick.addEventListener("change", () => { repPlayer = pick.value; renderReports(); });
-    const scope = el("select", { id: "rep-scope", "aria-label": "Rounds" }, el("option", { value: "season", text: `Season ${sn}` }), el("option", { value: "all", text: "All seasons" }));
-    scope.value = repScope; scope.addEventListener("change", () => { repScope = scope.value; renderReports(); });
+    const scope = el("select", { id: "rep-scope", "aria-label": "Rounds" }, ...seasons.map(n => el("option", { value: "s" + n, text: `Season ${n}` })), el("option", { value: "all", text: "All seasons" }));
+    scope.value = sn != null ? "s" + sn : "all"; scope.addEventListener("change", () => { repScope = scope.value; renderReports(); });
     const gm = (v, f) => v == null ? "" : `guild median ${f(v)}`;
-    const prevS = repScope === "season" ? seasonDps(m.ign, sn - 1) : null;   // last season's average, for reference
+    const prevS = sn != null ? seasonDps(m.ign, sn - 1) : null;   // last season's average, for reference
     // the tiles as data (Daby 12/29): the screen and the Copy image show the same eight, with the same second lines
     const aliveRelTxt = (() => { if (!(S.aliveRelN >= 3 && S.aliveRel != null)) return "";   // needs 3+ battles to mean anything
       const v = Math.round(S.aliveRel * 100), nb = `${S.aliveRelN} battle${S.aliveRelN === 1 ? "" : "s"}`;   // wording per Daby 12/19 (% of the battle, not "% longer", which would overstate it)
@@ -3843,7 +3894,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       tbS.append(el("tr", {}, rdCell(x), el("td", { text: x.t != null ? Math.round(x.t) + "s" : "—" }), el("td", { class: x.end ? "good" : "", text: pctOr(x.pct) }),
         el("td", { text: x.taken && x.t ? fmtK(x.taken / x.t) : "—" }), el("td", { text: x.heal != null && x.t ? fmtK(x.heal / x.t) : "—" }), el("td", { text: x.taken && x.heal != null ? (x.heal / x.taken).toFixed(2) : "—" })));
     }
-    const won = allMvps().filter(W => W.final && (repScope !== "season" || seasonOf(W.week).season === sn)).flatMap(W => W.top.filter(p => p.ign === m.ign).map(p => ({ ...p, week: W.week, label: W.label })));
+    const won = allMvps().filter(W => W.final && (sn == null || seasonOf(W.week).season === sn)).flatMap(W => W.top.filter(p => p.ign === m.ign).map(p => ({ ...p, week: W.week, label: W.label })));
     const mvpCnt = [1, 2, 3].map(n => [n, won.filter(p => p.place === n).length]).filter(([, c]) => c).map(([n, c]) => `${c} ${["gold", "silver", "bronze"][n - 1]}`).join(" · ");
     const head = `${m.ign}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`;
     const spec = () => ({ title: `${m.ign}: Expedition report card`, subtitle: `${scopeTxt} · ${S.n} round${S.n === 1 ? "" : "s"}${m.power?.m != null ? ` · ${m.power.m.toFixed(2)}M power` : ""}`, w: 760,
@@ -3854,10 +3905,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         ...(rows.length ? [
           { kpis: tiles.slice(0, 4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
           { kpis: tiles.slice(4).map(t => ({ label: t.label, value: t.value, sub: [t.sub, t.extra].filter(Boolean).join(" · ") })) },
-          chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: GV.has ? "DPS and gear" : "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)], bands: GV.bands, marks: GV.marks },
-            notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.unknown ? ", gray = not recorded" : ""}${GV.marks.length ? " · dashed lines = gear changes" : ""}` : ""].filter(Boolean) }; })() : null,
-          GV.has ? { heading: "Gear changes", bullets: [...[...GV.items].reverse().map(c => `${ghDay(c.date)}: ${c.groups.map(g => `${g.label} ${g.from ? gearQ(g.from) + " → " : ""}${gearQ(g.to)}`).join("; ")} · ${c.cmp.t}${c.cmp.lbl ? c.cmp.lbl + " · " + c.cmp.n : ""}`),
-              GV.start ? `${ghDay(GV.start.date)}: started on ${GV.start.groups.map(g => (GV.start.groups.length > 1 ? g.label + " " : "") + gearQ(g.to)).join("; ")}` : ""].filter(Boolean),
+          chartPts.length ? (() => { const top = Math.max(1, ...chartPts.map(q => q.v)); return { heading: GV.has ? "DPS and gear" : "DPS by round", chart: { points: chartPts, max: top, fmt: ["0", fmtK(top / 2), fmtK(top)], bands: GV.bands, marks: GV.marks, times: GV.times, tBands: GV.tBands },
+            notes: ["Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out).", GV.has ? `Shading = gear set on record${GV.mixed ? ", teal = mixed (pieces from more than one set)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` : "", GV.has && GV.marks.length ? "Dashed lines = gear swaps, numbered to match Gear changes below" : ""].filter(Boolean) }; })() : null,
+          GV.has ? { heading: "Gear changes", bullets: [...[...GV.items].reverse().map(c => `${c.n ? "(" + c.n + ") " : ""}${ghDay(c.date)}: ${c.groups.map(g => `${g.label} ${g.from ? gearQ(g.from) + " → " : ""}${gearQ(g.to)}`).join("; ")} · ${c.cmp.t}${c.cmp.lbl ? c.cmp.lbl + " · " + c.cmp.n : ""}`),
+              GV.start ? `${ghDay(GV.start.date)}: ${GV.start.late ? "gear record starts with" : "started on"} ${GV.start.groups.map(g => g.label + " " + gearQ(g.to)).join("; ")}${GV.start.full ? ` · full set first recorded ${ghDay(GV.start.full)}` : ""}${GV.start.unrec ? ` · ${GV.start.unrec} round${GV.start.unrec > 1 ? "s" : ""} before ${ghDay(GV.start.date)} ${GV.start.unrec > 1 ? "have" : "has"} no gear on record` : ""}` : ""].filter(Boolean),
             notes: ["Before Dec 29, dates are when the roster was updated, which can be after the gear changed."] } : null,
           { heading: "Damage by round", table: { columns: [{ label: "Round", w: 2.2 }, { label: "Lane", w: 0.6 }, { label: "Damage", align: "right" }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.7 }],
             rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, { text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane], color: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "bad" : null }, x.dmg != null ? fmtK(x.dmg) : "—", x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—"]) } },
@@ -3888,21 +3939,23 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         box.append(el("div", { id: "rep-card-mvp" }, el("div", { class: "row", style: "gap:8px;align-items:baseline;flex-wrap:wrap" }, el("h3", { style: "margin:6px 0 0", text: "Weekly MVP" }),
           el("span", { class: "small muted", text: [cnt[0] ? `${cnt[0]} gold` : "", cnt[1] ? `${cnt[1]} silver` : "", cnt[2] ? `${cnt[2]} bronze` : ""].filter(Boolean).join(" · ") + ` · ${scopeTxt}` })), strip, detail));
       } }
-    if (!rows.length) { box.append(el("p", { class: "small", id: "rep-card-empty" }, el("b", { text: `No rounds for ${m.ign} ${repScope === "season" ? "this season" : "yet"}.` }), repScope === "season" ? " Try All seasons." : " Rounds show up once results with their stats are saved.")); return; }
+    if (!rows.length) { box.append(el("p", { class: "small", id: "rep-card-empty" }, el("b", { text: `No rounds for ${m.ign} ${sn != null ? "in Season " + sn : "yet"}.` }), sn != null ? " Try another season or All seasons." : " Rounds show up once results with their stats are saved.")); return; }
     const GV = gearView(m, rows);
     const ghEl = el("div", { class: "gearhist", id: "rep-card-gear" },
-      ...[...GV.items].reverse().map(c => el("div", { class: "gh" }, el("span", { class: "ghd", text: ghDay(c.date) }),
+      ...[...GV.items].reverse().map(c => el("div", { class: "gh" }, el("span", { class: "ghd" }, c.n ? el("span", { class: "ghn", text: String(c.n) }) : null, ghDay(c.date)),
         el("div", {}, ...c.groups.map(g => el("div", { class: "ghl" }, el("span", { class: "muted", text: g.label }), g.from ? gearChip(g.from) : null, g.from ? el("span", { class: "muted", text: "→" }) : null, gearChip(g.to))),
           el("div", { class: "small muted" }, c.cmp.t, c.cmp.lbl ? el("b", { class: c.cmp.cls, text: c.cmp.lbl }) : null, c.cmp.lbl ? " · " + c.cmp.n : ""),
           el("div", { class: "small muted", text: GEAR_SRC[c.src] || c.src })))),
       GV.start ? el("div", { class: "gh" }, el("span", { class: "ghd", text: ghDay(GV.start.date) }),
-        el("div", {}, el("div", { class: "ghl" }, el("span", { class: "muted", text: "Started on" }), ...GV.start.groups.flatMap(g => [GV.start.groups.length > 1 ? el("span", { class: "muted", text: g.label }) : null, gearChip(g.to)])),
-          GV.start.full ? el("div", { class: "small muted", text: `full set first recorded ${ghDay(GV.start.full)}` }) : null)) : null);
+        el("div", {}, el("div", { class: "ghl" }, el("span", { class: "muted", text: GV.start.late ? "Gear record starts with" : "Started on" }), ...GV.start.groups.flatMap(g => [el("span", { class: "muted", text: g.label }), gearChip(g.to)])),
+          GV.start.full ? el("div", { class: "small muted", text: `full set first recorded ${ghDay(GV.start.full)}` }) : null,
+          GV.start.unrec ? el("div", { class: "small muted", text: `${GV.start.unrec} round${GV.start.unrec > 1 ? "s" : ""} before ${ghDay(GV.start.date)} ${GV.start.unrec > 1 ? "have" : "has"} no gear on record` }) : null)) : null);
     box.append(kpis,
-      el("h3", { text: GV.has ? "DPS and gear" : "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart", bands: GV.bands, marks: GV.marks }),
+      el("h3", { text: GV.has ? "DPS and gear" : "DPS by round" }), lineChart(chartPts, { fmt: fmtK, h: 140, id: "rep-card-chart", bands: GV.bands, marks: GV.marks, times: GV.times, tBands: GV.tBands }),
       el("p", { class: "small muted", style: "margin:0", text: "Hollow dots and * = left out of the average (other gear set, partial stats or a round an officer left out)." }),
       ...(GV.has ? [
-        el("p", { class: "small muted", style: "margin:0", id: "rep-card-gear-key", text: `Shading = gear set on record${GV.unknown ? ", gray = not recorded" : ""}${GV.marks.length ? " · dashed lines = gear changes" : ""}.` }),
+        el("div", { id: "rep-card-gear-key" }, el("p", { class: "small muted", style: "margin:0", text: `Shading = gear set on record${GV.mixed ? ", teal = mixed (pieces from more than one set)" : ""}${GV.unknown ? ", gray = not recorded" : ""}` }),
+          GV.marks.length ? el("p", { class: "small muted", style: "margin:0", text: "Dashed lines = gear swaps, numbered to match the list below" }) : null),
         GV.items.length ? null : el("p", { class: "small muted", style: "margin:4px 0 0", id: "rep-card-gear-none", text: `No gear changes on record since ${ghDay(GV.start.date)}.` }),
         ghEl,
         el("p", { class: "small muted", style: "margin:0", text: "Before Dec 29, dates are when the roster was updated, which can be after the gear changed. Avg DPS compares counted rounds with gear on record." })].filter(Boolean)
@@ -4291,8 +4344,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const ref = db.doc("presets/" + myId), cur = await ref.get(), d = cur.exists ? (cur.data() || {}) : {};
       const changes = diffObj({ preset: clone(mm.preset || {}) }, { preset: presetOf(ex) });
       // gear swaps go on the player's own record (they can't write gear history); officers' dashboards copy them over (Daby 12/30)
-      const sw = gearSwapsBetween(mm.preset, presetOf(ex)), cc = charChangesBetween(mm.preset, presetOf(ex)), gearSwaps = Array.isArray(d.gearSwaps) ? d.gearSwaps.slice(-59) : [];
-      if (sw.length || cc) gearSwaps.push({ date: localDate(at), at, src: "player's own edit", changes: sw, ...(cc ? { chars: cc } : {}) });
+      const sw = [...gearSwapsBetween(mm.preset, presetOf(ex)), ...gearTiersBetween(mm.preset, presetOf(ex))], cc = charChangesBetween(mm.preset, presetOf(ex)), gearSwaps = Array.isArray(d.gearSwaps) ? d.gearSwaps.slice(-59) : [];
+      const st = charStarsBetween(mm.preset, presetOf(ex));
+      if (sw.length || cc || st) gearSwaps.push({ date: dbDate(at), at, src: "player's own edit", changes: sw, ...(cc ? { chars: cc } : {}), ...(st ? { stars: st } : {}) });
       await ref.set({ ...d, memberId: mm.id, ign: mm.ign, preset: presetOf(ex), at, v: d.log || d.shared ? 1 : 2, ...(gearSwaps.length ? { gearSwaps } : {}) });
       await logEvent("updated own preset", `${mm.ign} (from ${presetFrom || "the Builds tab"})`, { src: !presetFrom ? "builds" : /screenshot/.test(presetFrom) ? "screenshot" : "typed", changes });
     }
@@ -4527,6 +4581,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   addEventListener("scroll", queueHeads, { passive: true, capture: true });   // capture: also side-scrolling table wrappers
   addEventListener("resize", queueHeads);
   new MutationObserver(queueHeads).observe(document.body, { childList: true, subtree: true });
+  const dbDate = (t) => new Date(t).toISOString().slice(0, 10);   // dates saved to the database are UTC days (Daby 12/30); show them with localDate(at)
   const localDate = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };   // viewer's own calendar day, not UTC
   // newest date anywhere on the profile: power, artifacts, preset, or an officer's edit
   function lastUpdated(m) {
@@ -4830,6 +4885,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         if (c && !list.some(x => x.name === c.name)) opts.unshift([c.name, c.name + (iv ? notIn : "")]);
         top.append(editorBox(k, r, selOf(`${r} character`, [["", "— empty —"], ...opts], c && c.name, (v) =>
           o.save(k, (nb) => { nb.chars = [0, 1, 2].map(j => j === i ? (v ? { name: v, star: iv && Number.isInteger(iv.chars[v]) ? iv.chars[v] : c && c.name === v ? c.star ?? null : null } : null) : ((nb.chars || [])[j] || null)); }, `${r} ${c ? c.name : "empty"} → ${v || "empty"}`)),
+          c && !(iv && Number.isInteger(iv.chars[c.name])) ? selOf(`${c.name} stars`, [["", "★?"], ...Array.from({ length: 9 }, (_, n) => [String(n), `★${n}`])], Number.isInteger(c.star) ? String(c.star) : "", (v) =>
+            o.save(k, (nb) => { nb.chars = [0, 1, 2].map(j => j === i ? { ...((nb.chars || [])[j] || c), star: v === "" ? null : Number(v) } : ((nb.chars || [])[j] || null)); }, `${c.name} stars ${Number.isInteger(c.star) ? "★" + c.star : "?"} → ${v === "" ? "?" : "★" + v}`)) : null,
           iv && !list.length ? el("span", { class: "small muted", text: "No characters in their inventory." }) : null));
       } else top.append(tile(k, "bchar" + (i === 0 ? " deployed" : "") + (c ? "" : " empty"), [el("span", { class: "bk", text: r }), el("span", { class: "bv", text: c ? c.name : o.charsNote || "empty" }), c && Number.isInteger(c.star) ? el("span", { class: "bs", text: `★${c.star}` }) : null], `${r}: ${c ? c.name : "empty"}`));
     });
@@ -4899,7 +4956,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return out;
   }
   function renderBuildCard(m) {
-    const exp = cardKind === "exp", b = (exp ? m.preset : m.mainBuild) || {}, canEdit = canEditMember(m), iv = invForMember(m);
+    const exp = cardKind === "exp", b = (exp ? m.preset : m.mainBuild) || {}, canEdit = canEditMember(m), iv = isEditor ? null : invForMember(m);   // officers pick from every set, tier, rune, character and mystling (Daby 12/30), like the Roster gear chips
     const wrap = el("div", { class: "bcard", id: "mp-buildcard" });
     const pick = el("select", { id: "mp-build", "aria-label": "Which build" }, el("option", { value: "exp", text: "Expedition preset" }), el("option", { value: "main", text: "Main build" }));
     pick.value = cardKind; pick.addEventListener("change", () => { cardKind = pick.value; cardEdit = null; delete SHOT_MSG.mp; renderMemberPanel(); });
@@ -4941,7 +4998,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     try {
       if (isEditor) {
         const nm = clone(cur);
-        if (exp) { nm.preset = nb; nm.presetDate = localDate(Date.now()); if (fromShot) nm.presetSrc = "preset screenshot"; } else nm.mainBuild = { ...nb, updatedAt: Date.now(), ...(fromShot ? { src: "profile screenshots", date: localDate(Date.now()) } : {}) };
+        if (exp) { nm.preset = nb; nm.presetDate = dbDate(Date.now()); if (fromShot) nm.presetSrc = "preset screenshot"; } else nm.mainBuild = { ...nb, updatedAt: Date.now(), ...(fromShot ? { src: "profile screenshots", date: localDate(Date.now()) } : {}) };
         await saveMember(nm, "edited roster", `${m.ign}: ${exp ? "Expedition preset" : "main build"} ${what}`);
       } else if (exp) await savePresetAsPlayer({ chars: nb.chars || [], gear: nb.gear || {}, runes: nb.runes || {}, mystling: nb.mystling || null, behavior: nb.behavior || {} }, fromShot ? "a preset screenshot" : "the player details card");
       else await saveMainAsPlayer(editBuildOf(nb, "Main build"), fromShot ? "profile screenshots" : "the player details card");
@@ -4998,9 +5055,16 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const old = memberById(m.id);
     if (!old || presetKey(old.preset) !== presetKey(m.preset)) { if (!(doc.presetUpdatedAt > presetTime(old || {}))) doc.presetUpdatedAt = Date.now(); }
     doc.updatedAt = Date.now(); doc.updatedBy = myId; doc.v = 1;
+    // joins and departures, going forward (Daby 12/30): the week and day someone is added, leaves, or comes back
+    const now = Date.now(), day = dbDate(now), tue = new Date(day + "T12:00:00"); tue.setDate(tue.getDate() - ((tue.getDay() + 5) % 7)); const wk = localDate(tue.getTime());
+    const gh = Array.isArray(doc.guildHistory) ? doc.guildHistory : [];
+    if (!old) { if (!doc.joinedWeek) doc.joinedWeek = wk; doc.guildHistory = [...gh, { event: "joined", date: day, at: now }]; }
+    else if (doc.status === "left" && old.status !== "left") { if (!doc.leftAfter || doc.leftAfter < wk) doc.leftAfter = wk; doc.guildHistory = [...gh, { event: "left", date: day, at: now }]; }
+    else if (old.status === "left" && doc.status !== "left") { delete doc.leftAfter; doc.guildHistory = [...gh, { event: "rejoined", date: day, at: now }]; }
     const before = old ? clone(old) : {}; delete before.id;
     await db.doc("roster/" + m.id).set(doc);
     logEvent(action, detail, { changes: diffObj(before, doc).filter(c => !/^(linkedUser\.at|presetDate):/.test(c)) });
+    recordMainBuild(m.id, doc.ign, old && old.mainBuild, doc.mainBuild, doc.mainBuild && doc.mainBuild.src || (/video/i.test(detail || "") ? "profile video" : "roster edit")).catch(() => {});
     recordGearSwaps(m.id, doc.ign, old && old.preset, doc.preset, /video/i.test(detail || "") ? "preset video" : /screenshot/i.test(detail || "") ? "preset screenshot" : "roster edit").catch(() => {});
   }
   // Gear history going forward (Daby 12/30): a preset slot that changes gear SET is added to gearhist/<member id> the day
@@ -5009,6 +5073,12 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const og = (oldP && oldP.gear) || {}, ng = (newP && newP.gear) || {};
     return GSLOTS.filter(k => og[k] && og[k].set && ng[k] && ng[k].set && og[k].set !== ng[k].set)
       .map(k => ({ slot: k, from: { set: og[k].set, q: og[k].q || "" }, to: { set: ng[k].set, q: ng[k].q || "" } }));
+  }
+  // tier changes on a piece that kept its set (Daby 12/30: track rarity going forward; shown nowhere yet)
+  function gearTiersBetween(oldP, newP) {
+    const og = (oldP && oldP.gear) || {}, ng = (newP && newP.gear) || {};
+    return GSLOTS.filter(k => og[k] && ng[k] && og[k].set && og[k].set === ng[k].set && og[k].q && ng[k].q && og[k].q !== ng[k].q)
+      .map(k => ({ slot: k, from: { set: og[k].set, q: og[k].q }, to: { set: ng[k].set, q: ng[k].q }, tier: true }));
   }
   // character changes, tracked the same way (Daby 12/30; not shown anywhere yet): the deployed character, and the
   // resonance pair as a set (swapping resonance 1 and 2 isn't a change). Only once something was on file; stars aren't tracked.
@@ -5020,11 +5090,32 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (rn.length && ro.join("|") !== rn.join("|")) out.resonance = { from: ro, to: rn };
     return Object.keys(out).length ? out : null;
   }
+  // character star changes on a character that stayed in the build (Daby 12/30): { Helix: { from: 6, to: 7 } }
+  function charStarsBetween(oldP, newP) {
+    const out = {}, os = Object.fromEntries(((oldP && oldP.chars) || []).filter(c => c && c.name).map(c => [c.name, c.star]));
+    for (const c of ((newP && newP.chars) || [])) if (c && c.name && Number.isInteger(c.star) && Number.isInteger(os[c.name]) && os[c.name] !== c.star) out[c.name] = { from: os[c.name], to: c.star };
+    return Object.keys(out).length ? out : null;
+  }
+  // Main builds (profile videos, main-build edits) get their own history (Daby 12/30): set swaps, tier changes and
+  // characters, kept apart from the Expedition gear history and shown nowhere yet. Opponents use profiles instead.
+  function mainBuildChanges(oldB, newB) {
+    return { changes: [...gearSwapsBetween(oldB, newB), ...gearTiersBetween(oldB, newB)], chars: charChangesBetween(oldB, newB), stars: charStarsBetween(oldB, newB) };
+  }
+  async function recordMainBuild(id, ign, oldB, newB, src) {
+    if (!db || !newB || !(newB.gear || newB.chars)) return;
+    const { changes, chars, stars } = mainBuildChanges(oldB, newB), h = buildHistDb[id] ? clone(buildHistDb[id]) : null;
+    if (h && !changes.length && !chars && !stars) return;
+    const now = Date.now(), base = (b) => ({ gear: Object.fromEntries(GSLOTS.filter(k => b?.gear?.[k]?.set).map(k => [k, { set: b.gear[k].set, q: b.gear[k].q || "" }])), chars: ((b && b.chars) || []).map(c => c && c.name || null) });
+    const nh = h || { ign, start: { date: dbDate(now), at: now, ...base(oldB && (oldB.gear || oldB.chars) ? oldB : newB), note: "first record" }, events: [], v: 1 };
+    if (h || (oldB && (oldB.gear || oldB.chars))) { if (changes.length || chars || stars) nh.events = [...(nh.events || []), { date: dbDate(now), at: now, src, changes, ...(chars ? { chars } : {}), ...(stars ? { stars } : {}) }]; }
+    nh.ign = ign; nh.updatedAt = now; nh.updatedBy = myId;
+    await db.doc("buildhist/" + id).set(nh);
+  }
   async function recordGearSwaps(id, ign, oldP, newP, src) {
-    const og = (oldP && oldP.gear) || {}, changes = gearSwapsBetween(oldP, newP), chars = charChangesBetween(oldP, newP);
-    if (!changes.length && !chars) return;
-    const h = gearHistDb[id] ? clone(gearHistDb[id]) : { ign, start: { date: localDate(Date.now()), gear: Object.fromEntries(GSLOTS.filter(k => og[k] && og[k].set).map(k => [k, { set: og[k].set, q: og[k].q || "" }])), note: "first record" }, events: [], v: 1 };
-    h.events = [...(h.events || []), { date: localDate(Date.now()), src, changes, ...(chars ? { chars } : {}) }]; h.ign = ign; h.updatedAt = Date.now(); h.updatedBy = myId;
+    const og = (oldP && oldP.gear) || {}, changes = [...gearSwapsBetween(oldP, newP), ...gearTiersBetween(oldP, newP)], chars = charChangesBetween(oldP, newP), stars = charStarsBetween(oldP, newP);
+    if (!changes.length && !chars && !stars) return;
+    const h = gearHistDb[id] ? clone(gearHistDb[id]) : { ign, start: { date: dbDate(Date.now()), at: Date.now(), gear: Object.fromEntries(GSLOTS.filter(k => og[k] && og[k].set).map(k => [k, { set: og[k].set, q: og[k].q || "" }])), note: "first record" }, events: [], v: 1 };
+    h.events = [...(h.events || []), { date: dbDate(Date.now()), at: Date.now(), src, changes, ...(chars ? { chars } : {}), ...(stars ? { stars } : {}) }]; h.ign = ign; h.updatedAt = Date.now(); h.updatedBy = myId;
     await db.doc("gearhist/" + id).set(h);
   }
   // Fill the signed-in player's Inventory and Expedition preset from a roster profile.
@@ -6236,13 +6327,15 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // A member saving their own main build: officers write the roster; members write their own record, which the roster reads
   async function saveMainAsPlayer(b, from) {
     const mm = myMember(); if (!mm) throw new Error("not linked");
-    const at = Date.now(), mb = { ...(mm.mainBuild || {}), chars: b.chars, gear: b.gear, runes: b.runes, mystling: b.mystling, date: localDate(at), updatedAt: at, src: from };
+    const at = Date.now(), mb = { ...(mm.mainBuild || {}), chars: b.chars, gear: b.gear, runes: b.runes, mystling: b.mystling, date: dbDate(at), updatedAt: at, src: from };
     delete mb.incomplete;
     if (isEditor) { const nm = clone(memberById(mm.id)); nm.mainBuild = mb; await saveMember(nm, "updated own main build", `${mm.ign} (from ${from})`); return; }
     try { await moveMyRecords(true); } catch { /* the old single record still works */ }
     const ref = db.doc("presets/" + myId), cur = await ref.get(), d = cur.exists ? (cur.data() || {}) : {};
     const changes = diffObj({ mainBuild: clone(mm.mainBuild || {}) }, { mainBuild: mb });
-    await ref.set({ ...d, memberId: mm.id, ign: mm.ign, mainBuild: mb, mainAt: at, v: d.log || d.shared ? 1 : 2 });
+    const bc = mainBuildChanges(mm.mainBuild, mb), mainSwaps = Array.isArray(d.mainSwaps) ? d.mainSwaps.slice(-59) : [];
+    if (bc.changes.length || bc.chars || bc.stars) mainSwaps.push({ date: dbDate(at), at, src: "player's own edit", changes: bc.changes, ...(bc.chars ? { chars: bc.chars } : {}), ...(bc.stars ? { stars: bc.stars } : {}) });
+    await ref.set({ ...d, memberId: mm.id, ign: mm.ign, mainBuild: mb, mainAt: at, mainSwaps, v: d.log || d.shared ? 1 : 2 });
     try { applyPresetToInventory(mb); await saveProfile(null, true); } catch { /* inventory is a convenience */ }
     await logEvent("updated own main build", `${mm.ign} (from ${from})`, { src: /screenshot/.test(from) ? "screenshot" : "typed", changes });
   }
@@ -6555,7 +6648,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const clash = picked.find(d => d.mode === "new" && memberByName(d.name.trim())); if (clash) return bad(`${clash.name} is already on the roster: choose "It's an existing member".`);
       saveBtn.disabled = true; msg.className = "small"; msg.textContent = "Saving…";
       if (one) {   // one member: officers write the roster, a member saves their own preset through their profile
-        const d = picked[0], today = localDate(Date.now());
+        const d = picked[0], today = dbDate(Date.now());
         try {
           if (isEditor) { const nm = clone(memberById(one.m.id)); nm.preset = draftPresetObj(d, nm.preset); nm.presetDate = today; nm.presetSrc = "preset screenshot";
             await saveMember(nm, "edited roster", `${nm.ign}: Expedition preset from a preset screenshot`);
@@ -6565,7 +6658,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         } catch { msg.className = "small err"; msg.textContent = "Couldn't save. Check your connection and try again."; saveBtn.disabled = false; }
         return;
       }
-      const today = localDate(Date.now()), powers = new Map(regNames.map(p => [p.name.toLowerCase(), p.power]));
+      const today = dbDate(Date.now()), powers = new Map(regNames.map(p => [p.name.toLowerCase(), p.power]));
       try {
         let n = 0, added = 0; const done = new Set();
         for (const d of picked) {
@@ -6662,7 +6755,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   function renderVidResult(players, loose, screens, stills, oppName) {
     const res = $("vid-result"); res.replaceChildren();
-    const us = !oppName, today = localDate(Date.now());
+    const us = !oppName, today = dbDate(Date.now());
     const unreadNums = screens.filter(x => x.type === "unread").map(x => x.i), unread = unreadNums.length;
     const reasons = [...new Set(screens.filter(x => x.type === "unread" && x.why).map(x => x.why))];
     if (unread) {
@@ -6917,7 +7010,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (r.unclear.length) block.append(el("div", { class: "small muted" }, el("b", { text: "Couldn't read: " }), r.unclear.join("; ")));
     const doApply = async () => {
       const m = memberById(owner.id); if (!m || apply.dataset.done) return;
-      const nm = clone(m); const today = localDate(Date.now());
+      const nm = clone(m); const today = dbDate(Date.now());
       nm.preset = nm.preset ? clone(nm.preset) : blankMember(m.ign).preset;
       nm.preset.chars = nm.preset.chars || [null, null, null];
       [0, 1, 2].forEach(i => { if (r.chars[i]) nm.preset.chars[i] = r.chars[i]; });
@@ -6950,7 +7043,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     let pt = 0;
     const rebuild = () => {
       const next = {}; for (const uidV of Object.keys(presetTop)) next[uidV] = mergePreset(uidV);
-      presetSubs = next; rebuildInvSubs(); renderRoster(); renderAuditMerged(); mirrorPlayerSwaps();
+      presetSubs = next; rebuildInvSubs(); renderRoster(); renderAuditMerged(); mirrorPlayerSwaps(); mirrorPlayerMain();
       if (invView && !invView.dirty) { const m = memberById(invView.memberId); invView.sh = m ? sharedInv(m) : null; renderInvViewing(); }
     };
     const later = () => { clearTimeout(pt); pt = setTimeout(rebuild, 30); };
@@ -6967,7 +7060,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     db.collection("roster").onSnapshot((snap) => {
       const next = {};
       for (const d of snap.docs) next[d.id] = d.data();
-      rosterDb = next; rosterSeen = true; renderRoster(); if (!$("view-reports").hidden && !repEdit) renderReports(); mirrorPlayerSwaps();
+      rosterDb = next; rosterSeen = true; renderRoster(); if (!$("view-reports").hidden && !repEdit) renderReports(); mirrorPlayerSwaps(); mirrorPlayerMain();
     }, () => { $("roster-summary").textContent = "Couldn't load officers' roster edits; showing the starting roster."; });
   }
 
@@ -7380,7 +7473,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       for (let i = 0; i < 8; i++) trows.push(LANES.map((l, k) => th[k][i] ? { text: th[k][i], bar: gearOf(oppPlayerInfo(r.opponent, th[k][i]).scan) || "line" } : ""));
       sections.push({ heading: `${r.opponent}${LANES.some(l => theirLanes[l]?.predicted) || !r.their ? " (predicted)" : ""}`, table: { columns: LANES.map(l => ({ label: LANE_LABEL[l] })), rows: trows } });
     }
-    sections.push({ text: "Color bar = gear set (red Dragoon, blue Oracle, gold Griffin, dark mixed, grey unknown)." });
+    sections.push({ text: "Color bar = gear set (red Dragoon, blue Oracle, gold Griffin, teal mixed, grey unknown)." });
     return { title: `R${r.n} vs ${r.opponent}: lineup`, subtitle: `${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + dayLabel(r.date) : ""}${r.result ? ` · ${r.result === "W" ? "won" : "lost"} ${(r.score || "").replace("-", "–")}` : ""}`, sections };
   }
   // ----- links between views -----
@@ -7440,7 +7533,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   if (window.__expose) window.__charCanon = (v) => charCanon(v);   // tests only
   if (window.__expose) window.__weaponSetOn = (ign, r) => weaponSetOn(ign, r);   // tests only
-  if (window.__expose) { window.__gearView = (ign) => { const m = memberByName(ign); const v = gearView(m, playerRounds(ign)); return JSON.parse(JSON.stringify({ has: v.has, bands: v.bands, marks: v.marks, items: v.items.map(i => ({ date: i.date, src: i.src, groups: i.groups.map(g => ({ label: g.label, from: g.from, to: g.to })), cmp: i.cmp })), start: v.start })); }; }   // tests only
+  if (window.__expose) { window.__mainSet = mainSet; window.__tiersBetween = gearTiersBetween; window.__starsBetween = charStarsBetween; window.__mainBuildChanges = mainBuildChanges; window.__saveMember = (m, a, d) => saveMember(m, a, d); window.__memberById = (id) => { const m = memberById(id); return m ? clone(m) : null; }; window.__memberIds = () => allMembers().map(m => m.id); window.__gearView = (ign) => { const m = memberByName(ign); const v = gearView(m, playerRounds(ign)); return JSON.parse(JSON.stringify({ has: v.has, bands: v.bands, tBands: v.tBands, mixed: v.mixed, marks: v.marks, items: v.items.map(i => ({ date: i.date, src: i.src, groups: i.groups.map(g => ({ label: g.label, from: g.from, to: g.to })), cmp: i.cmp })), start: v.start })); }; }   // tests only
   if (window.__expose) { window.__lockAt = (d) => { const x = laneLockAt(d); return x && x.toISOString(); }; window.__presetLockAt = (d) => { const x = presetLockAt(d); return x && x.toISOString(); }; window.__laneLock = (r) => { const x = laneLockState(r); return { label: x.label, locked: x.locked, at: x.at && x.at.toISOString() }; }; }   // tests only
   // Locks off for now (Daby 12/30: we don't understand how lane and preset locks work yet). No "Locked" status, countdowns
   // or lock times anywhere; laneLockAt / presetLockAt stay for when we do. Turn this back on to show them again.
@@ -8122,7 +8215,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   function opponentEditor(o) {
     const wrap = el("details", {}, el("summary", { class: "small", text: "Edit this opponent" }));
-    const scan = (o.scans || []).slice(-1)[0] || { date: localDate(Date.now()), source: "manual", players: [] };
+    const scan = (o.scans || []).slice(-1)[0] || { date: dbDate(Date.now()), source: "manual", players: [] };
     const ta = el("textarea", { style: "min-height:160px;font-family:monospace;font-size:.8rem" }, scan.players.map(p => [p.name, p.power ?? "", p.mythic ?? "", p.leg ?? "", p.gear || "", p.note || ""].join(" | ")).join("\n"));
     const beh = el("textarea", {}, (o.behavior || []).join("\n"));
     const date = el("input", { type: "text", value: scan.date, style: "width:130px" });
@@ -8594,7 +8687,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   async function markUpload(ctx, key, info) {   // called after a video for a round is saved
     const w = ctx && weekById(ctx.week); if (!w) return;   // the full week (id and rounds), not the stored head
     const nw = clone(w), nr = (nw.rounds || []).find(x => x.n === ctx.round); if (!nr) return;
-    nr.uploads = { ...(nr.uploads || {}), [key]: { at: Date.now(), date: localDate(Date.now()), ...info } };
+    nr.uploads = { ...(nr.uploads || {}), [key]: { at: Date.now(), date: dbDate(Date.now()), ...info } };
     await saveWeek(nw, `Round ${ctx.round}: ${key === "presets" ? "our lanes and presets" : "our roster and profiles"} uploaded (${w.label})`);
   }
   async function setNoDps(w, r, on, field = "noDps") {   // leave our side (noDps) or theirs (theirNoDps) out of DPS averages, or count it again
@@ -8883,7 +8976,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if (sc) { nr.score = `${sc[0]}-${sc[1]}`; nr.result = sc[0] > sc[1] ? "W" : "L"; }
     if (B.missing.length) nr.partialStats = true; else delete nr.partialStats;
     const allMissing = res.battles.flatMap(O => O.missing || []);   // both battles' gaps, so the Results row shows them
-    nr.uploads = { ...(nr.uploads || {}), results: { at: Date.now(), date: localDate(Date.now()), screens: res.count, ...(allMissing.length ? { missing: allMissing } : {}) } };
+    nr.uploads = { ...(nr.uploads || {}), results: { at: Date.now(), date: dbDate(Date.now()), screens: res.count, ...(allMissing.length ? { missing: allMissing } : {}) } };
     await saveWeek(nw, `Round ${nr.n} results read from screenshots: ${sc ? (sc[0] > sc[1] ? "won " : "lost ") + sc.join("-") : "score unknown"} vs ${opp} (${w.label})`);
     // the group's other battle: one observation per guild, with its lanes and players
     let other = 0;
@@ -9020,6 +9113,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const n = {}; for (const d of snap.docs) n[d.id] = d.data(); gearHistDb = n; gearHistLoaded = true; mirrorPlayerSwaps();
       if (!$("view-reports").hidden && !repEdit && !seasonEdit) renderReports();
     }, () => {});
+    db.collection("buildhist").onSnapshot((snap) => {   // main-build history (Daby 12/30); only officers' dashboards write it
+      const n = {}; for (const d of snap.docs) n[d.id] = d.data(); buildHistDb = n; buildHistLoaded = true; mirrorPlayerMain();
+    }, () => {});
     db.collection("gearsnap").onSnapshot((snap) => {   // gear saved for each round at lane lock
       const n = {}; for (const d of snap.docs) n[d.id] = d.data(); gearSnapDb = n; gearSnapsLoaded = true;
       if (!$("view-reports").hidden && !repEdit && !seasonEdit) renderReports();
@@ -9078,7 +9174,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   function imgColors() {
     const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue(n).trim();
     return { bg: v("--surface") || "#fff", ink: v("--ink") || "#111", muted: v("--muted") || "#666", line: v("--line") || "#ddd", accent: v("--accent") || "#b7791f",
-      good: v("--good"), bad: v("--bad"), Dragoon: v("--dragoon"), Oracle: v("--oracle"), Griffin: v("--griffin"), alt: v("--bg") || "#f3f4f7" };
+      good: v("--good"), bad: v("--bad"), Dragoon: v("--dragoon"), Oracle: v("--oracle"), Griffin: v("--griffin"), Mixed: v("--mixed") || "#38cfa6", alt: v("--bg") || "#f3f4f7" };
   }
   // a note's " · " pieces each go on their own line (Daby 12/29); a trailing period stays on the last piece
   function noteSplit(t) { return String(t).split(" · ").map(x => x.trim()).filter(Boolean); }
@@ -9100,7 +9196,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // spec.w widens the picture for tables with many columns
   function renderImage(spec) {
     // the game style is always dark, whatever the viewer's theme (Daby 12/29), so it always uses the dark theme's colors
-    const C = spec.theme !== "plain" ? { ...imgColors(), bg: "#1b1e27", ink: "#e9ebf1", muted: "#9aa1b2", line: "#2c303c", alt: "#12141a", accent: "#e0a63e", good: "#4fc488", bad: "#ff7468", Dragoon: "#ff6b5e", Oracle: "#6f9dff", Griffin: "#e6b84a" } : imgColors(), W = spec.w || IMG.w, P = IMG.pad, inner = W - P * 2;
+    const C = spec.theme !== "plain" ? { ...imgColors(), bg: "#1b1e27", ink: "#e9ebf1", muted: "#9aa1b2", line: "#2c303c", alt: "#12141a", accent: "#e0a63e", good: "#4fc488", bad: "#ff7468", Dragoon: "#ff6b5e", Oracle: "#6f9dff", Griffin: "#e6b84a", Mixed: "#38cfa6" } : imgColors(), W = spec.w || IMG.w, P = IMG.pad, inner = W - P * 2;
     const scale = 2;
     const G = spec.theme !== "plain";   // game-styled images (Daby 12/29): panels, plaque headings, row strips, medals; "plain" keeps the old look
     const grr = (c, x, y0, w, h, r) => { c.beginPath(); c.moveTo(x + r, y0); c.arcTo(x + w, y0, x + w, y0 + h, r); c.arcTo(x + w, y0 + h, x, y0 + h, r); c.arcTo(x, y0 + h, x, y0, r); c.arcTo(x, y0, x + w, y0, r); c.closePath(); };
@@ -9269,21 +9365,28 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       if (s.chart) {   // the screen's line charts (Daby 12/27): gridlines at 0 / half / top, a dot per week, gaps where a week has no value,
         // hollow dots for weeks in progress, week labels thinned out when crowded
         const ch = s.chart, pts = ch.points, H = ch.h || 120, lw = 46, n = pts.length, vals = pts.map(q => q.v).filter(v => v != null);
-        const top = ch.max != null ? ch.max : Math.max(1, ...vals) * 1.05, X = (k) => P + lw + (n > 1 ? k * (inner - lw - 16) / (n - 1) : (inner - lw) / 2), Y = (v, yy) => yy + 8 + H - v / top * H;
+        const tm = ch.times, cal = tm && tm.length === n && n > 1 && tm.every(Number.isFinite) && tm[n - 1] > tm[0], XT = (t) => P + lw + (t - tm[0]) / (tm[n - 1] - tm[0]) * (inner - lw - 16);
+        const top = ch.max != null ? ch.max : Math.max(1, ...vals) * 1.05, X = (k) => cal ? XT(tm[k]) : P + lw + (n > 1 ? k * (inner - lw - 16) / (n - 1) : (inner - lw) / 2), Y = (v, yy) => yy + 8 + H - v / top * H;
+        const MX = (k) => { const a = X(k.i - 1), b = X(k.i); return cal && b - a > 16 && Number.isFinite(k.t) ? Math.min(b - 8, Math.max(a + 8, XT(k.t))) : (a + b) / 2; };
         measure.font = font(12); const lab = Math.max(...pts.map(q => measure.measureText(q.label).width), 1), every = Math.max(1, Math.ceil((lab + 14) / ((inner - lw) / Math.max(1, n))));
         push((c, yy) => {
           if (G) { const g = c.createLinearGradient(0, yy, 0, yy + H + 40); g.addColorStop(0, "#272449"); g.addColorStop(1, "#1e1b3a"); grr(c, P - 6, yy - 4, inner + 12, H + 44, 12); c.fillStyle = g; c.fill(); c.lineWidth = 1; c.strokeStyle = "rgba(255,255,255,.09)"; c.stroke(); }   // charts sit in the table-style panel (Daby 12/29)
-          if (ch.bands) { const edge = (i) => i <= 0 ? P + lw : i >= n ? P + inner : (X(i - 1) + X(i)) / 2;   // gear set shading (Daby 12/29)
-            for (const b of ch.bands) { const x0 = edge(b.i0), x1 = edge(b.i1 + 1); c.globalAlpha = b.set ? .16 : 1; c.fillStyle = b.set ? (C[b.set] || C.muted) : "rgba(255,255,255,.05)"; grr(c, x0, yy + 2, x1 - x0, H + 8, 4); c.fill(); c.globalAlpha = 1;
-              const name = b.set || "not recorded"; c.font = font(11, 700); if (x1 - x0 > c.measureText(name).width + 10) { c.fillStyle = b.set ? (C[b.set] || C.muted) : C.muted; c.fillText(name, x0 + 5, yy + 15); } } }
-          if (ch.marks) { c.save(); c.setLineDash([5, 4]); c.strokeStyle = C.accent; c.lineWidth = 1.5; for (const k of ch.marks) { const xm = (X(k.i - 1) + X(k.i)) / 2; c.beginPath(); c.moveTo(xm, yy + 2); c.lineTo(xm, yy + H + 10); c.stroke(); } c.restore(); }
+          if (ch.bands) { const edge = (i) => { if (i <= 0) return P + lw; if (i >= n) return P + inner; const m0 = (ch.marks || []).filter(k => k.i === i); return m0.length ? MX(m0[m0.length - 1]) : (X(i - 1) + X(i)) / 2; };   // gear set shading (Daby 12/29)
+            const clI = (t) => Math.min(P + inner, Math.max(P + lw, XT(t)));
+            for (const b of (cal && ch.tBands ? ch.tBands.map(q => ({ set: q.set, x0: clI(q.t0), x1: clI(q.t1), a: q.t0, z: q.t1 })) : ch.bands.map(q => ({ set: q.set, x0: edge(q.i0), x1: edge(q.i1 + 1), i0: q.i0 })))) { const x0 = b.x0, x1 = b.x1; c.globalAlpha = b.set ? .16 : 1; c.fillStyle = b.set ? (C[b.set] || C.muted) : "rgba(255,255,255,.05)"; grr(c, x0, yy + 2, x1 - x0, H + 8, 4); c.fill(); c.globalAlpha = 1;
+              const name = b.set || "not recorded"; c.font = font(11, 700); if (x1 - x0 > c.measureText(name).width + 10) { c.fillStyle = b.set ? (C[b.set] || C.muted) : C.muted; c.textBaseline = "alphabetic"; const fi = b.i0 != null ? b.i0 : pts.findIndex((q, k) => tm[k] >= b.a && tm[k] <= b.z && X(k) < x0 + c.measureText(name).width + 14), fv = fi >= 0 && pts[fi] ? pts[fi].v : null, hi = fv != null && fv > top * 0.55; c.fillText(name, x0 + 6, hi ? yy + H + 5 : yy + 25); } } }
+          if (ch.marks) { c.save(); c.setLineDash([5, 4]); c.strokeStyle = C.accent; c.lineWidth = 1.5; for (const k of ch.marks) { const xm = MX(k); c.beginPath(); c.moveTo(xm, yy + 2); c.lineTo(xm, yy + H + 10); c.stroke(); } c.restore(); }
           c.font = font(12); c.lineWidth = 1;
           for (const f of [0, 0.5, 1]) { const v = top * f, yv = Y(v, yy); c.strokeStyle = C.line; c.beginPath(); c.moveTo(P + lw, yv + 0.5); c.lineTo(P + inner, yv + 0.5); c.stroke();
             c.fillStyle = C.muted; c.textAlign = "right"; c.fillText(ch.fmt ? ch.fmt[[0, 0.5, 1].indexOf(f)] : String(Math.round(v)), P + lw - 8, yv + 4); }
           c.strokeStyle = C.accent; c.lineWidth = 3;
           for (let k = 1; k < n; k++) if (pts[k].v != null && pts[k - 1].v != null) { c.beginPath(); c.moveTo(X(k - 1), Y(pts[k - 1].v, yy)); c.lineTo(X(k), Y(pts[k].v, yy)); c.stroke(); }
           pts.forEach((q, k) => { if (q.v == null) return; c.beginPath(); c.arc(X(k), Y(q.v, yy), 5, 0, Math.PI * 2); c.fillStyle = q.hollow ? (G ? "#232043" : C.bg) : C.accent; c.fill(); c.lineWidth = 2; c.stroke(); });
-          c.fillStyle = C.muted; c.textAlign = "center"; pts.forEach((q, k) => { if (k % every === 0 || k === n - 1) c.fillText(q.label, X(k), yy + H + 28); }); c.textAlign = "left"; c.lineWidth = 1;
+          c.fillStyle = C.muted; c.textAlign = "center"; const spanL = (k) => { const w = c.measureText(pts[k].label).width; return [X(k) - w / 2, X(k) + w / 2]; }, putL = [];
+          for (const k of [n - 1, 0, ...pts.map((_, k) => k).filter(k => k % every === 0 && k && k !== n - 1)]) { const [a0, a1] = spanL(k); if (k >= 0 && !putL.includes(k) && putL.every(j => { const [b0, b1] = spanL(j); return a1 + 16 <= b0 || b1 + 16 <= a0; })) putL.push(k); }
+          for (const k of putL) c.fillText(pts[k].label, X(k), yy + H + 28);
+          if (ch.marks) for (const k of ch.marks) { if (!k.n) continue; const xm = MX(k), cy = yy + H - 3 - 23 * ch.marks.filter(o => o.n && o.n < k.n && Math.abs(MX(o) - xm) < 20).length; c.beginPath(); c.arc(xm, cy, 10, 0, Math.PI * 2); c.fillStyle = C.accent; c.fill(); c.font = font(12, 700); c.fillStyle = "#2a1a06"; c.textAlign = "center"; c.fillText(String(k.n), xm, cy + 4.5); c.font = font(12); c.fillStyle = C.muted; }
+          c.textAlign = "left"; c.lineWidth = 1;   // no label crowding the last one
         }, H + 38);
         if (G) y += 6;
       }
