@@ -4774,7 +4774,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       isDefault ? el("span", { class: "muted", text: " · tap a column heading to sort by it" }) : el("button", { type: "button", class: "linkbtn", style: "margin-left:6px", text: "Reset to power", onclick: () => { sortStack = [{ key: "power", dir: -1 }]; renderRoster(); } }));
     closeGearPop();
     const anchors = topAnchors(all);
-    const tb = $("roster-body"); tb.replaceChildren();
+    const tb = $("roster-body"); tb.replaceChildren(); rosterOrder = rows.map(m => m.id);
     for (const m of rows) {
       const tr = el("tr", { class: "rrow" + (m.id === openMemberId ? " sel" : ""), tabindex: "0" });
       const open = () => openMember(m.id);
@@ -4810,11 +4810,14 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   $("roster-missing").addEventListener("change", renderRoster);
 
   // ----- member profile -----
-  async function openMember(id) {
-    openMemberId = id; editing = false; cardKind = "exp"; cardEdit = null; cardShots = false; delete SHOT_MSG.mp;
+  let rosterOrder = [];   // the Roster's rows as shown (sort and search), for Previous / Next player
+  async function openMember(id, keep) {
+    openMemberId = id; editing = false; if (!keep) cardKind = "exp"; cardEdit = null; cardShots = false; delete SHOT_MSG.mp;
     renderRoster(); await renderMemberPanel();
-    scrollToPanel($("member-panel"));
+    if (keep) { const h = $("mp-buildcard"); if (h) scrollToPanel(h); else scrollToPanel($("member-panel")); } else scrollToPanel($("member-panel"));
   }
+  // bulk edits (Daby 12/30): step through the Roster in its shown order, staying on the same build; every edit saves as you go
+  function stepMember(d) { const i = rosterOrder.indexOf(openMemberId), j = i + d; if (i < 0 || j < 0 || j >= rosterOrder.length) return; openMember(rosterOrder[j], true); }
   // scrollIntoView put the panel under the pinned title bar, and a smooth scroll that started before the panel finished
   // drawing stopped short or overshot. Scroll to the panel's final spot below the bar, then correct once if it moved.
   function scrollToPanel(p) {
@@ -4988,6 +4991,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       }, true).el);
     }
     wrap.append(el("span", { class: "small", id: "mp-card-msg" }));
+    { const i = rosterOrder.indexOf(m.id), next = i >= 0 && i < rosterOrder.length - 1 ? memberById(rosterOrder[i + 1]) : null;   // done with this build? straight on to the next player
+      if (next) wrap.append(el("div", { class: "row", style: "justify-content:flex-end;margin-top:8px" }, el("button", { type: "button", class: "btn", id: "mp-next2", text: `Next: ${next.ign} →`, onclick: () => stepMember(1) }))); }
     return wrap;
   }
   // Save one change from the player-details card. change(nb) edits a copy of the shown build; what = the Activity log wording.
@@ -5020,6 +5025,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
 
         el("button", { type: "button", class: "btn ghost", text: "Close", onclick: () => { openMemberId = null; box.hidden = true; renderRoster(); } })));
     box.append(head);
+    { const i = rosterOrder.indexOf(m.id), prev = i > 0 ? memberById(rosterOrder[i - 1]) : null, next = i >= 0 && i < rosterOrder.length - 1 ? memberById(rosterOrder[i + 1]) : null;
+      if (i >= 0 && rosterOrder.length > 1) box.append(el("div", { class: "row", id: "mp-step", style: "justify-content:space-between;gap:8px" },
+        el("button", { type: "button", class: "btn ghost", id: "mp-prev", disabled: prev ? null : "", text: prev ? `← ${prev.ign}` : "← First player", onclick: () => stepMember(-1) }),
+        el("span", { class: "small muted", text: `${i + 1} of ${rosterOrder.length}` }),
+        el("button", { type: "button", class: "btn", id: "mp-next", disabled: next ? null : "", text: next ? `${next.ign} →` : "Last player", onclick: () => stepMember(1) }))); }
     // linking: one roster profile per Claude account. Officers' links are shared (everyone sees "linked");
     // members' links are kept in their own private profile (only Editors can write shared data).
     if (myId && canSave) {
