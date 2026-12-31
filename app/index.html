@@ -535,25 +535,29 @@ tr.rrow:hover td, tr.rrow.sel td { background: color-mix(in srgb, var(--accent) 
 #roster-table { min-width: 880px; font-size: .88rem; }
 #roster-table td, #roster-table th { padding-left: 5px; padding-right: 5px; }
 #roster-wrap { overflow-x: auto; }
-#roster-edit .rewrap { overflow-x: auto; }
+#roster-edit .rewrap { overflow: auto; max-height: calc(100dvh - var(--topbar-h, 110px) - 16px); overscroll-behavior: contain; }   /* scrolls both ways inside: headings pin to its top, names to its left */
 #roster-edit table { border-collapse: collapse; font-size: 13px; }
-#roster-edit th { font-size: 12px; text-align: left; padding: 6px 5px; white-space: nowrap; border-bottom: 1px solid var(--line); background: var(--bg, #1b1838); position: relative; z-index: 2; }
-#roster-edit th:first-child { z-index: 3; }
+#roster-edit th { font-size: 12px; text-align: left; padding: 6px 5px; white-space: nowrap; vertical-align: bottom; background: var(--bg, #1b1838); position: sticky; top: 0; z-index: 3; }
+#roster-edit thead { z-index: 6; }   /* every thead is its own layer at 2 (line ~487), which tied with the pinned names and lost */
+#roster-edit thead tr:first-child th:first-child { left: 0; z-index: 5; box-shadow: inset -1px 0 0 rgba(255, 255, 255, .14); }
 #roster-edit select.ch { width: 150px; } #roster-edit select.my { width: 140px; } #roster-edit select.gs { width: 52px; } #roster-edit select.gq { width: 76px; }
-#roster-edit td { padding: 3px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: middle; }
-#roster-edit td.rn { position: sticky; left: 0; z-index: 1; background: var(--panel, var(--bg)); font-weight: 600; border-bottom-color: var(--surface) !important; border-radius: 0 !important; }   /* the row gap and rounded corner under the pinned name: solid, so cells scrolled under it don't peek through */
+#roster-edit td { padding: 3px 4px; white-space: nowrap; vertical-align: middle; }
+#roster-edit table tbody td { border: 0 !important; border-bottom: 1px solid rgba(255, 255, 255, .07) !important; border-radius: 0 !important; }   /* one thin line across each whole row, no gaps */
+#roster-edit td.rn { position: sticky; left: 0; z-index: 2; font-weight: 600; box-shadow: inset -1px 0 0 rgba(255, 255, 255, .14); }   /* its right edge stays with it when the table scrolls */   /* the row gap and rounded corner under the pinned name: solid, so cells scrolled under it don't peek through */
 #roster-edit select, #roster-edit input { height: 30px; font-size: 13px; padding: 0 4px; }
 #roster-edit input.st { width: 44px; } #roster-edit input.lv { width: 52px; } #roster-edit input.pw { width: 64px; }
 #roster-edit .saved { outline: 2px solid var(--good); outline-offset: 1px; transition: outline-color .6s; }
 #roster-edit thead th { background: var(--surface) !important; }
 #roster-edit .rebuild td { background: color-mix(in srgb, var(--accent) 6%, transparent); white-space: normal; }
-#roster-edit th.gh { text-align: center; padding-bottom: 0; border-bottom: 0; } #roster-edit th.sub { font-size: 11px; padding-top: 0; color: var(--muted); }
+#roster-edit th.gh { text-align: center; padding-bottom: 0; vertical-align: bottom; } #roster-edit th.sub { font-size: 11px; padding-top: 0; color: var(--muted); }
 #roster-edit th.stc, #roster-edit th.sub { text-align: center; }
-#roster-edit th.sec, #roster-edit td.sec { border-left: 1px solid rgba(255, 255, 255, .14) !important; }   /* section edges: power, each character, each gear piece, mystling, runes */
+#roster-edit th.sec, #roster-edit table tbody td.sec { border-left: 1px solid rgba(255, 255, 255, .14) !important; }   /* section edges: power, each character, each gear piece, mystling, runes */
 #roster-edit td.sec:not(.gcell) { padding-left: 8px; } #roster-edit th.sec { padding-left: 8px; }
 #roster-edit td.gcell { padding: 3px 2px; } #roster-edit .gfirst { padding-left: 8px !important; } #roster-edit td.glast { padding-right: 8px; }
 #roster-edit table tbody td.gcell.g-Dragoon { background: color-mix(in srgb, var(--dragoon) 11%, #2f2c52) !important; } #roster-edit table tbody td.gcell.g-Oracle { background: color-mix(in srgb, var(--oracle) 11%, #2f2c52) !important; } #roster-edit table tbody td.gcell.g-Griffin { background: color-mix(in srgb, var(--griffin) 11%, #2f2c52) !important; }
-#roster-edit .rerunes { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 6px 4px 8px; position: sticky; left: 0; width: max-content; }   /* left and max-width are set after drawing: just right of the pinned names */
+#roster-edit .rerunes { display: grid; grid-template-areas: "enh be abil"; gap: 10px 22px; align-items: start; padding: 6px 4px 8px; position: sticky; left: 0; width: max-content; }
+#roster-edit .rg-enhancement { grid-area: enh; } #roster-edit .rg-ability { grid-area: abil; } #roster-edit .rstack { grid-area: be; display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 700px) { #roster-edit .rerunes { grid-template-areas: "enh" "abil" "be"; } }   /* max-width is set after drawing: the visible width */
 #roster-edit .rgrp { display: flex; flex-direction: column; gap: 4px; } #roster-edit .rslot { display: flex; gap: 4px; align-items: center; min-height: 30px; }
 #roster-edit select.rn { width: 150px; } #roster-edit select.rq { width: 120px; }
 #roster-table thead { position: relative; z-index: 2; will-change: transform; }
@@ -596,7 +600,7 @@ nav.tabs a[aria-current="page"] { background: linear-gradient(180deg, #ffd86a, #
 /* row strips use solid colors so the sticky player column can match them */
 table tbody td { background: #2f2c52 !important; }
 table tbody tr:nth-child(even) td { background: #29264a !important; }
-#roster-table th:first-child { background: transparent !important; }
+#roster-table th:first-child { background: var(--surface) !important; z-index: 3; }   /* solid: the other headings slide under it when the table scrolls sideways */
 /* recap ranking, retuned to the image cards */
 .stand { border: 1px solid rgba(255,255,255,.08) !important; border-radius: 12px !important; }
 .stand .splace { font-family: var(--display); font-style: italic; font-size: 1.3rem !important; text-shadow: 0 0 3px rgba(0,0,0,.6), 0 1px 2px rgba(0,0,0,.6); width: 64px !important; }
@@ -4573,13 +4577,13 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     // transformed row, which hid the roster's Player heading. The roster's Player heading also follows the side-scroll.
     syncRosterFloat(bar);
     for (const t of document.querySelectorAll("table")) {
-      if (!t.tHead || t.id === "roster-table" || t.id === "roster-float-table" || t.closest("#roster-float")) continue;
+      if (!t.tHead || t.id === "roster-table" || t.id === "re-table" || t.id === "roster-float-table" || t.closest("#roster-float")) continue;   // the edit table pins its own headings (CSS sticky in its scroll box)
       const ths = t.tHead.querySelectorAll("th");
       const set = (shift, fx) => { ths.forEach((th, i) => { const x = i === 0 && fx ? fx : 0; const v = shift || x ? `translate(${x}px, ${shift}px)` : ""; if (th.style.transform !== v) th.style.transform = v; }); t.tHead.classList.toggle("floating", shift > 0); };
       if (!t.offsetParent) { if (t.tHead.classList.contains("floating") || (ths[0] && ths[0].style.transform)) set(0, 0); continue; }
       const r = t.getBoundingClientRect(), hh = t.tHead.offsetHeight;
       const shift = Math.max(0, Math.min(bar - r.top, r.height - hh * 2));
-      set(shift, (t.classList.contains("signgrid") || t.id === "re-table") && t.parentElement ? Math.max(0, t.parentElement.scrollLeft) : 0);   // its Player heading follows the side-scroll (not iPhone's rubber-band pull past the edge, which reads as a negative scroll)
+      set(shift, t.classList.contains("signgrid") && t.parentElement ? Math.max(0, t.parentElement.scrollLeft) : 0);   // its Player heading follows the side-scroll (not iPhone's rubber-band pull past the edge, which reads as a negative scroll)
     }
   }
   // Main roster: a separate floating copy of the heading row (fixed under the top bar) instead of moving the real one.
@@ -4914,9 +4918,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         tr.append(td); }
       tb.append(tr);
       if (rosterEditRunes === m.id) {   // runes only, as dropdowns (13 slots don't fit as columns); each slot saves as you change it
-        const R = (b.runes || {}), e3 = etched3(m), groups = el("div", { class: "rerunes", id: "re-card" });
+        const R = (b.runes || {}), e3 = etched3(m), groups = el("div", { class: "rerunes", id: "re-card" }), stack = el("div", { class: "rstack" });
         for (const t of ["enhancement", "blessing", "etched", "ability"]) {
-          const list = (R[t] || []).filter(x => x && x.name), cap = RSLOTS[t] - (t === "etched" && e3.locked ? 1 : 0), g = el("div", { class: "rgrp" }, el("div", { class: "bk", text: `${RLABEL[t]} · ${list.length}/${cap}` }));
+          const list = (R[t] || []).filter(x => x && x.name), cap = RSLOTS[t] - (t === "etched" && e3.locked ? 1 : 0), g = el("div", { class: "rgrp rg-" + t }, el("div", { class: "bk", text: `${RLABEL[t]} · ${list.length}/${cap}` }));
           for (let k = 0; k < RSLOTS[t]; k++) {
             const r = list[k] || null, row = el("div", { class: "rslot" });
             if (t === "etched" && k === 2 && !r && e3.locked) { row.append(el("span", { class: "small muted", text: "🔒 3rd slot locked" })); g.append(row); continue; }
@@ -4930,20 +4934,22 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
               rosterEditSave(m, (nm, nb) => { const L = [...((nb.runes || {})[t] || [])]; const j2 = L.findIndex(y => y && y.name === r.name); if (j2 >= 0) L[j2] = { ...L[j2], q: v }; nb.runes = { ...(nb.runes || {}), [t]: L }; }, `${r.name} ${r.q || "?"} → ${v || "?"}`, x), "rq"));
             g.append(row);
           }
-          groups.append(g);
+          (t === "blessing" || t === "etched" ? stack : groups).append(g);
+          if (t === "etched") groups.append(stack);
         }
         tb.append(el("tr", { class: "rebuild" }, el("td", { colspan: String(2 + 6 + D.gearSlots.length * 3 + 3) }, groups)));
       }
     }
-    const oldWrap = box.querySelector(".rewrap"), sx = oldWrap ? oldWrap.scrollLeft : 0;
+    const oldWrap = box.querySelector(".rewrap"), sx = oldWrap ? oldWrap.scrollLeft : 0, sy = oldWrap ? oldWrap.scrollTop : 0;
     box.replaceChildren(
       el("div", { class: "row", style: "gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0" }, el("strong", { text: "Editing the roster" }), kindSel,
         el("span", { class: "small muted", id: "re-msg", text: "Each change saves as you make it." }),
         el("button", { type: "button", class: "btn", id: "re-done", style: "margin-left:auto", text: "Done editing", onclick: () => setRosterEdit(false) })),
       el("div", { class: "rewrap" }, el("table", { class: "lb", id: "re-table" }, el("thead", {}, ...head), tb)));
-    if (sx) box.querySelector(".rewrap").scrollLeft = sx;   // redraws keep the side-scroll where it was
+    { const nw = box.querySelector(".rewrap"); if (sx) nw.scrollLeft = sx; if (sy) nw.scrollTop = sy; }   // redraws keep both scroll positions
     { const rr = box.querySelector(".rerunes"), wrap = box.querySelector(".rewrap"), rn = box.querySelector("td.rn");
-      if (rr && wrap && rn) { const w = rn.offsetWidth; rr.style.left = w + "px"; rr.style.maxWidth = Math.max(280, wrap.clientWidth - w - 12) + "px"; } }
+      if (rr && wrap) rr.style.maxWidth = Math.max(280, wrap.clientWidth - 12) + "px";
+      const h1 = box.querySelector("#re-table thead tr"); if (h1) box.querySelectorAll("#re-table thead tr:nth-child(2) th").forEach(th => th.style.top = h1.offsetHeight + "px"); }
     if (refocus) { const f = [...box.querySelectorAll("select,input")].find(x => x.getAttribute("aria-label") === refocus); if (f) f.focus({ preventScroll: true }); }
   }
   document.addEventListener("focusout", (e) => { const box = $("roster-edit"); if (box && rosterEditHeld && box.contains(e.target)) setTimeout(() => { if (!box.contains(document.activeElement)) renderRoster(); }, 60); });

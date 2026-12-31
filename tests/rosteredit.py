@@ -69,9 +69,14 @@ async def main():
         check("Enter on a dropdown moves down the column", await pg.evaluate("document.activeElement.getAttribute('aria-label')") == nxt, nxt)
         await pg.click("#re-table tbody tr[data-id='m-hago26'] button[aria-expanded]") if not await pg.locator("#re-card").count() else None
         await pg.evaluate("document.querySelector('#roster-edit .rewrap').scrollLeft=9999"); await pg.wait_for_timeout(300)
-        ov = await pg.evaluate("""(()=>{const n=document.querySelector('#re-table td.rn').getBoundingClientRect(), r=document.querySelector('#re-card').getBoundingClientRect(), w=document.querySelector('#roster-edit .rewrap').getBoundingClientRect(); return {gap: Math.round(r.left-n.right), over: Math.round(r.right-w.right)};})()""")
-        check("the runes row stays clear of the pinned names and inside the table, even scrolled right", ov["gap"] >= 0 and ov["over"] <= 0, str(ov))
-        await pg.evaluate("document.querySelector('#roster-edit .rewrap').scrollLeft=0"); await pg.wait_for_timeout(200)
+        ov = await pg.evaluate("""(()=>{const n=document.querySelector('#re-table td.rn').getBoundingClientRect(), r=document.querySelector('#re-card').getBoundingClientRect(), w=document.querySelector('#roster-edit .rewrap').getBoundingClientRect(); return {gap: Math.round(r.left-w.left), over: Math.round(r.right-w.right)};})()""")
+        check("the runes row stays inside the visible table, even scrolled right", ov["gap"] >= 0 and ov["over"] <= 0, str(ov))
+        await pg.evaluate("(()=>{const w=document.querySelector('#roster-edit .rewrap'); w.scrollTop=400;})()"); await pg.wait_for_timeout(300)
+        corner = await pg.evaluate("(()=>{const w=document.querySelector('#roster-edit .rewrap').getBoundingClientRect(); const e=document.elementFromPoint(w.left+20, w.top+20); return e && (e.closest('th')||e).textContent.trim();})()")
+        check("scrolled down and right, the Player heading stays on top in the corner", corner == "Player", str(corner))
+        top2 = await pg.evaluate("(()=>{const w=document.querySelector('#roster-edit .rewrap').getBoundingClientRect(), t=document.querySelector('#re-table thead tr:nth-child(2) th').getBoundingClientRect(), h=document.querySelector('#re-table thead th.gh').getBoundingClientRect(); return Math.round(t.top-h.bottom);})()")
+        check("the Set / Tier / Lvl row stays pinned under the gear names", abs(top2) <= 1, str(top2))
+        await pg.evaluate("(()=>{const w=document.querySelector('#roster-edit .rewrap'); w.scrollLeft=0; w.scrollTop=0;})()"); await pg.wait_for_timeout(200)
         al = await pg.evaluate("""(()=>{const t=document.getElementById('re-table'),h=[...t.tHead.rows[0].cells].find(c=>c.textContent==='Deployed character'),hs=[...t.tHead.rows[0].cells].find(c=>c.textContent==='★'),r=t.tBodies[0].querySelector('tr[data-id]');
           const sub=[...t.tHead.rows[1].cells].slice(0,3).map(c=>c.textContent), g=[...t.tHead.rows[0].cells].find(c=>c.textContent==='Weapon');
           const L=x=>Math.round(x.getBoundingClientRect().left); return {dep:L(h)===L(r.cells[2]), star:L(hs)===L(r.cells[3]), sub:sub.join(','), weap:L(g)===L(r.cells[8])};})()""")
