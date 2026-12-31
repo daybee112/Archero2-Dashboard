@@ -54,7 +54,7 @@ async def main():
         nm = await pg.evaluate("""(()=>{const h=document.createElement('h2'); h.className='asis'; h.textContent='Mhaяu'; document.body.append(h); const a=getComputedStyle(h).textTransform; h.className=''; const b=getComputedStyle(h).textTransform; h.remove(); return [a,b];})()""")
         check("a name with non-Latin letters keeps its own case in headings; others stay uppercase", nm == ["none", "uppercase"], str(nm))
         lx = await pg.eval_on_selector_all("#rep-card-table tbody tr", "l=>l.map(r=>[...r.querySelectorAll('td.lx')].map(c=>c.innerText))")
-        check("×lane for DPS, time alive, damage taken and healing in every row", lx and all(len(r) == 4 for r in lx) and any(r[1] != "—" for r in lx), str(lx[:2]))
+        check("×lane for DPS, time alive, damage taken and healing in every row", lx and all(len(r) == 4 for r in lx) and any(r[3] != "—" for r in lx), str(lx[:2]))
         bl = await pg.evaluate("getComputedStyle(document.querySelector('#rep-card-avg .subls > span'), '::before').content")
         check("each tile note has a bullet", "•" in bl, bl)
         await pg.evaluate("(()=>{const t=document.getElementById('rep-card-table'); scrollTo(0, t.getBoundingClientRect().top+scrollY-120);})()"); await pg.wait_for_timeout(400)
