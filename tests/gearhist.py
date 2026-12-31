@@ -75,6 +75,8 @@ async def main():
         bh = (r or {}).get("bh") or {}
         ev = (bh.get("events") or [{}])[-1]
         check("profile changes go to main-build history: set swap and tier change, source kept", bool(bh) and any(c["slot"] == "weapon" and not c.get("tier") for c in ev.get("changes", [])) and any(c["slot"] == "armor" and c.get("tier") for c in ev.get("changes", [])) and ev.get("src") == "profile video", json.dumps(r)[:500])
+        st = await pg.evaluate("window.__starsBetween({chars:[{name:'Helix',star:6},{name:'Thor',star:5}]},{chars:[{name:'Helix',star:7},{name:'Otta',star:3}]})")
+        check("star changes tracked for a character that stayed (not for a swapped one)", st == {"Helix": {"from": 6, "to": 7}}, str(st))
         key = await pg.inner_text("#rep-card-gear-key")
         check("key mentions gray and dashed lines, one per line, no dot delimiter", "gray = not recorded" in key and "Dashed lines" in key and " · " not in key and await pg.locator("#rep-card-gear-key p").count() == 2, key)
         check("chart line is numbered 1, matching the list", await pg.eval_on_selector_all("#rep-card-chart text.gnumt", "t=>t.map(x=>x.textContent)") == ["1"] and await pg.eval_on_selector_all("#rep-card-gear .ghn", "t=>t.map(x=>x.textContent)") == ["1"])
