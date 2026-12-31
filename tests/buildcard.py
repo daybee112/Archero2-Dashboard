@@ -26,6 +26,7 @@ async def main():
         await pg.click("#mp-next2"); await pg.wait_for_timeout(700)
         h2 = await pg.inner_text("#member-panel h2")
         check("Next player steps down the Roster's order and stays on the same build", nx.rstrip(" →").lower() == h2.lower() and await pg.input_value("#mp-build") == "main" and " of " in pos, f"{nx} / {h2} / {pos}")
+        check("Previous at the foot of the build too", await pg.locator("#mp-prev2").count() == 1)
         await pg.click("#mp-prev"); await pg.wait_for_timeout(700)
         check("Previous goes back", (await pg.inner_text("#member-panel h2")).lower() == "hago26")
         await pg.select_option("#mp-build", "exp"); await pg.wait_for_timeout(300)
