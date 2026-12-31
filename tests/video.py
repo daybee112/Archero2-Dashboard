@@ -60,7 +60,10 @@ async def main():
         pg = await c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto("http://127.0.0.1:8795/index.html#roster"); await pg.wait_for_timeout(3000)
         # star counts only go up (Daby 12/30): 20 Mythic stars on file, the video reads 15 → keep 20; Legendary 10 on file, read 15 → 15
-        await pg.evaluate("""(()=>{ const m = window.__memberGet('m-daybee'); m.artifacts = { ...(m.artifacts || {}), mythic: 20, leg: 10 }; window.__store.set('roster/m-daybee', m); window.__fire(); })()""")
+        await pg.evaluate("""(()=>{ const m = window.__memberGet('m-daybee'); m.artifacts = { ...(m.artifacts || {}), mythic: 20, leg: 10 };
+            m.preset = { ...(m.preset || {}), gear: { ...((m.preset || {}).gear || {}), weapon: { set: "Dragoon", q: "Godforge ★5" } } };
+            m.mainBuild = { ...(m.mainBuild || {}), gear: { ...((m.mainBuild || {}).gear || {}), weapon: { set: "Dragoon", q: "Chaotic" } } };
+            window.__store.set('roster/m-daybee', m); window.__fire(); })()""")
         await pg.wait_for_timeout(500)
         check("officer sees Import profile video", await pg.is_visible("#btn-vid"))
         await pg.click("#btn-vid")
@@ -123,11 +126,12 @@ async def main():
         mb = doc.get("mainBuild") or {}
         check("main build saved: gear, runes, incomplete, preset untouched", mb.get("incomplete") is True and mb.get("gear", {}).get("weapon", {}).get("set") == "Dragoon"
               and sum(len(v) for v in mb.get("runes", {}).values()) >= 9 and doc["preset"]["chars"][0]["name"] == "Helix", json.dumps(mb)[:300])
+        check("Godforge on the Expedition preset isn't lowered to the Chaotic read, even with Chaotic on the main build (Daby 12/31)", mb.get("gear", {}).get("weapon", {}).get("q") == "Godforge ★5", json.dumps(mb.get("gear", {}).get("weapon")))
         check("main build includes the mystling", mb.get("mystling") == {"name": "Death Mage", "stars": 9}, json.dumps(mb.get("mystling")))
         inv = (await pg.evaluate("window.__store.get('inventory/m-daybee')"))["inv"]
         check("inventory: Mythic rune not lowered, +3 rune not lowered", inv["runes"].get("Sharp Arrow") == "Mythic" and inv["runes"].get("Sprite Link") == "Legendary+3", json.dumps(inv["runes"]))
         check("inventory: new rune added at its tier", inv["runes"].get("Sprite Multishot") == "Legendary" and inv["runes"].get("Revive") == "Legendary")
-        check("inventory: better gear kept (Godforge not lowered to Chaotic), new slots added", inv["gear"]["weapon"]["Dragoon"] == "Godforge ★1" and inv["gear"]["boots"]["Dragoon"] == "Chaotic", json.dumps(inv["gear"]))
+        check("inventory: better gear kept (Godforge not lowered to Chaotic), new slots added", inv["gear"]["weapon"]["Dragoon"] in ("Godforge ★1", "Godforge ★5") and inv["gear"]["boots"]["Dragoon"] == "Chaotic", json.dumps(inv["gear"]))
         check("inventory: mystling added with stars", inv["mystlings"].get("Death Mage") == 9)
         check("inventory edit logged as a video import", any(e.get("action") == "edited inventory" and e.get("src") == "video" for e in ev + await pg.evaluate("[...window.__store.entries()].filter(([k])=>k.startsWith('audit/u-officer/months')).flatMap(([k,v])=>v.events||[])")))
 
