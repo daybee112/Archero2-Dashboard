@@ -6,6 +6,21 @@
  },
  "releases": [
   {
+   "id": "v12.7.0",
+   "date": "2026-12-30",
+   "by": "Daby",
+   "title": "Gear history by date, more tracking, full editing",
+   "changes": [
+    "Player performance: the season picker lists every season (newest first) and opens on the newest one the player has rounds in.",
+    "DPS and gear: the chart is spaced by date, so gaps show their real length and each swap line sits on its swap date. Lines are numbered to match the swap list, and swaps close together stack their numbers. The key is two plain lines.",
+    "Shading: each set has its color, teal is Mixed (pieces from more than one set) and gray is not recorded. Rounds before a player's first gear record are backfilled with that record's set; gray rounds stay in overall averages and only leave the swap comparisons.",
+    "Gear history shows set names only (\"All 6 Oracle → Dragoon\"); tiers are still saved. A swap saved on a round's day counts from the next round.",
+    "Tracking, not shown yet: tier changes and character star changes on every save path, a separate main-build history from profile videos and main-build edits, and when players join, leave or come back.",
+    "Dates are saved in UTC and shown in your own time zone.",
+    "Player card: officers can pick any set, tier, rune, character and mystling (no inventory limit), and set character stars (★0 to ★8)."
+   ]
+  },
+  {
    "id": "v12.6.0",
    "date": "2026-12-30",
    "by": "Daby",
