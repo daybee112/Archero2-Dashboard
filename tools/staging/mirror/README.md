@@ -4,7 +4,7 @@ Per Daby (2026-12-16): "sync live to staging" means an **exact mirror, Activity 
 
 **Rule (Daby, 2026-12-19): run this sync every time Claude begins working on staging, without being asked.**
 
-Diff-only (since 2026-12-18): after steps 2-3, write only records whose data differs from staging (plus new ones),
+Diff-only (since 2026-12-18; `plan.py` writes every record, so filter to the ones whose data differs, as on 2026-12-31): after steps 2-3, write only records whose data differs from staging (plus new ones),
 not all ~260. 2026-12-19's run wrote 13. Live's count runs a few above what's listable (6 on 12/19): records under
 user IDs that don't appear in the guild data (guests' own settings), not guild data.
 A guest's own `audit/<uid>` record (2026-12-27: `audit/u_yy2fIXz9Ruit8ZlEZgkaXQ`) can be listed on live but staging's rules
@@ -22,7 +22,7 @@ First done 2026-12-16 (252 records). Takes about 70 tool calls, most of them lis
 2. **List live** with `db_list` (`as_file: true`, `limit: 1000`), and add each file with
    `python3 add.py <workdir>/live <collection> <file>`. There is no "list everything": crawl these.
    - top level: `roster`, `expedition`, `opponents`, `observations`, `presets`, `audit`, `meta`, `roadmap`,
-     `inventory`, `notes`, `tg-results`, `triage`
+     `inventory`, `notes`, `tg-results`, `triage`, `reports`, `gearhist`, `buildhist`, `gearsnap` (the last four since v12)
    - `expedition/<week>/rounds` for every week
    - `opponents/<id>/scans` for every opponent (most are empty)
    - per user ID found in the data (grep `u_...`): `audit/<uid>/months`, `presets/<uid>/meta`,
