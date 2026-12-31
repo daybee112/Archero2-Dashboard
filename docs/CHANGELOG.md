@@ -86,6 +86,7 @@ remove them from this list.
 - **v12.6.0:** same for `dashboard/releases/v12.6.0/` (`index.html`, `changelog.json`, `build-data.json`).
 - **v12.7.0:** same for `dashboard/releases/v12.7.0/` (`index.html`, `changelog.json`).
 - **v12.8.0:** same for `dashboard/releases/v12.8.0/` (`index.html`, `changelog.json`).
+- **v12.9.0:** same for `dashboard/releases/v12.9.0/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -180,7 +181,35 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.8.0 — 2026-12-31 — live
+### v12.9.0 — 2026-12-31 — live
+- **Type:** minor (per Daby: "I agree about minor version" … "Go ahead and release this"). Branches `feature/multi-video`,
+  `fix/profile-no-tier-drop` → `staging`; their 2 commits cherry-picked onto `release/v12.9.0`, cut from `main` (held
+  `fix/result-name-snap` stays out) → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.8.0 (platform version `1798713017-45e5`; index.html and changelog.json matched
+  v12.8.0's fingerprints, the other 21 files unchanged).
+- **Headless test before publish:** full suite (`tests/run_all.sh`) on `release/v12.9.0`, 44 files: every counted check
+  passed except run.py's "no JS errors" check, which fails offline as expected. video.py 60/60 (new two-video check and
+  the Godforge-on-preset / Chaotic-on-main-build check).
+- **Changes:**
+  - Video reader takes several videos at once (`#vid-file` `multiple`): read in recording order (lastModified), stills
+    joined into one list, so a player in two videos is one card; "Read N videos"; status counts videos; an unreadable file
+    is named.
+  - Readers never lower a gear tier: `tierFloor(id, set, gears)` takes the highest tier on file for that set in that slot
+    across the main build and the Expedition preset; used by `keepGearTiers` (profile and preset cards) and the preset
+    screenshot import. The profile reader had read Godforge as Chaotic because it only checked the main build, which still
+    had the old all-Chaotic tiers.
+- **Platform version:** `1798753014-2189`
+- **Files** (23; 2 changed):
+  - `index.html` · 985801 bytes · `dfff525420ef90f6b43c908a33aa2fa2bfce3923ad6541460d713c7a227caa6a`
+  - `changelog.json` · 64333 bytes · `eccd09019434021fffbfd32b9e553633ca6748f0c2baffaecf575474a29e2692`
+  - the other 21 unchanged from v12.8.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Data:** before the release, per Daby, main-build gear tiers raised on 78 pieces across 38 players to match the
+  Expedition preset (same set only, nothing lowered; logged).
+- **Archive:** GitHub `main`, release branch `release/v12.9.0`.
+
+### v12.8.0 — 2026-12-31
 - **Type:** minor (per Daby: "push this live as a minor version"). Branches `feature/card-prev-next`, `fix/card-prev-bottom`,
   `fix/log-group-30m`, `feature/roster-edit-mode`, `feature/shared-player-card` (and the mirror-notes doc commit) →
   `staging`; their 19 commits cherry-picked onto `release/v12.8.0`, cut from `main` (held `fix/result-name-snap` stays out) → `main`.

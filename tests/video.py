@@ -60,7 +60,10 @@ async def main():
         pg = await c.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto("http://127.0.0.1:8795/index.html#roster"); await pg.wait_for_timeout(3000)
         # star counts only go up (Daby 12/30): 20 Mythic stars on file, the video reads 15 → keep 20; Legendary 10 on file, read 15 → 15
-        await pg.evaluate("""(()=>{ const m = window.__memberGet('m-daybee'); m.artifacts = { ...(m.artifacts || {}), mythic: 20, leg: 10 }; window.__store.set('roster/m-daybee', m); window.__fire(); })()""")
+        await pg.evaluate("""(()=>{ const m = window.__memberGet('m-daybee'); m.artifacts = { ...(m.artifacts || {}), mythic: 20, leg: 10 };
+            m.preset = { ...(m.preset || {}), gear: { ...((m.preset || {}).gear || {}), weapon: { set: "Dragoon", q: "Godforge ★5" } } };
+            m.mainBuild = { ...(m.mainBuild || {}), gear: { ...((m.mainBuild || {}).gear || {}), weapon: { set: "Dragoon", q: "Chaotic" } } };
+            window.__store.set('roster/m-daybee', m); window.__fire(); })()""")
         await pg.wait_for_timeout(500)
         check("officer sees Import profile video", await pg.is_visible("#btn-vid"))
         await pg.click("#btn-vid")
@@ -73,6 +76,7 @@ async def main():
         stxt = await pg.inner_text("#vid-status"); print("status:", stxt)
         check("no unread screens on a clean run", await pg.locator("#vid-result .hintbox.err").count() == 0)
         ex = await pg.evaluate("window.__lastVid ? window.__lastVid.stills.map(x => x.extra.length) : null")
+        n1 = await pg.evaluate("window.__lastVid ? window.__lastVid.stills.length : 0")
         print("extras per still:", ex)
         check("extra frames kept only for Runes screens (the clip has 2)", ex is not None and sum(1 for n in ex if n) in (1, 2) and sum(1 for n in ex if n) <= 2, str(ex))
         n = int(stxt.split()[1])
@@ -122,11 +126,12 @@ async def main():
         mb = doc.get("mainBuild") or {}
         check("main build saved: gear, runes, incomplete, preset untouched", mb.get("incomplete") is True and mb.get("gear", {}).get("weapon", {}).get("set") == "Dragoon"
               and sum(len(v) for v in mb.get("runes", {}).values()) >= 9 and doc["preset"]["chars"][0]["name"] == "Helix", json.dumps(mb)[:300])
+        check("Godforge on the Expedition preset isn't lowered to the Chaotic read, even with Chaotic on the main build (Daby 12/31)", mb.get("gear", {}).get("weapon", {}).get("q") == "Godforge ★5", json.dumps(mb.get("gear", {}).get("weapon")))
         check("main build includes the mystling", mb.get("mystling") == {"name": "Death Mage", "stars": 9}, json.dumps(mb.get("mystling")))
         inv = (await pg.evaluate("window.__store.get('inventory/m-daybee')"))["inv"]
         check("inventory: Mythic rune not lowered, +3 rune not lowered", inv["runes"].get("Sharp Arrow") == "Mythic" and inv["runes"].get("Sprite Link") == "Legendary+3", json.dumps(inv["runes"]))
         check("inventory: new rune added at its tier", inv["runes"].get("Sprite Multishot") == "Legendary" and inv["runes"].get("Revive") == "Legendary")
-        check("inventory: better gear kept (Godforge not lowered to Chaotic), new slots added", inv["gear"]["weapon"]["Dragoon"] == "Godforge ★1" and inv["gear"]["boots"]["Dragoon"] == "Chaotic", json.dumps(inv["gear"]))
+        check("inventory: better gear kept (Godforge not lowered to Chaotic), new slots added", inv["gear"]["weapon"]["Dragoon"] in ("Godforge ★1", "Godforge ★5") and inv["gear"]["boots"]["Dragoon"] == "Chaotic", json.dumps(inv["gear"]))
         check("inventory: mystling added with stars", inv["mystlings"].get("Death Mage") == 9)
         check("inventory edit logged as a video import", any(e.get("action") == "edited inventory" and e.get("src") == "video" for e in ev + await pg.evaluate("[...window.__store.entries()].filter(([k])=>k.startsWith('audit/u-officer/months')).flatMap(([k,v])=>v.events||[])")))
 
@@ -212,6 +217,18 @@ async def main():
         st4 = await p4.inner_text("#vid-status")
         check("fallback finds the same screens", st4.startswith("Found 1") and "2 players" in st4, st4)
         await c4.close()
+        # several videos at once (Daby 12/31): read one after another in recording order, joined into one list of screens
+        import shutil, time; FIX2 = "/tmp/profile-video-2.mp4"; shutil.copy(FIX, FIX2); _os.utime(FIX2, (time.time(), time.time()))
+        c5 = await b.new_context(viewport={"width": 1280, "height": 900}); await c5.add_init_script("window.__expose = true;" + MOCK + SCRIPT)
+        p5 = await c5.new_page(); p5.on("pageerror", lambda e: errs.append(str(e)))
+        await p5.goto("http://127.0.0.1:8795/index.html#roster"); await p5.wait_for_timeout(2500)
+        await p5.click("#btn-vid"); await p5.set_input_files("#vid-file", [FIX2, FIX])
+        check("picking two videos: the button says Read 2 videos", (await p5.inner_text("#btn-vid-read")).strip() == "Read 2 videos")
+        await p5.click("#btn-vid-read")
+        await p5.wait_for_function("document.querySelector('#vid-status').textContent.startsWith('Found') || document.querySelector('#vid-status').classList.contains('err')", timeout=400000)
+        st5 = await p5.inner_text("#vid-status"); n2 = await p5.evaluate("window.__lastVid.stills.length")
+        check("both videos read into one list (twice the screens of one)", n2 == 2 * n1 and "in 2 videos" in st5, f"{n2} vs {n1}: {st5}")
+        await c5.close()
         check("no page errors", not errs, str(errs[:3]))
         await b.close()
     print(f"{sum(res)} / {len(res)}")

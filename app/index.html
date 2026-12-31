@@ -947,13 +947,13 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       <div class="row" style="justify-content:space-between"><h2>Import a profile video</h2><button type="button" class="btn ghost" id="btn-vid-close">Close</button></div>
       <ol class="steps small">
         <li>In game, open the guild's member list and <b>screen-record</b> while you go through players one at a time: tap a player, then show their <b>Namecard</b>, <b>Gear</b>, <b>Runes</b>, <b>Mystling</b> and <b>Artifact</b> tabs (on Artifact, wait until the red and gold star totals show under the grid), then go back to the list for the next player. Pause about a second on each screen.</li>
-        <li>Pick whose roster it is and the video. The video stays on this device: the dashboard pulls out one still picture per screen and only those go to Claude (uses some of your Claude usage).</li>
+        <li>Pick whose roster it is and one or more videos. Several videos are read one after another in the order they were recorded, as if they were one (start each with a Namecard, or for lanes and presets with a lane's Team Info). Videos stay on this device: the dashboard pulls out one still picture per screen and only those go to Claude (uses some of your Claude usage).</li>
         <li>Check each player and correct anything that's wrong: every value can be changed, and red outlines mark what the reader wasn't sure about. Nothing saves until you tap <b>Save</b>. Blank values aren't saved.</li>
       </ol>
       <div class="controls">
         <div class="field"><label for="vid-target">Whose roster</label><select id="vid-target"></select></div>
         <div class="field" id="vid-newopp-f" hidden><label for="vid-newopp">Opponent guild name</label><input type="text" id="vid-newopp" maxlength="40"></div>
-        <div class="field"><label for="vid-file">Video</label><input type="file" id="vid-file" accept="video/*"></div>
+        <div class="field"><label for="vid-file">Videos</label><input type="file" id="vid-file" accept="video/*" multiple></div>
       </div>
       <div class="row"><button type="button" class="btn" id="btn-vid-read" disabled>Read video</button><button type="button" class="btn ghost" id="btn-vid-stop" hidden>Stop</button><span id="vid-status" class="small"></span></div>
       <div id="vid-preview-box" hidden></div>
@@ -1360,11 +1360,18 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   const keepTier = (readG, fileG) => !!(readG && fileG && readG.set && readG.q && readG.set === fileG.set && gq(fileG.q) > gq(readG.q));
   // review cards: apply the rule to the draft for whoever the card is matched to now (redone when the match changes);
   // a slot the officer changed by hand is left alone
-  function keepGearTiers(d, fileGear) {
+  // A piece's tier belongs to the account, not to one build (Daby 12/31: the profile reader dropped Godforge to Chaotic
+  // because the main build still had the old Chaotic), so the floor is the highest tier on file for that set in that slot
+  // across every build passed in (main build and Expedition preset).
+  function tierFloor(id, set, gears) {
+    let best = null; for (const G of gears) { const f = G && G[id]; if (f && f.set && f.set === set && f.q && (!best || gq(f.q) > gq(best.q))) best = f; }
+    return best;
+  }
+  function keepGearTiers(d, ...fileGears) {
     for (const { id } of D.gearSlots) { const g = d.gear[id]; if (!g || g.byHand) continue;
       if (g.readQ === undefined) g.readQ = g.q || "";
       g.q = g.readQ; g.kept = null;
-      const f = fileGear && fileGear[id];
+      const f = tierFloor(id, g.set, fileGears);
       if (keepTier({ set: g.set, q: g.readQ }, f)) { g.q = f.q; g.kept = g.readQ; } }
   }
   // the same for star counts (Daby 12/30): artifact star totals and a mystling's stars only go up in the game, so a lower
@@ -5839,7 +5846,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
     $("vid-newopp-f").hidden = sel.value !== "__new";
   }
-  function vidReady() { $("btn-vid-read").disabled = !$("vid-file").files.length || ($("vid-target").value === "__new" && !$("vid-newopp").value.trim()); }
+  function vidReady() { const n = $("vid-file").files.length; $("btn-vid-read").disabled = !n || ($("vid-target").value === "__new" && !$("vid-newopp").value.trim());
+    $("btn-vid-read").textContent = n > 1 ? `Read ${n} videos` : "Read video"; }
   $("btn-vid").addEventListener("click", () => {
     if (vidPending() && $("exp-uploads-reader").contains($("vid-panel"))) return openVidPanel();   // a read (or its review) is still going in Uploads
     parkVidPanel(); vidTargets(); vidReady(); $("vid-panel").hidden = false; $("vid-panel").scrollIntoView({ block: "start", behavior: "smooth" }); });
@@ -6316,7 +6324,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   }
   $("btn-vid-read").addEventListener("click", async () => {
     const st = $("vid-status"), res = $("vid-result"); res.replaceChildren();
-    const file = $("vid-file").files[0]; if (!file) return;
+    // one or more videos (Daby 12/31), read in recording order and joined into one list of screens
+    const files = [...$("vid-file").files].sort((a, z) => (a.lastModified || 0) - (z.lastModified || 0)); if (!files.length) return;
     const target = $("vid-target").value, oppName = target === "__new" ? $("vid-newopp").value.trim() : target;
     const sample = window.claude && typeof claude.use === "function" ? await claude.use("sample") : null;
     if (!sample) { st.className = "small err"; st.textContent = "Reading videos isn't available here. Open this page inside Claude."; return; }
@@ -6325,9 +6334,14 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     $("btn-vid-read").disabled = true; $("btn-vid-stop").hidden = false; st.className = "small";
     vidBusy = true; dockState = "busy"; dockSync();
     try {
-      let stills;
-      try { stills = await videoStills(file, signal, (f, n) => { st.textContent = `Finding screens in the video… ${Math.round(f * 100)}% (${n} so far)`; }, target === "__presets" ? { allExtra: true, extraEvery: 3 } : {}); }
-      catch (e) { if (e.message === "stopped") throw e; st.className = "small err"; st.textContent = "This browser couldn't open the video. On iPhone, set Settings → Camera → Formats to Most Compatible and record again."; return; }
+      const stills = [];
+      for (let k = 0; k < files.length; k++) {
+        const which = files.length > 1 ? `video ${k + 1} of ${files.length}` : "the video", before = stills.length;
+        try { stills.push(...await videoStills(files[k], signal, (f, n) => { st.textContent = `Finding screens in ${which}… ${Math.round(f * 100)}% (${before + n} so far)`; }, target === "__presets" ? { allExtra: true, extraEvery: 3 } : {})); }
+        catch (e) { if (e.message === "stopped") throw e; st.className = "small err";
+          st.textContent = `This browser couldn't open ${files.length > 1 ? `${which} (${files[k].name})` : "the video"}. On iPhone, set Settings → Camera → Formats to Most Compatible and record again.`; return; }
+      }
+      const inVids = files.length > 1 ? ` in ${files.length} videos` : "";
       if (!stills.length) { st.className = "small err"; st.textContent = "No still screens found. Pause about a second on each screen while recording."; return; }
       let maxImgs = VID.BATCH; try { const lim = await sample.limits(); maxImgs = Math.max(1, Math.min(VID.BATCH, lim?.images?.maxCount || VID.BATCH)); } catch {}
       const screens = stills.map((_, k) => ({ i: k + 1, type: "unread" }));
@@ -6338,7 +6352,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         await vidPresets(screens, stills, (t) => { st.textContent = t; });
         lastVid = { stills, screens, mode: "presets", maxImgs }; if (window.__expose) window.__lastVid = lastVid;
         const g = presetGroup(screens), nReg = LANES.reduce((a, l) => a + g.lists[l].length, 0) + g.subs.length;
-        st.textContent = `Found ${stills.length} screens: ${nReg} registered players and ${g.presets.length} preset${g.presets.length === 1 ? "" : "s"}. Check who each preset belongs to, correct anything, then save.`;
+        st.textContent = `Found ${stills.length} screens${inVids}: ${nReg} registered players and ${g.presets.length} preset${g.presets.length === 1 ? "" : "s"}. Check who each preset belongs to, correct anything, then save.`;
         renderPresetResult(g, screens, stills);
         return;
       }
@@ -6349,10 +6363,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       await vidGear(screens, stills, (t) => { st.textContent = t; });
       lastVid = { stills, screens, oppName: target === "__us" ? null : oppName, maxImgs }; if (window.__expose) window.__lastVid = lastVid;
       const { players } = vidGroup(screens);
-      st.textContent = `Found ${stills.length} screens and ${players.length} player${players.length === 1 ? "" : "s"}. Check and correct anything, then save.`;
+      st.textContent = `Found ${stills.length} screens${inVids} and ${players.length} player${players.length === 1 ? "" : "s"}. Check and correct anything, then save.`;
       vidShow();
     } catch (e) {
-      st.className = "small"; st.textContent = e && e.message === "stopped" ? "Stopped." : "Something went wrong reading the video.";
+      st.className = "small"; st.textContent = e && e.message === "stopped" ? "Stopped." : `Something went wrong reading the video${files.length > 1 ? "s" : ""}.`;
     } finally { $("btn-vid-read").disabled = false; $("btn-vid-stop").hidden = true; vidReady();
       vidBusy = false; dockState = st.textContent === "Stopped." ? null : "done"; dockSync(); }
   });
@@ -6794,7 +6808,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         const sum = el("div", { class: "small row", style: "gap:8px;align-items:center" }, el("span", {}, el("b", { text: title + ": " }), summary + " · ")), lnk = el("a", { href: "#", text: "edit", "data-f": "edit-" + title.toLowerCase() }); sum.append(lnk);
         const show = () => { sum.hidden = true; body.hidden = false; if (!built) { built = true; body.append(el("b", { class: "small", text: title })); build(body); } };
         lnk.addEventListener("click", (e) => { e.preventDefault(); show(); }); box.append(sum, body); body.hidden = true; if (open) show(); return box; };
-      keepGearTiers(d, m && now ? now.gear : null);
+      keepGearTiers(d, m && now ? now.gear : null, m?.mainBuild?.gear || null);
       const gs = vidGearSummary(draftGear(d)), gearIssues = D.gearSlots.some(({ id }) => d.unsure.has("g-" + id)), nKept = D.gearSlots.filter(({ id }) => d.gear[id] && d.gear[id].kept).length;
       const gSwap = (id, f) => !!(m && d.gear[id] && d.gear[id].set && f && f[id] && f[id].set && f[id].set !== d.gear[id].set), nSwap = D.gearSlots.filter(({ id }) => gSwap(id, now && now.gear)).length;
       card.append(fold("Gear", ([gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "not read") + (nKept ? ` · ${nKept} higher tier${nKept > 1 ? "s" : ""} on file kept` : "") + (nSwap ? ` · ${nSwap} set swap${nSwap > 1 ? "s" : ""}` : ""), gearIssues || nSwap > 0, (body) => {
@@ -7062,7 +7076,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         box.append(sum, body); body.hidden = true; if (open) { body.append(el("b", { class: "small", text: title })); show(); }
         return box;
       };
-      keepGearTiers(d, m?.mainBuild?.gear || null);
+      keepGearTiers(d, m?.mainBuild?.gear || null, m?.preset?.gear || null);
       const gs = vidGearSummary(draftGear(d)), gearIssues = D.gearSlots.some(({ id }) => d.unsure.has("g-" + id));
       const mg = m?.mainBuild?.gear || null, gSwapP = (id) => !!(m && d.gear[id] && d.gear[id].set && mg && mg[id] && mg[id].set && mg[id].set !== d.gear[id].set), nSwapP = D.gearSlots.filter(({ id }) => gSwapP(id)).length;
       card.append(fold("Gear", (d.sawGear || Object.values(d.gear).some(g => g.set) ? [gs.gearSet, gs.gearQ, gs.gearNote].filter(Boolean).join(" · ") || "shown but not read: fill in the slots" : "not in the video") + (nSwapP ? ` · ${nSwapP} set swap${nSwapP > 1 ? "s" : ""}` : ""), gearIssues || nSwapP > 0, (body) => {
@@ -7216,7 +7230,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       nm.preset.chars = nm.preset.chars || [null, null, null];
       [0, 1, 2].forEach(i => { if (r.chars[i]) nm.preset.chars[i] = r.chars[i]; });
       nm.preset.gear = nm.preset.gear || {};
-      for (const { id } of D.gearSlots) if (r.gear[id]) { const o = nm.preset.gear[id] || {}, ng = { set: r.gear[id].set || o.set || "", q: r.gear[id].q || o.q || "" }; if (keepTier(ng, o)) ng.q = o.q; nm.preset.gear[id] = ng; }   // never lower a tier on file
+      for (const { id } of D.gearSlots) if (r.gear[id]) { const o = nm.preset.gear[id] || {}, ng = { set: r.gear[id].set || o.set || "", q: r.gear[id].q || o.q || "" }; const fl = tierFloor(id, ng.set, [nm.preset.gear, nm.mainBuild?.gear]); if (keepTier(ng, fl)) ng.q = fl.q; nm.preset.gear[id] = ng; }   // never lower a tier on file (either build)
       nm.preset.gearAssumed = (nm.preset.gearAssumed || []).filter(s => !r.gear[s]);
       nm.preset.runes = nm.preset.runes || {};
       for (const t of RTYPES) if (r.runes[t].length) nm.preset.runes[t] = r.runes[t];
