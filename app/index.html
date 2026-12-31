@@ -3990,7 +3990,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           GV.has ? { heading: "Gear changes", bullets: [...[...GV.items].reverse().map(c => `${c.n ? "(" + c.n + ") " : ""}${ghDay(c.date)}: ${c.groups.map(g => `${g.label} ${g.from ? gearQ(g.from) + " → " : ""}${gearQ(g.to)}`).join("; ")} · ${c.cmp.t}${c.cmp.lbl ? c.cmp.lbl + " · " + c.cmp.n : ""}`),
               GV.start ? `${ghDay(GV.start.date)}: ${GV.start.late ? "gear record starts with" : "started on"} ${GV.start.groups.map(g => g.label + " " + gearQ(g.to)).join("; ")}${GV.start.full ? ` · full set first recorded ${ghDay(GV.start.full)}` : ""}${GV.start.unrec ? ` · ${GV.start.unrec} round${GV.start.unrec > 1 ? "s" : ""} before ${ghDay(GV.start.date)} ${GV.start.unrec > 1 ? "have" : "has"} no gear on record` : ""}` : ""].filter(Boolean),
             notes: ["Before Dec 29, dates are when the roster was updated, which can be after the gear changed."] } : null,
-          { heading: "Rounds", table: { columns: [{ label: "Round", w: 3 }, { label: "Lane", w: 0.6 }, { label: "Damage", align: "right" }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.85 }, { label: "Dmg taken", align: "right", w: 1.15 }, { label: "×lane", align: "right", w: 0.85 }, { label: "Healed", align: "right" }, { label: "×lane", align: "right", w: 0.85 }, { label: "Time alive", align: "right", w: 1.15 }, { label: "×lane", align: "right", w: 0.85 }],
+          { heading: "Rounds", table: { columns: [{ label: "Round", w: 3 }, { label: "Lane", w: 0.6, sep: true }, { label: "Damage", align: "right", sep: true }, { label: "DPS", align: "right" }, { label: "×lane", align: "right", w: 0.85 }, { label: "Dmg taken", align: "right", w: 1.15, sep: true }, { label: "×lane", align: "right", w: 0.85 }, { label: "Healed", align: "right", sep: true }, { label: "×lane", align: "right", w: 0.85 }, { label: "Time alive", align: "right", w: 1.15, sep: true }, { label: "×lane", align: "right", w: 0.85 }],
             rows: [...rows].reverse().map(x => [`${x.date} R${x.round} vs ${x.opponent}`, { text: (x.anchor ? "⚓" : "") + LANE_SHORT[x.lane], color: x.laneRes === "won" ? "good" : x.laneRes === "lost" ? "bad" : null }, x.dmg != null ? fmtK(x.dmg) : "—",
               x.dps != null ? fmtK(x.dps) + (x.counts ? "" : "*") + (x === S.best ? " ★" : "") : "—", x.idx != null ? x.idx.toFixed(1) + "×" : "—",
               x.taken && x.t ? fmtK(x.taken / x.t) : "—", x.takenIdx != null ? x.takenIdx.toFixed(1) + "×" : "—", x.heal != null && x.t ? fmtK(x.heal / x.t) : "—", x.healIdx != null ? x.healIdx.toFixed(1) + "×" : "—",
@@ -9701,6 +9701,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           });
           c.textAlign = "left";
         }, rowH));
+        // section lines (Daby 12/31): a column with sep: true gets a line down its left edge, heading to last row, like the screen
+        if (cols.some(cl => cl.sep)) { const h0 = y - ty0; push((c, yy) => { c.strokeStyle = G ? "rgba(255,255,255,.16)" : C.line; c.lineWidth = 1;
+          cols.forEach((cl, i) => { if (!cl.sep) return; const xx = Math.round(xs[i]) + 0.5; c.beginPath(); c.moveTo(xx, yy - h0 + 2); c.lineTo(xx, yy - 2); c.stroke(); }); }, 0); }
         tb.h = y - ty0;
         if (G) y += 6;
         if (s.note) { measure.font = font(12); y += 4; for (const ln of noteSplit(s.note).flatMap(t => wrapText(measure, t, inner))) bare.push([P, yBase + y, inner, 17]), push((c, yy) => { c.font = font(12); c.fillStyle = C.muted; c.fillText(ln, P, yy + 13); }, 17); }
