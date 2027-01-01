@@ -90,7 +90,7 @@ Each color family means one thing only:
 
 - **One copy button per report, round or card.** If there's more than one thing to copy, it's a single **Copy ▾** with a menu (Copy text, Copy image, Copy plan…). If there's only one, it's a single button labeled for what it copies (**Copy image**).
 - **Same spot everywhere:** the right end of the report's or round's title row. A long title gets cut off with "…" to make room.
-- Text for Discord splits into parts past 2,000 characters ("Copy text, part 1 of 2").
+- Text for Discord is always one message, 2,000 characters at most; it is never split into parts (Daby, 2027-01-01). Write copy text to fit; anything past the limit is cut at a whole line and ends with "…".
 - Only list options that exist right now (no results options before a round is played).
 
 ## 10. Tables and lists
