@@ -17,13 +17,13 @@ async def main():
         await ctx.add_init_script("window.__expose = true;" + MOCK)
         pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto("http://127.0.0.1:8799/index.html#reports"); await pg.wait_for_timeout(2500)
-        # splitting
-        parts = await pg.evaluate("window.__discordParts(Array.from({length: 40}, (_, i) => 'Paragraph ' + i + ' ' + 'x'.repeat(90)).join('\\n\\n'))")
-        check("long text splits into parts under 2,000 characters, at blank lines", len(parts) >= 2 and all(len(x) <= 2000 for x in parts) and all(not x.startswith("\n") for x in parts), str([len(x) for x in parts]))
-        one = await pg.evaluate("window.__discordParts('short text')")
-        check("short text stays one part", one == ["short text"], str(one))
-        huge = await pg.evaluate("window.__discordParts('y'.repeat(5000))")
-        check("a single huge paragraph still splits", len(huge) == 3 and all(len(x) <= 2000 for x in huge), str([len(x) for x in huge]))
+        # Daby 1/1: copied text is never split; past 2,000 characters it's cut at a whole line into one message
+        long = await pg.evaluate("window.__fitDiscord(Array.from({length: 40}, (_, i) => 'Line ' + i + ' ' + 'x'.repeat(90)).join('\\n'))")
+        check("long text becomes one message under 2,000 characters, cut at a line, ending with …", len(long) <= 2000 and long.endswith("…") and "\n" in long and long.split("\n")[-1].startswith("Line "), f"len={len(long)} end={long[-20:]!r}")
+        one = await pg.evaluate("window.__fitDiscord('short text')")
+        check("short text is untouched", one == "short text", str(one))
+        huge = await pg.evaluate("window.__fitDiscord('y'.repeat(5000))")
+        check("a single huge paragraph is cut to one message", len(huge) <= 2000 and huge.endswith("…"), str(len(huge)))
         # final week: the saved recap's ranking is used in the text
         wk = await pg.evaluate("(()=>{const w=window.__allWeeks().find(w=>window.__weekResultsMd && /final results/.test(window.__weekResultsMd(w.id))); return w && w.id})()")
         check("there's a finished week in the test data", bool(wk), str(wk))
@@ -53,7 +53,7 @@ async def main():
             box = await p2.evaluate("(()=>{const r=document.querySelector('.copylist').getBoundingClientRect(); return [r.left, r.right, innerWidth]})()")
             check("…menu stays on a 390px screen", box[0] >= 0 and box[1] <= box[2], str(box))
             ntext = len([x for x in m["items"] if x.startswith("Copy text")])
-            if ntext > 1: check("…long text comes as numbered parts", f"Copy text, part 1 of {ntext}" in m["items"] and f"Copy text, part {ntext} of {ntext}" in m["items"], str(m["items"]))
+            check("…text is one menu item, never parts", ntext == 1 and not any(", part " in x for x in m["items"]), str(m["items"]))
             await p2.keyboard.press("ArrowDown"); f2 = await p2.evaluate("document.activeElement.textContent")
             check("…arrow keys move through the items", f2 != m["focus"], f2)
             await p2.keyboard.press("Escape"); await p2.wait_for_timeout(100)
@@ -101,8 +101,11 @@ async def main():
                 await p2.evaluate("void (navigator.clipboard.writeText = () => Promise.reject(new Error('no')))")
                 await p2.click(".copylist [role=menuitem]:text-matches('^Copy results text')"); await p2.wait_for_timeout(200)
                 pre = await p2.text_content("#discord-dlg pre")
-                # Daby 12/27: the results text is the screen's Round results card (per lane, per player), so it can come in parts
-                check("round: results text is the Round results card, titled by round, with season, week and a readable date", re.match(r"^\S+ \*\*R\d", pre) and "Season " in pre and "2026-" not in pre and ", Nov " in pre and "DPS" in pre, repr(pre[:200]) + f" len={len(pre)}")
+                # Daby 1/1 (option A): scoreboard, top damage dealers, their best, each lane's players with stats, takeaways; one message
+                check("round: results text opens with the round, result and a readable date", re.match(r"^\S+ \*\*R\d+ vs .+ · (WON|LOST|DRAW) ", pre) and ", Nov " in pre and "2026-" not in pre, repr(pre[:120]))
+                check("…one scoreboard line per lane, then top damage dealers", len(re.findall(r"^(✅|❌|➖) \*\*(Left|Middle|Right)\*\* ", pre, re.M)) == 3 and "🔥 **Top damage dealers:**" in pre, repr(pre[:400]))
+                check("…each lane lists our deployed players with DPS", len(re.findall(r"^\*\*(Left|Middle|Right)\*\* · ⚓ ", pre, re.M)) == 3 and len(re.findall(r"^- .+ · \d+(\.\d+)?[KM] DPS", pre, re.M)) >= 18, repr(pre[400:900]))
+                check("…one Discord message", len(pre) <= 2000, f"len={len(pre)}")
                 await p2.keyboard.press("Escape")
                 check("no copy buttons left on the round's cards", await p2.locator(".briefing button:has-text('Copy')").count() == 0)
             else: check("rounds show the Copy button", False, "no #round-copy on the open round")

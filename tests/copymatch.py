@@ -4,7 +4,7 @@
 import os as _os, re
 HERE = _os.path.dirname(_os.path.abspath(__file__))
 APP = _os.path.join(HERE, "..", "app")
-import asyncio, threading, http.server, functools, json
+import asyncio, re, threading, http.server, functools, json
 from playwright.async_api import async_playwright
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8799), functools.partial(http.server.SimpleHTTPRequestHandler, directory=APP))
 srv.RequestHandlerClass.log_message = lambda *a: None
@@ -83,11 +83,11 @@ async def main():
             await pg.evaluate("void (navigator.clipboard.writeText = () => Promise.reject(new Error('no')))")
             await pg.click("#round-copy"); await pg.click(".copylist [role=menuitem]:text-matches('^Copy results text')"); await pg.wait_for_timeout(200)
             pre = await pg.text_content("#discord-dlg pre"); await pg.keyboard.press("Escape")
-            check("round results text: one Discord message, each lane with Us/Them lines", len(pre) <= 2000 and pre.count("\nUs: ") == 3, f"len={len(pre)}")
+            check("round results text: one Discord message with a scoreboard line per lane", len(pre) <= 2000 and len(re.findall(r"^(✅|❌|➖) \*\*(Left|Middle|Right)\*\* ", pre, re.M)) == 3, f"len={len(pre)}")
             await pg.click("#round-copy"); await pg.wait_for_timeout(250)
             ritems = await pg.eval_on_selector_all(".copylist [role=menuitem]", "l=>l.map(x=>x.textContent)"); await pg.keyboard.press("Escape")
             check("round results text is a single menu item (no parts)", sum(1 for x in ritems if x.startswith("Copy results text")) == 1 and not any(x.startswith("Copy results text, part") for x in ritems), str(ritems))
-            check("round results text names each lane's anchor on both sides", pre.count("Us: ⚓") == 3 and pre.count("Them: ⚓") in (0, 3))
+            check("round results text names each lane's anchor with its players", len(re.findall(r"^\*\*(Left|Middle|Right)\*\* · ⚓ ", pre, re.M)) == 3)
             # second pass (Daby 12/27): the lane board's lines, ours and theirs, are in the text and the image
             board = await pg.eval_on_selector_all(".laneboard .lanecard .small.muted", "l=>l.map(x=>x.textContent.trim()).filter(t=>/^⚓|^Avg DPS sum|^DPS est/.test(t))")
             await pg.evaluate("window.__lastImgSpec=null"); await pg.click("#round-copy"); await pg.click(".copylist [role=menuitem]:text-is('Copy results image')"); await pg.wait_for_timeout(1500)
@@ -97,7 +97,11 @@ async def main():
             pairs = [[g.get("sub") for g in (sec.get("grid") or []) if g] for sec in spec["sections"] if sec.get("grid")]
             same = lambda a: a and len(a) == 2 and a[0].startswith("⚓") and "lane HP" in a[0] and "power" in a[0] and bool(a[1])
             check("round image: our and their summary lines say the same things", pairs and all(same(p[0]) and (len(p) < 2 or same(p[1]) or p[1] == ["Their lineup wasn't recorded."]) for p in pairs), str(pairs[:1]))
-            check("round image tables: Player, Damage, Time, DPS", any(g and g.get("table") and [c["label"] for c in g["table"]["columns"]] == ["Player", "Damage", "Time", "DPS"] for sec in spec["sections"] for g in (sec.get("grid") or [])))
+            check("round image tables: Player, Damage, DPS, Damage taken, Healed, Time", any(g and g.get("table") and [c["label"] for c in g["table"]["columns"]] == ["Player", "Damage", "DPS", "Damage taken", "Healed", "Time"] for sec in spec["sections"] for g in (sec.get("grid") or [])))
+            nums = [c for sec in spec["sections"] for g in (sec.get("grid") or []) if g and g.get("table") for c in g["table"]["columns"][1:]]
+            check("…number columns evenly weighted (Damage, DPS, Healed equal)", nums and len({c.get("w", 1) for c in nums if c["label"] in ("Damage", "DPS", "Healed")}) == 1, str([(c["label"], c.get("w", 1)) for c in nums[:5]]))
+            plan = next((sec for sec in spec["sections"] if sec.get("heading") == "Plan"), None)
+            check("…the plan is bullets, not one block", (plan is None and not spec.get("_hasStrategy")) or (plan and len(plan.get("bullets") or []) >= 1), str(plan)[:200])
         else: check("a played round to check", False)
         check("no page errors", not errs, str(errs[:2]))
         await b.close()

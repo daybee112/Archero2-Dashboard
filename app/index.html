@@ -1118,7 +1118,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           <p><b>Update your Expedition preset.</b> Change it on the Builds tab, or on the Builds card in your Roster profile: tap anything to change it, and it saves right away. The card can also fill it from screenshots (your preset screen, plus a second after swiping the gear row). Your main build is there too: pick Main build and use your profile's Gear and Runes tabs. The Builds tab and your profile stay in sync, and whichever you changed last wins. Do this whenever you change your in-game preset, since officers plan lanes from it.</p>
           <p><b>Check how you did in Expedition.</b> Go to Expedition, then Roster, and tap your name. You'll see your damage, seconds survived and DPS for every round, plus your average over your last 6 rounds using your current build preset. <b>← Back</b> at the top returns to the roster.</p>
           <p><b>Read the plan for a round.</b> Go to Expedition, then Rounds, and pick the round. The <b>Round plan</b> at the top explains the lineup. Tap <b>Show the full plan</b> if it's cut off.</p>
-          <p><b>Share something on Discord.</b> Every report, round and table has one copy button at the right end of its title. Where there's more than one thing to copy it says <b>Copy ▾</b> and opens a menu (for a round: <b>Copy plan</b>, then <b>Copy results text</b> and <b>Copy results image</b> once it's played); otherwise it says what it copies, like <b>Copy image</b>. Text keeps its Discord formatting and comes in parts when it's past Discord's 2,000-character limit. If your browser blocks copying, the text or picture opens so you can copy or save it yourself.</p>
+          <p><b>Share something on Discord.</b> Every report, round and table has one copy button at the right end of its title. Where there's more than one thing to copy it says <b>Copy ▾</b> and opens a menu (for a round: <b>Copy plan</b>, then <b>Copy results text</b> and <b>Copy results image</b> once it's played); otherwise it says what it copies, like <b>Copy image</b>. Text keeps its Discord formatting and is always one Discord message (2,000 characters at most). If your browser blocks copying, the text or picture opens so you can copy or save it yourself.</p>
           <p><b>See who changed something.</b> Tap the version number at the top right, then <b>Activity log</b>. Filter by person or type of change, or search for a player or field. Each entry shows what changed, before → after. Members' entries say "(member)", and results Claude adds from screenshots say "by Claude". <b>Export (CSV)</b> downloads everything.</p>
           <p><b>Send an idea or report a bug.</b> Go to <b>What's next</b>, then <b>Ideas &amp; bug reports</b>. Pick Idea or Bug, give it a short title and details, and press <b>Send</b>. Everyone can see it, and officers reply right on it. You can edit or withdraw it until an officer replies.</p>
           <p><b>Test a build.</b> On Training Ground, pick a saved build, run the Training Dummy 3 times for 1 minute each, and enter your results. Post them to the leaderboard or keep them private.</p>
@@ -7624,7 +7624,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return LANES.map(ln => {
       const igns = r.our?.[ln]?.players || [], os = ourLaneStats(igns), lr = r.laneResults?.[ln] || {}, anc = (r.result && r.our?.[ln]?.anchor) || os.anchor;
       const tl = theirLanes ? (theirLanes[ln]?.players || []) : [], ts = tl.length ? theirLaneStats(r.opponent, tl) : null, tAnc = ts ? (theirLanes[ln].anchor || ts.anchor) : null;
-      const line = (st) => st && st.dmg != null && st.surv ? { dmg: fmtK(st.dmg), t: st.surv + "s", dps: fmtK(st.dmg / st.surv) } : st && st.dmg != null ? { dmg: fmtK(st.dmg), t: "", dps: st.dps ? fmtK(st.dps) : "" } : st && st.dps ? { dmg: "", t: "", dps: fmtK(st.dps) } : null;
+      const extra = (st) => ({ taken: st.taken != null ? fmtK(st.taken) : "", heal: st.heal != null ? fmtK(st.heal) : "", died: st.survPct != null && st.survPct < 100 });
+      const line = (st) => st && st.dmg != null && st.surv ? { dmg: fmtK(st.dmg), t: st.surv + "s", dps: fmtK(st.dmg / st.surv), dpsN: st.dmg / st.surv, ...extra(st) } : st && st.dmg != null ? { dmg: fmtK(st.dmg), t: "", dps: st.dps ? fmtK(st.dps) : "", dpsN: st.dps || 0, ...extra(st) } : st && st.dps ? { dmg: "", t: "", dps: fmtK(st.dps), dpsN: st.dps, ...extra(st) } : null;
       const ours = byPower(igns, (n) => { const m = memberByName(n); return m?.power?.m ?? m?.power ?? null; }).map(ign => {
         const m = memberByName(ign), ws = m ? weaponSet(m) : ""; return { ign, gear: ws, anchor: ign === anc, ...(line((r.stats || []).find(x => x.ign === ign)) || { dmg: "", t: "", dps: "" }) }; });
       const theirs = ts ? byPower(tl, (x) => oppPlayerInfo(r.opponent, x).scan?.power ?? null).map(n => { const g = gearOf(oppPlayerInfo(r.opponent, n).scan);
@@ -7639,35 +7640,47 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         note: lr.note || "", ours, theirs };
     });
   }
-  // Daby 12/28: one Discord message (2,000 characters at most): each lane's result, both sides in the same few numbers,
-  // our top 3 and their best by DPS; round notes after that only while they fit
+  // Daby 1/1 (option A): one Discord message, never split. Scoreboard (one line per lane), top damage dealers, their best,
+  // then each lane's deployed players with DPS and damage (deaths marked), then up to 3 takeaways (keyNotes, else notes).
+  // Past 2,000 characters: drop players' damage, then takeaways from the end, then cut at a line.
   function roundResultsText(w, r) {
     const word = r.result === "W" ? "WON" : r.result === "L" ? "LOST" : "DRAW", B = roundBoard(w, r), LIM = DISCORD_MAX;
-    const best = (list, k) => list.filter(x => x.dps).map(x => ({ ...x, v: parseFloat(x.dps) * (/M$/.test(x.dps) ? 1000 : 1) })).sort((p, q) => q.v - p.v).slice(0, k).map(x => `${x.ign} ${x.dps}`).join(", ");
-    const head = [`${r.result === "W" ? "🏆" : "⚔️"} **R${r.n} vs ${r.opponent}: ${word} ${(r.score || "").replace("-", "–")}**`, `*${seasonLabel(w.id)} · ${r.date ? dayLabel(r.date) : weekRange(w.id)}*`];
-    const lanes = B.map(b => { const L = [`**${b.label} · ${b.result === "won" ? "✅ won" : b.result === "lost" ? "❌ lost" : b.result || "no result"}${b.dur ? ` in ${b.dur}s` : ""}**`];
-      L.push(`Us: ${b.our.join(" · ")}`); if (b.their) L.push(`Them: ${b.their.join(" · ")}`);
-      const ob = best(b.ours, 3), tb = best(b.theirs, 1); if (ob || tb) L.push(`Top DPS: ${ob || "—"}${tb ? ` · theirs ${tb}` : ""}`);
-      return L.join("\n"); });
-    let out = [...head, "", lanes.join("\n\n")].join("\n");
-    const notes = r.notes ? noteLines(r.notes) : [];
-    if (notes.length) { let add = "\n\n📝 **Notes**"; for (const n of notes) { const ln = `\n- ${n}`; if ((out + add + ln).length > LIM) break; add += ln; } if (add.includes("\n- ")) out += add; }
-    return out.length > LIM ? out.slice(0, LIM - 1) + "…" : out;
+    const mark = (res) => res === "won" ? "✅" : res === "lost" ? "❌" : "➖";
+    const head = [`${r.result === "W" ? "🏆" : "⚔️"} **R${r.n} vs ${r.opponent} · ${word} ${(r.score || "").replace("-", "–")}**${r.date ? ` · ${dayLabel(r.date)}` : ""}`];
+    const board = B.map(b => `${mark(b.result)} **${b.label}** ${b.ourDmg != null ? b.ourDmg.toFixed(2) + "M" : "—"} vs ${b.theirDmg != null ? b.theirDmg.toFixed(2) + "M" : "—"}${b.dur ? ` · ${b.dur}s` : ""}${b.ourAlive != null ? ` · ${b.ourAlive} of ${b.ours.length || 8} alive` : ""}`);
+    const ours = B.flatMap(b => b.ours.filter(x => x.dpsN).map(x => ({ ...x, lane: b.label }))).sort((p, q) => q.dpsN - p.dpsN);
+    const theirs = B.flatMap(b => b.theirs.filter(x => x.dpsN).map(x => ({ ...x, lane: b.label }))).sort((p, q) => q.dpsN - p.dpsN);
+    const tops = [];
+    if (ours.length) tops.push(`🔥 **Top damage dealers:** ${ours.slice(0, 3).map(x => `${x.ign} ${x.dps}`).join(" · ")}`);
+    if (theirs.length) tops.push(`🎯 **Their best:** ${theirs[0].ign} ${theirs[0].dps} (${theirs[0].lane})`);
+    const laneBlock = (b, withDmg) => {
+      const anc = b.ours.find(x => x.anchor), list = b.ours.slice().sort((p, q) => (q.dpsN || 0) - (p.dpsN || 0));
+      return [`**${b.label}**${anc ? ` · ⚓ ${anc.ign}` : ""}`, ...list.map(x => `- ${x.ign} · ${x.dps ? x.dps + " DPS" : "no stats"}${withDmg && x.dmg ? ` · ${x.dmg}` : ""}${x.died ? ` · died at ${x.t}` : ""}`)].join("\n");
+    };
+    const takes = (r.keyNotes && r.keyNotes.length ? r.keyNotes : r.notes ? noteLines(r.notes) : []).slice(0, 3);
+    const build = (withDmg, nTakes) => [head.join("\n"), board.join("\n"), tops.join("\n"), ...B.filter(b => b.ours.length).map(b => laneBlock(b, withDmg)),
+      nTakes ? `📝 **Takeaways**\n${takes.slice(0, nTakes).map(t => `- ${t}`).join("\n")}` : ""].filter(Boolean).join("\n\n");
+    let out = build(true, takes.length);
+    if (out.length > LIM) out = build(false, takes.length);
+    for (let n = takes.length - 1; out.length > LIM && n >= 0; n--) out = build(false, n);
+    return fitDiscord(out);
   }
+  // Daby 1/1: plan in short as bullets; Damage, DPS, Damage taken, Healed, Time in even columns (damage columns first)
+  function planBullets(text) { return noteLines(text || "").flatMap(x => x.split(/;\s+/)).map(x => x.replace(/[.;]\s*$/, "").trim()).filter(Boolean); }
   function roundResultsSpec(w, r) {
-    const B = roundBoard(w, r), cols = [{ label: "Player", w: 2 }, { label: "Damage", align: "right" }, { label: "Time", align: "right", w: 0.7 }, { label: "DPS", align: "right" }];
-    const rows = (list) => list.map(x => [{ text: `${x.gear ? x.gear[0] + " " : ""}${x.ign}${x.anchor ? " ⚓" : ""}`, bar: x.gear || "line" }, x.dmg || "—", x.t || "—", x.dps || "—"]);
+    const B = roundBoard(w, r), cols = [{ label: "Player", w: 2.1 }, { label: "Damage", align: "right" }, { label: "DPS", align: "right" }, { label: "Damage taken", align: "right", w: 1.3 }, { label: "Healed", align: "right" }, { label: "Time", align: "right", w: 0.8 }];
+    const rows = (list) => list.map(x => [{ text: `${x.gear ? x.gear[0] + " " : ""}${x.ign}${x.anchor ? " ⚓" : ""}`, bar: x.gear || "line" }, x.dmg || "—", x.dps || "—", x.taken || "—", x.heal || "—", x.t || "—"]);
     const sections = [];
-    if (r.strategy) sections.push({ sub: [`Plan in short: ${r.strategy}`] });
+    if (r.strategy) sections.push({ heading: "Plan", bullets: planBullets(r.strategy) });
     for (const b of B) {
       sections.push({ raw: true, tone: b.result, heading: `${b.label} · ${b.result === "won" ? "✅ won" : b.result === "lost" ? "❌ lost" : b.result || "no result"}${b.dur ? ` in ${b.dur}s` : ""}` });
       sections.push({ grid: [{ heading: "ArchAcademy", minor: "us", sub: b.our, table: { columns: cols, rows: rows(b.ours) } },
         b.theirs.length ? { heading: r.opponent, minor: "them", sub: b.their, table: { columns: cols, rows: rows(b.theirs) } } : { heading: r.opponent, minor: "them", sub: ["Their lineup wasn't recorded."] }] });
       if (b.note) sections.push({ notes: [b.note] });
     }
-    sections.push({ notes: ["⚓ = anchor · lane HP = the anchor's artifact bonus for the whole lane · color bar = gear set · Time = seconds survived · DPS = damage ÷ seconds survived."] });
+    sections.push({ notes: ["⚓ = anchor · lane HP = the anchor's artifact bonus for the whole lane · color bar = gear set · DPS = damage ÷ seconds survived · Time = seconds survived"] });
     if (r.notes) sections.push({ heading: "Notes", bullets: noteLines(r.notes) });
-    return { title: `R${r.n} vs ${r.opponent}: ${r.result === "W" ? "won" : r.result === "L" ? "lost" : "draw"} ${(r.score || "").replace("-", "–")}`, subtitle: `${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + dayLabel(r.date) : ""}`, w: 900, sections };
+    return { title: `R${r.n} vs ${r.opponent}: ${r.result === "W" ? "won" : r.result === "L" ? "lost" : "draw"} ${(r.score || "").replace("-", "–")}`, subtitle: `${seasonLabel(w.id)} · ${weekRange(w.id)}${r.date ? " · " + dayLabel(r.date) : ""}`, w: 1240, sections };
   }
   function planDetails(w, r) {
     const b = roundBriefing(w, r); if (!b) return null;
@@ -9814,18 +9827,15 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // one limit for the splitter and the texts built to fit one message (Daby 12/28: Season text split at 1,900 though built
   // for 2,000). Discord counts characters; .length counts an emoji as 2, so this never undercounts
   const DISCORD_MAX = 2000;
-  function discordParts(text, n = DISCORD_MAX) {
-    const out = []; let cur = "";
-    for (const para of String(text).split("\n\n")) {
-      if (cur && cur.length + para.length + 2 > n) { out.push(cur); cur = ""; }
-      cur = cur ? cur + "\n\n" + para : para;
-      while (cur.length > n) { const cut = cur.lastIndexOf("\n", n) > 0 ? cur.lastIndexOf("\n", n) : n; out.push(cur.slice(0, cut)); cur = cur.slice(cut).replace(/^\n/, ""); }
-    }
-    if (cur) out.push(cur);
-    return out;
+  // Daby 1/1: copied text is always one Discord message. Past the limit, cut at the last whole line and end with "…".
+  function fitDiscord(text, n = DISCORD_MAX) {
+    if (text.length <= n) return text;
+    const cut = text.slice(0, n - 1), at = cut.lastIndexOf("\n");
+    return (at > n * 0.5 ? cut.slice(0, at) : cut).replace(/\s+$/, "") + "…";
   }
+
   // Copy buttons (Daby 12/21, docs/STYLE-GUIDE.md §9): one per report, round or card, at the right end of its title row.
-  // items: { label, text: fn } (Discord text, split into parts past 2,000 characters) or { label, image: specFn }; falsy items are skipped.
+  // items: { label, text: fn } (Discord text, always one message: cut to fit past 2,000 characters) or { label, image: specFn }; falsy items are skipped.
   // One item that copies in one go → a plain button named for it; anything more → "Copy ▾" with a menu.
   function copyMenu(items, id) {
     items = items.filter(Boolean);
@@ -9850,10 +9860,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const copyText = async (t, all, msg) => { try { await navigator.clipboard.writeText(t); copied.add(t); flash(msg); } catch { showText(all); } };
     const entries = () => items.flatMap(it => {
       if (it.image) return [{ label: it.label, run: () => shareImage(it.image(), b) }];
-      const all = it.text(), parts = discordParts(all), noun = it.label.replace(/^Copy\s+/i, "");
+      const all = it.text(), t = fitDiscord(all), noun = it.label.replace(/^Copy\s+/i, "");
       const cap = noun.charAt(0).toUpperCase() + noun.slice(1);
-      return parts.map((t, i) => ({ label: (parts.length > 1 ? `${it.label}, part ${i + 1} of ${parts.length}` : it.label) + (copied.has(t) ? " ✓" : ""),
-        run: () => copyText(t, all, parts.length > 1 ? `Part ${i + 1} copied ✓` : `${cap} copied ✓`) }));
+      // Daby 1/1: never split into parts; text past 2,000 characters is cut to one message and the button says so
+      return [{ label: it.label + (copied.has(t) ? " ✓" : ""), run: () => copyText(t, all, t.length < all.length ? "Copied (cut to fit Discord)" : `${cap} copied ✓`) }];
     });
     const open = (list) => {
       menu = el("div", { class: "copylist", role: "menu", "aria-label": "Copy" }, ...list.map(x => { const it = el("button", { type: "button", class: "copyitem", role: "menuitem", text: x.label });
@@ -9902,7 +9912,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     document.addEventListener("keydown", esc);
     document.body.append(ov); closeB.focus();
   }
-  if (window.__expose) { window.__discordParts = (t, n) => discordParts(t, n); }   // tests only
+  if (window.__expose) { window.__fitDiscord = (t, n) => fitDiscord(t, n); }   // tests only
 
   // ================= start =================
   function refreshAll() {
