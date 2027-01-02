@@ -24,6 +24,9 @@ async def main():
         check("short text is untouched", one == "short text", str(one))
         huge = await pg.evaluate("window.__fitDiscord('y'.repeat(5000))")
         check("a single huge paragraph is cut to one message", len(huge) <= 2000 and huge.endswith("…"), str(len(huge)))
+        # Daby 1/1: exact time alive (survSec) for DPS and display
+        ex = await pg.evaluate("[window.__survOf({surv: 9, survSec: 9.42}), window.__survTxt({surv: 9, survSec: 9.42}), window.__survOf({surv: 15}), window.__survTxt({surv: 15}), Math.round(853820 / window.__survOf({surv: 9, survSec: 9.42}))]")
+        check("exact time alive: DPS divides by 9.42s, shown as 9.4s; full-fight players keep whole seconds", ex == [9.42, "9.4s", 15, "15s", 90639], str(ex))
         # final week: the saved recap's ranking is used in the text
         wk = await pg.evaluate("(()=>{const w=window.__allWeeks().find(w=>window.__weekResultsMd && /final results/.test(window.__weekResultsMd(w.id))); return w && w.id})()")
         check("there's a finished week in the test data", bool(wk), str(wk))
