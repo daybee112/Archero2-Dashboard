@@ -7607,11 +7607,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       lines.push("", `**${LANE_LABEL[l]} (anchor: ${anchor || "?"}${anchor && st.hp ? `, +${Math.round(st.hp)}% lane HP` : ""})**${bits.length ? " · " + bits.join(" · ") : ""}`);
       const alive = lr.ourAlive != null ? `${lr.ourAlive} of ${ps.length || 8} alive at the end` : "";
       if (alive || lr.note) lines.push(`*${[alive, lr.note].filter(Boolean).join(". ")}*`);
-      const rows = (r.stats || []).filter(s => s.lane === l).map(s => ({ s, dps: s.surv ? s.dmg / s.surv : null })).sort((a, z) => (z.dps ?? z.s.dmg / 1e3) - (a.dps ?? a.s.dmg / 1e3));
+      const rows = (r.stats || []).filter(s => s.lane === l).map(s => ({ s, dps: survOf(s) ? s.dmg / survOf(s) : null })).sort((a, z) => (z.dps ?? z.s.dmg / 1e3) - (a.dps ?? a.s.dmg / 1e3));
       for (const { s, dps } of rows) {
         const m = memberByName(s.ign), off = (r.offSet || []).includes(s.ign);
         const gear = off ? "earlier gear set" : (m && weaponSet(m)) || "";
-        lines.push(`- ${s.ign}${gear ? " · " + gear : ""} · ${dps != null ? fmtK(dps) + " DPS" : fmtK(s.dmg) + " dmg"}${dps != null ? ` (${fmtK(s.dmg)} in ${s.surv}s)` : ""}`);
+        lines.push(`- ${s.ign}${gear ? " · " + gear : ""} · ${dps != null ? fmtK(dps) + " DPS" : fmtK(s.dmg) + " dmg"}${dps != null ? ` (${fmtK(s.dmg)} in ${survTxt(s)})` : ""}`);
       }
     }
     if (r.notes) lines.push("", "📝 **Notes**", ...noteLines(r.notes).map(l => { const m = l.match(/^([A-Z][\w '’-]{1,24}):\s+(.*)$/); return m ? `- **${m[1]}:** ${m[2]}` : `- ${l}`; }));
@@ -7625,7 +7625,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       const igns = r.our?.[ln]?.players || [], os = ourLaneStats(igns), lr = r.laneResults?.[ln] || {}, anc = (r.result && r.our?.[ln]?.anchor) || os.anchor;
       const tl = theirLanes ? (theirLanes[ln]?.players || []) : [], ts = tl.length ? theirLaneStats(r.opponent, tl) : null, tAnc = ts ? (theirLanes[ln].anchor || ts.anchor) : null;
       const extra = (st) => ({ taken: st.taken != null ? fmtK(st.taken) : "", heal: st.heal != null ? fmtK(st.heal) : "", died: st.survPct != null && st.survPct < 100 });
-      const line = (st) => st && st.dmg != null && st.surv ? { dmg: fmtK(st.dmg), t: st.surv + "s", dps: fmtK(st.dmg / st.surv), dpsN: st.dmg / st.surv, ...extra(st) } : st && st.dmg != null ? { dmg: fmtK(st.dmg), t: "", dps: st.dps ? fmtK(st.dps) : "", dpsN: st.dps || 0, ...extra(st) } : st && st.dps ? { dmg: "", t: "", dps: fmtK(st.dps), dpsN: st.dps, ...extra(st) } : null;
+      const line = (st) => st && st.dmg != null && st.surv ? { dmg: fmtK(st.dmg), t: survTxt(st), dps: fmtK(st.dmg / survOf(st)), dpsN: st.dmg / survOf(st), ...extra(st) } : st && st.dmg != null ? { dmg: fmtK(st.dmg), t: "", dps: st.dps ? fmtK(st.dps) : "", dpsN: st.dps || 0, ...extra(st) } : st && st.dps ? { dmg: "", t: "", dps: fmtK(st.dps), dpsN: st.dps, ...extra(st) } : null;
       const ours = byPower(igns, (n) => { const m = memberByName(n); return m?.power?.m ?? m?.power ?? null; }).map(ign => {
         const m = memberByName(ign), ws = m ? weaponSet(m) : ""; return { ign, gear: ws, anchor: ign === anc, ...(line((r.stats || []).find(x => x.ign === ign)) || { dmg: "", t: "", dps: "" }) }; });
       const theirs = ts ? byPower(tl, (x) => oppPlayerInfo(r.opponent, x).scan?.power ?? null).map(n => { const g = gearOf(oppPlayerInfo(r.opponent, n).scan);
@@ -7851,7 +7851,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     }
     // top DPS this week (players with 2+ counted rounds)
     const per = {};
-    for (const r of played) if (!r.partialStats && !r.noDps) for (const st of (r.stats || [])) if (st.surv && !(r.offSet || []).includes(st.ign)) (per[st.ign] = per[st.ign] || []).push(st.dmg / st.surv);
+    for (const r of played) if (!r.partialStats && !r.noDps) for (const st of (r.stats || [])) if (st.surv && !(r.offSet || []).includes(st.ign)) (per[st.ign] = per[st.ign] || []).push(st.dmg / survOf(st));
     const top = Object.entries(per).filter(([, a]) => a.length >= 2).map(([ign, a]) => ({ ign, n: a.length, avg: a.reduce((x, y) => x + y, 0) / a.length })).sort((a, z) => z.avg - a.avg).slice(0, 3);
     const aa = final && standings ? standings.find(g => g.guild === "ArchAcademy") : null;
     return { played, total, final, rounds, wins, losses, standings, missing, top, dmg: aa && aa.dmg != null ? aa.dmg : rounds.reduce((a, x) => a + x.ourDmg, 0), lessons: final ? (w.lessons || []) : [] };
@@ -8017,7 +8017,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
         for (const ign of byPower(igns, (n) => { const m = memberByName(n); return m?.power?.m ?? m?.power ?? null; })) {   // highest power first (Daby 12/19)
           const st = (r.stats || []).find(x => x.ign === ign);
           list.append(el("div", { class: "prow" }, playerChip(ign, ign === ((r.result && recAnchor) || os.anchor) ? " ⚓" : "", r.result ? weaponSetOn(ign, r) : null),
-            st && st.dmg != null ? el("span", { class: "small muted", text: `${fmtK(st.dmg)}${st.surv ? ` · ${st.surv}s · ${fmtRate(st.dmg / st.surv)}` : ""}` })
+            st && st.dmg != null ? el("span", { class: "small muted", text: `${fmtK(st.dmg)}${st.surv ? ` · ${survTxt(st)} · ${fmtRate(st.dmg / survOf(st))}` : ""}` })
               : (() => { const a = dpsAvg5(ign); if (a) return el("span", { class: "small muted", title: `Average of the last ${a.n} counted round${a.n > 1 ? "s" : ""}`, text: `avg ${fmtRate(a.avg)}` });
                   const m = memberByName(ign), e = m ? estDps(m) : null; return el("span", { class: "small muted", title: "No counted rounds on this gear yet; estimate from gear set", text: e ? `est. ${fmtRate(e.v)}` : "no data yet" }); })()));
         }
@@ -8035,7 +8035,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
           const info = oppPlayerInfo(r.opponent, n), g = gearOf(info.scan);
           const st = (r.theirStats || []).find(x => x.name === n);
           list.append(el("div", { class: "prow" }, el("span", { class: "pchip" + (g ? " g-" + g : ""), title: info.scan ? `${n} · ${info.scan.mythic ?? "?"} / ${info.scan.leg ?? "?"} artifacts · ${info.scan.gear || "gear ?"}` : n }, el("b", { text: g ? g[0] : "?" }), " ", guildLink(r.opponent, n), n === (theirLanes[ln].anchor || ts.anchor) ? " ⚓" : ""),
-            el("span", { class: "small muted", text: st && st.dmg != null && st.surv ? `${fmtK(st.dmg)} · ${st.surv}s · ${fmtRate(st.dmg / st.surv)}`
+            el("span", { class: "small muted", text: st && st.dmg != null && st.surv ? `${fmtK(st.dmg)} · ${survTxt(st)} · ${fmtRate(st.dmg / survOf(st))}`
               : st && st.dmg != null ? `${fmtK(st.dmg)}${st.dps ? ` · ${fmtRate(st.dps)}` : ""}` : st && st.dps ? `${fmtRate(st.dps)}` : info.dps ? `avg ${fmtRate(info.dps)}` : "" })));
         }
         theirCard.append(list);
@@ -8458,9 +8458,9 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
             return el("td", { class: "small" }, L.role ? el("span", { class: "chip neutral", text: L.role }) : null,
               dur ? el("div", { class: "muted", text: `fight ${dur}s` }) : null,
               ...order.map(p => { const st = h.stats.find(x => x.name === p && x.lane === l) || h.stats.find(x => x.name === p);
-                const dps = st ? (st.dps || (st.dmg != null && st.surv ? st.dmg / st.surv : null)) : null;
+                const dps = st ? (st.dps || (st.dmg != null && survOf(st) ? st.dmg / survOf(st) : null)) : null;
                 return el("div", { class: "hp" }, p === L.anchor ? "⚓ " : "", el(p === L.anchor ? "b" : "span", { text: p }),
-                  st ? el("span", { class: "muted", text: ` · ${dps ? fmtRate(dps) : "—"}${st.surv ? ` · ${st.surv}s${dur && st.surv >= dur ? " ✓" : ""}` : ""}` }) : null); }),
+                  st ? el("span", { class: "muted", text: ` · ${dps ? fmtRate(dps) : "—"}${st.surv ? ` · ${survTxt(st)}${dur && st.surv >= dur ? " ✓" : ""}` : ""}` }) : null); }),
               !ps.length ? el("div", { class: "muted", text: L.partial ? "not recorded" : "" }) : null);
           })));
         t.append(tb);
@@ -9828,6 +9828,10 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
   // for 2,000). Discord counts characters; .length counts an emoji as 2, so this never undercounts
   const DISCORD_MAX = 2000;
   // Daby 1/1: copied text is always one Discord message. Past the limit, cut at the last whole line and end with "…".
+  // Daby 1/1: exact time alive. The results reader saves survSec (from the %, to a fraction of a second) when a player died
+  // before the fight's end; DPS divides by it, and it shows to one decimal. Everyone alive at the end has whole seconds.
+  function survOf(st) { return st ? (st.survSec || st.surv || 0) : 0; }
+  function survTxt(st) { return st && st.survSec ? `${Math.round(st.survSec * 10) / 10}s` : st && st.surv ? `${st.surv}s` : ""; }
   function fitDiscord(text, n = DISCORD_MAX) {
     if (text.length <= n) return text;
     const cut = text.slice(0, n - 1), at = cut.lastIndexOf("\n");
@@ -9912,7 +9916,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     document.addEventListener("keydown", esc);
     document.body.append(ov); closeB.focus();
   }
-  if (window.__expose) { window.__fitDiscord = (t, n) => fitDiscord(t, n); }   // tests only
+  if (window.__expose) { window.__fitDiscord = (t, n) => fitDiscord(t, n); window.__survOf = survOf; window.__survTxt = survTxt; }   // tests only
 
   // ================= start =================
   function refreshAll() {
