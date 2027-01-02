@@ -7463,7 +7463,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       // whatever the guild names or whether powers are known (per Daby)
       const gs = (w.group || []).slice(0, 4);
       while (gs.length < 4) gs.push(null);
-      head.append(el("div", { class: "small muted", text: "Guilds" }), el("div", { class: "guildgrid small" }, ...gs.map(g => g
+      const mcopy = (w.rounds || []).some(r => r.opponent) ? copyMenu([{ label: "Copy matchup text", text: () => weekMatchupText(w) }, { label: "Copy matchup image", image: () => weekMatchupSpec(w) }], "week-matchup-copy") : null;
+      head.append(el("div", { class: "row", style: "justify-content:space-between;align-items:center;gap:8px" }, el("div", { class: "small muted", text: "Guilds" }), mcopy), el("div", { class: "guildgrid small" }, ...gs.map(g => g
         ? el("div", { class: "gcell", title: g.guild + (g.power ? " · " + guildPow(g.power) : "") }, el("b", { class: "gname" }, guildLink(g.guild)), el("span", { class: "muted gpow", text: g.power ? guildPow(g.power) : "—" }))
         : el("div", { class: "gcell muted", text: "—" }))));
     }
@@ -7535,6 +7536,174 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       played ? { label: "Copy results text", text: () => roundResultsText(w, r) } : null,
       played ? { label: "Copy results image", image: () => roundResultsSpec(w, r) } : null], "round-copy");
   }
+  // ----- Week matchup (Daby 1/1): the four guilds like the game's Guild Expedition screen, turned so we're on top and the
+  // Round 1 opponent faces us; each corner keeps the game's colour (ours red/orange, Round 1 blue, Round 2 violet, Round 3
+  // crimson), blended, with light streaks, embers and frost. No game art (plain shields). Drawn in the page: no canvas
+  // blur filter (iPhone Safari lacks it), glows come from shadows and gradients.
+  const mdFmt = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  function weekDates(w) {
+    const s = weekTuesday(w.id), e = new Date(s); e.setDate(e.getDate() + 6);
+    const f = (d, m) => d.toLocaleDateString("en-US", m ? { month: "short", day: "numeric" } : { day: "numeric" });
+    return `${f(s, true)} – ${f(e, s.getMonth() !== e.getMonth())}`;
+  }
+  function matchupGuilds(w) {
+    const g = (name) => (w.group || []).find(x => x.guild === name) || {};
+    const rs = (w.rounds || []).filter(r => r.opponent).sort((a, z) => a.n - z.n);
+    const pos = { 1: "bottom", 2: "left", 3: "right" };
+    const out = [{ pos: "top", us: true, name: "ArchAcademy", ...g("ArchAcademy") }];
+    for (const r of rs) if (pos[r.n]) out.push({ pos: pos[r.n], n: r.n, date: r.date, name: r.opponent, ...g(r.opponent) });
+    return out;
+  }
+  function weekMatchupText(w) {
+    const lines = (w.rounds || []).filter(r => r.opponent).sort((a, z) => a.n - z.n)
+      .map(r => `**R${r.n}**${r.date ? " · " + mdFmt(r.date) : ""} · vs **${r.opponent}**`);
+    return `⚔️ **Expedition · Week of ${weekDates(w)}** ⚔️\n\n${lines.join("\n")}\n\nGood luck everyone 🏆`;
+  }
+  function drawMatchup(w) {
+    const MW = 1080, MH = 1350, TOP = 150, BOT = 90, cx = MW / 2, cy = TOP + (MH - TOP - BOT) / 2;
+    const COL = { top: [[120, 20, 30], [255, 120, 40]], bottom: [[10, 40, 130], [40, 190, 255]], left: [[45, 20, 120], [170, 80, 255]], right: [[90, 10, 40], [235, 50, 90]] };
+    const SECS = { right: 0, bottom: Math.PI / 2, left: Math.PI, top: -Math.PI / 2 };
+    const rgb = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a == null ? 1 : a})`;
+    let seed = 11; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const U = (a, b) => a + (b - a) * rnd();
+    const cv = document.createElement("canvas"); cv.width = MW; cv.height = MH;
+    const c = cv.getContext("2d");
+    // colour sections: worked out on a quarter-size grid, then scaled up smoothly
+    const sm = document.createElement("canvas"); sm.width = MW / 4; sm.height = Math.ceil(MH / 4);
+    const sc = sm.getContext("2d"), im = sc.createImageData(sm.width, sm.height), maxd = Math.hypot(sm.width, sm.height) * 0.62;
+    for (let y = 0; y < sm.height; y++) for (let x = 0; x < sm.width; x++) {
+      const dx = x - cx / 4, dy = (y - cy / 4) * 1.15, a = Math.atan2(dy, dx), t = Math.pow(Math.max(0, 1 - Math.hypot(dx, dy) / maxd), 1.6);
+      let tot = 0; const acc = [0, 0, 0];
+      for (const [k, a0] of Object.entries(SECS)) {
+        const diff = Math.abs(((a - a0 + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
+        const wg = Math.pow(Math.max(0, 1 - diff / (Math.PI / 2.1)), 1.6) + 1e-6, [o, i] = COL[k];
+        for (let j = 0; j < 3; j++) acc[j] += (o[j] + (i[j] - o[j]) * t) * wg;
+        tot += wg;
+      }
+      const p = (y * sm.width + x) * 4; im.data[p] = acc[0] / tot; im.data[p + 1] = acc[1] / tot; im.data[p + 2] = acc[2] / tot; im.data[p + 3] = 255;
+    }
+    sc.putImageData(im, 0, 0);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high"; c.drawImage(sm, 0, 0, MW, MH);
+    // light streaks
+    c.lineCap = "round";
+    for (let i = 0; i < 90; i++) {
+      const a = U(0, 2 * Math.PI), r0 = U(120, 420), r1 = r0 + U(120, 700);
+      c.strokeStyle = `rgba(255,240,220,${U(25, 90) / 255 * 0.4})`; c.lineWidth = U(1, 4);
+      c.beginPath(); c.moveTo(cx + r0 * Math.cos(a), cy + r0 * Math.sin(a)); c.lineTo(cx + r1 * Math.cos(a), cy + r1 * Math.sin(a)); c.stroke();
+    }
+    // centre flash and a four-point flare behind the VS
+    c.save(); c.translate(cx, cy); c.scale(1, 0.8);
+    const fg = c.createRadialGradient(0, 0, 0, 0, 0, 470);
+    fg.addColorStop(0, "rgba(255,235,180,.95)"); fg.addColorStop(0.22, "rgba(255,235,180,.82)"); fg.addColorStop(0.42, "rgba(255,235,180,.58)");
+    fg.addColorStop(0.66, "rgba(255,235,180,.3)"); fg.addColorStop(1, "rgba(255,235,180,0)");
+    c.fillStyle = fg; c.fillRect(-470, -470, 940, 940); c.restore();
+    c.save(); c.shadowColor = "rgba(255,250,230,.9)"; c.shadowBlur = 12;
+    const L = 520, T = 16;
+    c.fillStyle = "rgba(255,250,230,.6)"; c.beginPath(); c.moveTo(cx - L, cy); c.lineTo(cx, cy - T); c.lineTo(cx + L, cy); c.lineTo(cx, cy + T); c.closePath(); c.fill();
+    c.fillStyle = "rgba(255,250,230,.16)"; c.beginPath(); c.moveTo(cx, cy - L * 0.7); c.lineTo(cx + T, cy); c.lineTo(cx, cy + L * 0.7); c.lineTo(cx - T, cy); c.closePath(); c.fill();
+    c.restore();
+    // embers in the warm corners, frost flecks in the cool ones
+    for (let i = 0; i < 160; i++) {
+      const x = U(0, MW), y = U(TOP, MH - BOT), a = Math.atan2((y - cy) * 1.15, x - cx), r = U(1.5, 5);
+      const warm = a > -3 * Math.PI / 4 && a < Math.PI / 4;
+      if (warm) { c.fillStyle = `rgba(255,${Math.round(U(150, 220))},80,${U(90, 200) / 255})`; c.beginPath(); c.ellipse(x, y, r, r * 1.8, 0, 0, 2 * Math.PI); c.fill(); }
+      else { c.fillStyle = `rgba(200,235,255,${U(70, 170) / 255})`; c.fillRect(x - r * 0.6, y - r * 0.6, r * 1.2, r * 1.2); }
+    }
+    // the frame
+    c.fillStyle = "rgba(8,8,24,.92)"; c.fillRect(0, 0, MW, TOP); c.fillRect(0, MH - BOT, MW, BOT);
+    const F = IMG.head;
+    const font = (x, sz, wt) => { x.font = `${wt || 700} ${sz}px ${F}`; };
+    // text with a dark outline; slant = the italic lean the game's type has
+    const say = (x, s, px, py, sz, fill, sw, sfill, align, slant, wt) => {
+      x.save(); x.translate(px, py); if (slant) x.transform(1, 0, -0.2, 1, 0, 0);
+      font(x, sz, wt); x.textAlign = align || "center"; x.textBaseline = "middle"; x.lineJoin = "round";
+      if (sw) { x.lineWidth = sw * 2; x.strokeStyle = sfill || "#0a0a1e"; x.strokeText(s, 0, 0); }
+      x.fillStyle = fill; x.fillText(s, 0, 0); x.restore();
+    };
+    const width = (x, s, sz, wt) => { font(x, sz, wt); return x.measureText(s).width * 1.05; };
+    const rr = (x, x0, y0, x1, y1, r) => { x.beginPath(); x.moveTo(x0 + r, y0); x.arcTo(x1, y0, x1, y1, r); x.arcTo(x1, y1, x0, y1, r); x.arcTo(x0, y1, x0, y0, r); x.arcTo(x0, y0, x1, y0, r); x.closePath(); };
+    const pill = (x, x0, y0, x1, y1, r) => { rr(x, x0, y0, x1, y1, r == null ? (y1 - y0) / 2 : r); x.fillStyle = "rgba(12,14,38,.78)"; x.fill(); };
+    const poly = (x, pts, fill) => { x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.closePath(); x.fillStyle = fill; x.fill(); };
+    // a plain winged shield with a chevron, no game emblems
+    const crest = (x, px, py, s, c1, c2) => {
+      const wing = [[px - s * 1.5, py - s * 0.6], [px - s * 0.7, py - s * 0.9], [px - s * 0.7, py + s * 0.3]];
+      poly(x, wing, "rgb(245,210,120)"); poly(x, wing.map(([a, b]) => [2 * px - a, b]), "rgb(245,210,120)");
+      const sh = [[px - s * 0.8, py - s], [px + s * 0.8, py - s], [px + s * 0.8, py + s * 0.2], [px, py + s * 1.1], [px - s * 0.8, py + s * 0.2]];
+      poly(x, sh, "rgb(255,225,130)"); poly(x, sh.map(([a, b]) => [px + (a - px) * 0.78, py + (b - py) * 0.78]), rgb(c1));
+      poly(x, [[px - s * 0.62, py - s * 0.05], [px, py + s * 0.45], [px + s * 0.62, py - s * 0.05], [px + s * 0.62, py + s * 0.2], [px, py + s * 0.7], [px - s * 0.62, py + s * 0.2]], rgb(c2));
+    };
+    const pow = (m) => m == null ? null : m >= 1000 ? (m / 1000).toFixed(2) + "B" : Number(m).toFixed(2) + "M";
+    const tag = (g) => g.us ? null : ("Round " + g.n + (g.date ? " · " + mdFmt(g.date) : "")).toUpperCase();
+    // the guild blocks go on their own layer so one soft shadow sits under all of them
+    const lay = document.createElement("canvas"); lay.width = MW; lay.height = MH; const d = lay.getContext("2d");
+    for (const g of matchupGuilds(w)) {
+      const [o, i] = COL[g.pos], items = [pow(g.power), g.tier || null, g.level != null && g.level !== "" ? "Level: " + g.level : null];
+      if (g.pos === "top" || g.pos === "bottom") {
+        const y = g.pos === "top" ? TOP + 150 : MH - BOT - 190;
+        let nsz = 34; while (nsz > 22 && width(d, g.name, nsz) > 520) nsz -= 2;
+        const nw = width(d, g.name, nsz) + 150;
+        pill(d, cx - nw / 2, y - 34, cx + nw / 2, y + 34);
+        if (g.us) { rr(d, cx - nw / 2, y - 34, cx + nw / 2, y + 34, 34); d.lineWidth = 4; d.strokeStyle = "#fff"; d.stroke(); }
+        crest(d, cx - nw / 2 + 48, y - 4, 30, o, i);
+        say(d, g.name, cx + 30, y, nsz, "#fff", 3, "#0a0a1e", "center", true);
+        const ws = [200, 300, 180], row = items.map((t, k) => t && { t, w: ws[k], gold: k === 0 }).filter(Boolean), gap = 14;
+        let x = cx - (row.reduce((s, r) => s + r.w, 0) + gap * (row.length - 1)) / 2;
+        for (const r of row) {
+          pill(d, x, y + 60, x + r.w, y + 112);
+          say(d, r.t, x + r.w / 2, y + 86, r.gold ? 30 : 19, r.gold ? "rgb(255,230,140)" : "#fff", 2, "#0a0a1e", "center", true);
+          x += r.w + gap;
+        }
+        const tg = tag(g);
+        if (tg) {
+          const tw = width(d, tg, 20) + 50, ty = y - 66;
+          rr(d, cx - tw / 2, ty - 22, cx + tw / 2, ty + 22, 12); d.fillStyle = "rgb(255,208,60)"; d.fill(); d.lineWidth = 3; d.strokeStyle = "rgb(150,80,0)"; d.stroke();
+          say(d, tg, cx, ty + 1, 20, "rgb(110,50,0)", 0, null, "center", true);
+        }
+      } else {
+        const left = g.pos === "left", BW = 340, x0 = left ? 36 : MW - 36 - BW, y = cy - 130;
+        const tg = tag(g);
+        if (tg) {
+          const tw = width(d, tg, 18) + 40, tx = left ? x0 + 10 : x0 + BW - tw - 10;
+          rr(d, tx, y - 74, tx + tw, y - 34, 12); d.fillStyle = "rgb(255,208,60)"; d.fill(); d.lineWidth = 3; d.strokeStyle = "rgb(150,80,0)"; d.stroke();
+          say(d, tg, tx + tw / 2, y - 53, 18, "rgb(110,50,0)", 0, null, "center", true);
+        }
+        pill(d, x0, y - 30, x0 + BW, y + 30);
+        let nsz = 32; while (nsz > 20 && width(d, g.name, nsz) > 240) nsz -= 2;
+        if (left) { say(d, g.name, x0 + 26, y, nsz, "#fff", 3, "#0a0a1e", "left", true); crest(d, x0 + 292, y - 4, 28, o, i); }
+        else { say(d, g.name, x0 + BW - 26, y, nsz, "#fff", 3, "#0a0a1e", "right", true); crest(d, x0 + 48, y - 4, 28, o, i); }
+        const ws = [280, 280, 220]; let yy = y + 74;
+        items.forEach((t, k) => {
+          if (!t) return;
+          const bw = ws[k], bx = left ? x0 : x0 + BW - bw;
+          pill(d, bx, yy - 25, bx + bw, yy + 25);
+          say(d, t, left ? bx + 22 : bx + bw - 22, yy, k === 0 ? 30 : 19, k === 0 ? "rgb(255,230,140)" : "#fff", 2, "#0a0a1e", left ? "left" : "right", true);
+          yy += 62;
+        });
+      }
+    }
+    c.save(); c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 16; c.drawImage(lay, 0, 0); c.restore();
+    // VS: heavy slanted type, gold-to-orange fill, dark outline, a 3D edge, a glow and a light top edge
+    const VS = "VS", vsz = 215;
+    const vsText = (x, dx, dy, mode, sw) => { x.save(); x.translate(cx + dx, cy + dy); x.transform(1, 0, -0.2, 1, 0, 0); font(x, vsz, 700); x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round";
+      if (mode === "stroke") { x.lineWidth = sw * 2; x.strokeText(VS, 0, 0); } else x.fillText(VS, 0, 0); x.restore(); };
+    c.save(); c.shadowColor = "rgba(255,200,60,.95)"; c.shadowBlur = 50; c.shadowOffsetX = 4000; c.strokeStyle = "rgb(255,200,60)";
+    vsText(c, -4000, 0, "stroke", 26); c.restore();
+    c.strokeStyle = "rgb(120,40,10)"; c.fillStyle = "rgb(120,40,10)";
+    for (let k = 14; k > 0; k--) vsText(c, k, k, "stroke", 14);
+    c.strokeStyle = "rgb(70,20,5)"; vsText(c, 0, 0, "stroke", 14);
+    // the fill's gradient runs in the VS text's own coordinates
+    const vg = c.createLinearGradient(0, -110, 0, 110); vg.addColorStop(0, "rgb(255,250,150)"); vg.addColorStop(1, "rgb(255,140,10)");
+    c.fillStyle = vg; vsText(c, 0, 0, "fill");
+    const hl = document.createElement("canvas"); hl.width = MW; hl.height = MH; const h = hl.getContext("2d");
+    h.fillStyle = "rgba(255,255,235,.9)"; vsText(h, 0, 0, "fill"); h.globalCompositeOperation = "destination-out"; h.fillStyle = "#000"; vsText(h, 0, 10, "fill");
+    c.drawImage(hl, 0, 0);
+    // header and footer
+    say(c, "Guild Expedition", 44, TOP / 2 - 4, 54, "#fff", 3, "#000", "left", false);
+    say(c, "Week of " + weekDates(w), MW - 44, TOP / 2 - 2, 24, "#fff", 0, null, "right", false);
+    say(c, "ArchAcademy Dashboard", cx, MH - BOT / 2, 20, "rgb(170,170,210)", 0, null, "center", false);
+    return cv;
+  }
+  const weekMatchupSpec = (w) => ({ title: `Week of ${weekDates(w)} matchup`, draw: () => drawMatchup(w) });
   function briefingCard(w, r) {
     const b = roundBriefing(w, r);
     if (!b && !isEditor) return null;
@@ -8784,7 +8953,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     const files = el("input", { type: "file", accept: "image/*", multiple: "", id: "nw-files" });
     const thumbs = el("div", { class: "row", style: "gap:6px;flex-wrap:wrap" }), readBtn = el("button", { type: "button", class: "btn", text: "Read screenshots", disabled: "" });
     const readMsg = el("span", { class: "small" }), msg = el("span", { class: "small" }), note = el("div", { class: "small muted" });
-    let pairings = null;
+    let pairings = null, readGuilds = [];
     files.addEventListener("change", () => { thumbs.replaceChildren(...[...files.files].map(f => el("img", { src: URL.createObjectURL(f), alt: "", style: "height:96px;border-radius:6px;border:1px solid var(--line)" }))); readBtn.disabled = !files.files.length; });
     const known = () => Object.keys(allOpponents());
     const refreshNote = () => { const nw = rows.map(r => r.opp.value.trim()).filter(n => n && !known().includes(n)); note.textContent = nw.length ? `New guild${nw.length > 1 ? "s" : ""}: ${nw.join(", ")}. Each gets its own record in Opponents.` : ""; };
@@ -8796,7 +8965,8 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       try {
         const r = await sample(newWeekPrompt([...files.files].length), { images: [...files.files], modelTier: "default" });
         const got = parseJsonLoose(r.text), now = new Date();
-        const guilds = Array.isArray(got.guilds) ? got.guilds : [], ours = guilds.find(g => /^archacademy$/i.test(String(g.name || "").trim()));
+        const guilds = Array.isArray(got.guilds) ? got.guilds : []; readGuilds = guilds;
+        const ours = guilds.find(g => /^archacademy$/i.test(String(g.name || "").trim()));
         if (ours && ours.power) iOurP.value = String(ours.power);
         let filled = 0; pairings = {};
         for (const rd of (Array.isArray(got.rounds) ? got.rounds : [])) {
@@ -8838,8 +9008,11 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
       if (weekById(id)) { msg.className = "small err"; msg.textContent = "That week already exists."; return; }
       const num = (v) => { const m = /^([\d.]+)\s*([MB])?$/i.exec(String(v).trim().replace(/,/g, "")); return !m ? null : Math.round(parseFloat(m[1]) * (m[2] && m[2].toUpperCase() === "B" ? 1000 : 1) * 100) / 100; };
       const opp = rows.map(r => ({ n: r.n, name: r.opp.value.trim(), power: num(r.pow.value), date: r.date.value.trim() }));
-      const w = { id, label: weekLabelFor(id), group: [{ guild: "ArchAcademy", ...(num(iOurP.value) != null ? { power: num(iOurP.value) } : {}) },
-          ...opp.filter(o => o.name).map(o => ({ guild: o.name, ...(o.power != null ? { power: o.power } : {}) }))],
+      // tier and level as read from the main screen (Daby 1/1, for the matchup image); left out when not read
+      const extra = (name) => { const g = readGuilds.find(x => String(x.name || "").trim() === name) || {}, lv = parseInt(g.level, 10);
+        return { ...(g.tier && String(g.tier).trim() ? { tier: String(g.tier).trim() } : {}), ...(Number.isFinite(lv) ? { level: lv } : {}) }; };
+      const w = { id, label: weekLabelFor(id), group: [{ guild: "ArchAcademy", ...(num(iOurP.value) != null ? { power: num(iOurP.value) } : {}), ...extra("ArchAcademy") },
+          ...opp.filter(o => o.name).map(o => ({ guild: o.name, ...(o.power != null ? { power: o.power } : {}), ...extra(o.name) }))],
         standings: [], final: false, ...seasonOf(id), ...(pairings && Object.keys(pairings).length ? { otherMatches: pairings } : {}),
         rounds: opp.map(o => ({ n: o.n, opponent: o.name, date: /^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o.date : null, status: "planned", result: null, our: { left: { players: [] }, middle: { players: [] }, right: { players: [] } } })) };
       create.disabled = true; msg.className = "small"; msg.textContent = "Creating…";
@@ -9276,13 +9449,13 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     finally { $("btn-res-read").disabled = !$("res-files").files.length; }
   });
   if (window.__expose) { window.__resultsKind = resultsKind; window.__resultsAssemble = resultsAssemble; window.__parseAmt = parseAmt; window.__renderResults = renderResults;
-    window.__openResultsFor = openResultsFor; window.__saveResults = saveResults; window.__setResCtx = (c) => { resCtx = c; }; window.__dpsAvg = (i) => dpsAvg5(i); window.__weekIsFinal = (w) => weekIsFinal(w); window.__setWeekComplete = (id, on) => setWeekComplete(weekById(id), on); window.__oppRoster = (n) => oppRoster(n).map(p => ({ ...p, aliases: [...p.aliases], scans: [...p.scans] })); window.__oppNameChecks = (n) => oppNameChecks(n).map(([a, b]) => [a.name, b.name]); window.__oppInfo = (o, n) => oppPlayerInfo(o, n); window.__saveOppProfile = (o, n, v) => saveOppProfile(o, n, v); window.__playerMatches = (i) => buildPlayerMatches(i); }
+    window.__openResultsFor = openResultsFor; window.__saveResults = saveResults; window.__setResCtx = (c) => { resCtx = c; }; window.__dpsAvg = (i) => dpsAvg5(i); window.__weekIsFinal = (w) => weekIsFinal(w); window.__setWeekComplete = (id, on) => setWeekComplete(weekById(id), on); window.__oppRoster = (n) => oppRoster(n).map(p => ({ ...p, aliases: [...p.aliases], scans: [...p.scans] })); window.__oppNameChecks = (n) => oppNameChecks(n).map(([a, b]) => [a.name, b.name]); window.__oppInfo = (o, n) => oppPlayerInfo(o, n); window.__saveOppProfile = (o, n, v) => saveOppProfile(o, n, v); window.__playerMatches = (i) => buildPlayerMatches(i); window.__weekMatchupText = (id) => weekMatchupText(weekById(id)); window.__matchupGuilds = (id) => matchupGuilds(weekById(id)); window.__drawMatchup = (id) => { const cv = drawMatchup(weekById(id)); return [cv.width, cv.height, cv.toDataURL('image/png')]; }; }
   function newWeekPrompt(n) {
     return `These ${n} screenshot${n > 1 ? "s are" : " is"} from the Guild Expedition screens of the mobile game Archero 2, for our guild ArchAcademy.\n` +
-      "- The main screen shows the 4 guilds of this week's group, each with its name and power (like 390.45M or 1.19B).\n" +
+      "- The main screen shows the 4 guilds of this week's group, each with its name, power (like 390.45M or 1.19B), tier (like Thunderbound Oath II) and level (the number after \"Level:\").\n" +
       "- Each Schedule screen has a Round 1/2/3 tab (the selected one is lighter), a \"Starts in: 02d 05h\" countdown, and two matchups. One matchup includes ArchAcademy; its other guild is our opponent that round.\n" +
       "Extract only what is clearly shown; use null when unsure. Keep guild names exactly as written, including Korean, Chinese or Japanese characters.\n" +
-      'Reply with ONLY this JSON: {"guilds":[{"name":"","power":"390.45M"}],"rounds":[{"n":1,"opponent":"","starts_in":"02d 05h","other":["",""]}]}\n' +
+      'Reply with ONLY this JSON: {"guilds":[{"name":"","power":"390.45M","tier":"Thunderbound Oath II","level":80}],"rounds":[{"n":1,"opponent":"","starts_in":"02d 05h","other":["",""]}]}\n' +
       '"other" is the matchup that round that does not include ArchAcademy.';
   }
 
@@ -9798,7 +9971,7 @@ window.AALoad = (() => { let target = 3, shown = 0, fin = false, waits = 0, got 
     return cv;
   }
   async function shareImage(spec, btn) {
-    const cv = renderImage(spec);
+    const cv = spec.draw ? spec.draw() : renderImage(spec);
     if (window.__expose) { window.__lastImgSpec = spec; window.__lastImgUrl = cv.toDataURL("image/png"); }   // tests only
     const blob = await new Promise(res => cv.toBlob(res, "image/png"));
     const old = btn ? btn.textContent : "";
