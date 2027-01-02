@@ -87,6 +87,7 @@ remove them from this list.
 - **v12.7.0:** same for `dashboard/releases/v12.7.0/` (`index.html`, `changelog.json`).
 - **v12.8.0:** same for `dashboard/releases/v12.8.0/` (`index.html`, `changelog.json`).
 - **v12.9.0:** same for `dashboard/releases/v12.9.0/` (`index.html`, `changelog.json`).
+- **v12.10.0:** same for `dashboard/releases/v12.10.0/` (`index.html`, `changelog.json`).
 
 ## In-tool changes (activity log), per Daby 2026-11-22
 
@@ -181,7 +182,32 @@ results, saved accounts, roster edits, activity log). Older releases read newer 
 
 ## Releases (newest first)
 
-### v12.9.0 — 2026-12-31 — live
+### v12.10.0 — 2027-01-01 — live
+- **Type:** minor (expands the round results copy features, plus the exact-DPS fix). Per Daby: "Go ahead and push this
+  live." Branches `feature/round-copy-text`, `docs/copy-one-message`, `fix/exact-dps` → `staging`; their 3 commits
+  cherry-picked onto `release/v12.10.0`, cut from `main` (held `fix/result-name-snap` stays out) → `main`.
+- **Requested by:** Daby · **Published by:** Claude
+- **Pre-publish audit:** live was still v12.9.0 (platform version `1798753014-2189`; index.html and changelog.json matched
+  v12.9.0's fingerprints, the other 21 files unchanged).
+- **Headless test before publish:** full suite (`tests/run_all.sh`) on `release/v12.10.0`: every counted check passed
+  except run.py's "no JS errors" check, which fails offline as expected. discord.py 33/33, copymatch.py 24/24, brief.py 11/11.
+- **Changes:**
+  - Round results Copy text (option A): header with result and score, one scoreboard line per lane, top damage dealers and
+    their best, each lane's deployed players with DPS, damage and time of death, then up to 3 takeaways. One message.
+  - Copy text is never split into parts: `discordParts` removed, `fitDiscord` cuts at a whole line past 2,000 characters
+    and the button says so. Style guide updated.
+  - Round results image: Player, Damage, DPS, Damage taken, Healed, Time in even columns; the plan shown as bullets.
+  - Exact DPS: `survOf`/`survTxt` use `survSec` (exact time alive) in the round views: Round results card, lane cards,
+    copy text and image, week top DPS, opponent lane history. Player averages and cards already did.
+- **Platform version:** `1798854370-209d`
+- **Files** (23; 2 changed):
+  - `index.html` · 987887 bytes · `2fc0764fcecc6983e115a9b4f4dabcbb4a3de91ee5848578e6a7c19f810c72fb`
+  - `changelog.json` · 65370 bytes · `e5fb5ec6300694ebdb2251c92540cf4835c01f15f63e468aaa2d20b80907f7d3`
+  - the other 21 unchanged from v12.9.0
+- **Permission rules:** unchanged from v7.0.0.
+- **Archive:** GitHub `main`, release branch `release/v12.10.0`.
+
+### v12.9.0 — 2026-12-31
 - **Type:** minor (per Daby: "I agree about minor version" … "Go ahead and release this"). Branches `feature/multi-video`,
   `fix/profile-no-tier-drop` → `staging`; their 2 commits cherry-picked onto `release/v12.9.0`, cut from `main` (held
   `fix/result-name-snap` stays out) → `main`.
