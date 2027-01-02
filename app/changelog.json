@@ -6,6 +6,18 @@
  },
  "releases": [
   {
+   "id": "v12.10.0",
+   "date": "2027-01-01",
+   "by": "Daby",
+   "title": "Round results that read well on Discord, and exact DPS",
+   "changes": [
+    "Round results Copy text is rebuilt: one line per lane (damage, fight length, players alive), our top damage dealers and their best player, then each lane's deployed players with DPS and damage (deaths marked), and the round's takeaways. Always one Discord message.",
+    "Copy text is never split into parts any more. If something is ever past Discord's 2,000-character limit, it's cut at a whole line and the button says so.",
+    "Round results image: Damage, DPS, Damage taken, Healed and Time columns, evenly spaced, with the damage columns first. The round's plan shows as short bullets instead of one block of text.",
+    "Exact DPS everywhere: when a player dies mid-fight, DPS uses their exact time alive (for example 9.4s, not 9s) on the Round results card, lane cards, copy text and image, and the week's top DPS list. Player averages and cards already did."
+   ]
+  },
+  {
    "id": "v12.9.0",
    "date": "2026-12-31",
    "by": "Daby",
